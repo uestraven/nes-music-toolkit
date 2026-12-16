@@ -20,7 +20,13 @@ nes-music-toolkit/
 │   ├── BENCHMARKS.md             method, results, reproduction
 │   ├── NESMDB_EVALUATION.md
 │   ├── LICENSES.md
-│   └── decisions/                [HMP-1] numbered decision records
+│   ├── HMP1_CLOSURE.md           the HMP-1 milestone report
+│   ├── CANONICAL_REPRESENTATION.md   NMT-IR v2
+│   ├── COMPATIBILITY_MATRIX.md   language / IR / runtime support
+│   ├── CPU_BUDGET.md             the production CPU profile and its accounting
+│   ├── BANK_ARCHITECTURE.md      the switchable-bank placement, measured
+│   ├── evidence/                 baselines and recorded artifact identities
+│   └── decisions/                [HMP-2] numbered decision records
 ├── music/                        COMPOSITION SOURCE — the authoring artifact
 │   └── *.nmt
 ├── instruments/                  [HMP-2] shared instrument library
@@ -34,24 +40,32 @@ nes-music-toolkit/
 │   └── cli.py
 ├── nmt-cli.py                    launcher; hyphenated so it cannot be imported
 ├── bench/                        benchmark and demonstration programs
-│   ├── cfg/{bench,nsf}.cfg       linker configurations
-│   └── src/                      harness, header, shims, NMT-C, SFX data
+│   ├── cfg/{bench,banked,nsf}.cfg  linker configurations; `banked` is the
+│   │                               production placement
+│   └── src/                      harness, header, shims, trampoline, NMT-C,
+│                                 SFX data
 ├── tools/                        host-side tooling
 │   ├── nesemu/                   vendored verification emulator
 │   ├── benchlib.py               map parsing and cycle profiling
+│   ├── oracle.py                 register-level playback oracles
+│   ├── cpu_budget.py             the production CPU gate
+│   ├── run_controls.py           negative controls for the oracles
 │   ├── build_bench.py            assemble + link one ROM
 │   ├── run_benchmarks.py         build and measure everything
 │   ├── apurender.py              register trace -> WAV
-│   └── make_nsf.py               NSF packaging
+│   ├── make_nsf.py               NSF packaging
+│   └── make_artifacts.py         the hashed review package
 ├── third_party/                  vendored dependencies, one directory each
 │   └── famistudio/{famistudio_ca65.s, NoteTables/, LICENSE, VENDORED.md}
 ├── tests/
-│   ├── test_toolkit.py
+│   ├── test_toolkit.py           HMP-0 coverage, retained
+│   ├── test_hmp1.py              HMP-1 coverage
 │   └── run_tests.py
 └── build/                        GENERATED. Never committed
     ├── gen/                      compiled IR and emitted assembly
     ├── bench/<name>/             ROM, map, dbg, objects
     ├── nsf/<name>/
+    ├── artifacts/<name>/         the hashed review package per composition
     └── audio/                    WAV, MP3, NSF review artifacts
 ```
 

@@ -69,7 +69,17 @@ def _attr(name, value):
 
 
 def emit(score):
-    score.validate()
+    """Export a score as FamiStudio Text.
+
+    The format has no equivalent of a phrase reference -- a FamiStudio pattern
+    is placed on a timeline, not called -- so the score is FLATTENED first,
+    through `ir.Score.flat_score()`, which is the one implementation of that
+    derivation. HMP-1 section 5 asks that pattern structure survive
+    COMPILATION; it cannot survive a format that has nowhere to put it, and
+    dropping it here is visible rather than silent because the flattening is a
+    named step.
+    """
+    score = score.validate().flat_score()
     frames = max(1, score.length_frames)
     pattern_count = max(1, (frames + PATTERN_FRAMES - 1) // PATTERN_FRAMES)
 
@@ -116,8 +126,9 @@ def emit(score):
         _attr("Groove", "1"),
         _attr("GroovePaddingMode", "Middle")))
 
+    flat = score.flatten()
     for chan in ir.CHANNELS:
-        events = score.channels.get(chan)
+        events = flat.get(chan)
         if not events:
             continue
         add('\t\tChannel%s' % _attr("Type", CHANNEL_TYPE[chan]))
@@ -166,6 +177,11 @@ def emit(score):
                     continue
                 if ev.kind == "rest":
                     pending.setdefault(t, {})["Value"] = "Stop"
+                    continue
+                if ev.kind == "volume_slide":
+                    slot = pending.setdefault(t, {})
+                    slot["Volume"] = ev.value
+                    slot["VolumeSlideTarget"] = ev.value
                     continue
                 if ev.kind in ("tempo", "loop", "release", "arpeggio"):
                     # Tempo and loop are song-level; release and channel

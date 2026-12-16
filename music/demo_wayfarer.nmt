@@ -1,0 +1,131 @@
+; ---------------------------------------------------------------------------
+; "The Wayfarer's Road" -- the HMP-1 demonstration composition.
+;
+; ORIGINAL MUSIC, written for this project. It is a TECHNICAL AND MUSICAL
+; DEMONSTRATION and not an approved game soundtrack asset: HMP-1 section 10 is
+; explicit that the Music Director retains responsibility for composition
+; approval and soundtrack canon.
+;
+; It exists to show that a musically coherent four-channel JRPG-style piece can
+; be authored in NMT-MML, compiled, reused through phrases, looped cleanly, and
+; pass the provisional production CPU profile.
+;
+; TWO THINGS ABOUT ITS CONSTRUCTION ARE DELIBERATE AND WORTH READING
+;
+; 1. #FRAME_GRID is ON. The NES sequences in frames, and a tempo that is not a
+;    whole number of frames per beat makes every repetition of a phrase a
+;    slightly different length, so none of them can share compiled data. With
+;    the grid on, every bar is exactly 96 frames and one phrase serves every
+;    repetition.
+;
+; 2. THE CHANNELS DO NOT ATTACK TOGETHER. The single most expensive frame in a
+;    looping song is the loop seam, where every channel takes its loop jump and
+;    then reads its first row in the same update. Benchmark 1 attacks all four
+;    channels on the downbeat and its seam measured 4,005 cycles -- over the
+;    3,500 hard limit on its own. Here the bass enters on the downbeat, the
+;    melody an eighth later, the harmony a quarter later and the percussion on
+;    the off-beats, so no frame carries more than two attacks.
+; ---------------------------------------------------------------------------
+#TITLE "The Wayfarer's Road"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "demo-001-wayfarer"
+#FORMAT 2
+#TEMPO 112
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#NOTE "Technical and musical demonstration. Not approved soundtrack canon."
+
+; ---- instruments ----------------------------------------------------------
+; Expressive rather than flat: the melody has an attack transient, a sustain
+; loop and a release tail, so `^` actually does something audible.
+@instrument Wayfarer
+  wave     = pulse
+  duty     = 2 2 1 1 | loop 2
+  volume   = 13 13 12 11 10 10 10 9 8 6 4 2 | loop 6 | release 8
+end
+
+@instrument Answer
+  wave     = pulse
+  duty     = 1
+  volume   = 7 8 9 9 8 8 | loop 3
+end
+
+@instrument Road
+  wave   = triangle
+  volume = 15 15 15 14 | loop 3
+end
+
+@instrument Step
+  wave   = noise
+  volume = 10 7 4 2 0
+end
+
+@instrument StepSoft
+  wave   = noise
+  volume = 5 3 1 0
+end
+
+; ---- reusable phrases -----------------------------------------------------
+; Each is exactly one bar, which with the frame grid is exactly 96 frames, so
+; every repetition compiles to the same bytes and is called rather than copied.
+@pattern road_a
+  o2 l4 a r >e< r
+end
+
+@pattern road_b
+  o2 l4 f r >c< r
+end
+
+@pattern road_c
+  o2 l4 g r >d< r
+end
+
+@pattern steps
+  l8 r n7 r n11 r n7 r n11
+end
+
+@pattern steps_fill
+  l8 r n7 r n11 r n7 n9 n11
+end
+
+; ---- the music ------------------------------------------------------------
+; A minor; eight bars, looping from the top.
+
+PULSE1:
+  @Wayfarer o4 l8
+  $
+  ; bar 1-2: the melody enters an eighth after the bass
+  r a >c e< b a g e |
+  r a >c4^8 e8 d c <b |
+  ; bar 3-4
+  r >c d e d c <b g |
+  r a4^8 >c8 e d c <a |
+  ; bar 5-6
+  r g a >c< b a g e |
+  r f g a g f e d |
+  ; bar 7-8: a slide into the turnaround, then the release
+  r e g b >/d4< r4 |
+  r a4^8 e8 a4 r4 |
+
+PULSE2:
+  @Answer o3 l4
+  ; the harmony enters a quarter after the bass: a sparse inner voice
+  r a r >c |
+  r <b r e |
+  r >c r e |
+  r <a r >c |
+  r <e r g |
+  r f r a |
+  r g r b |
+  r e r2 |
+
+TRIANGLE:
+  @Road
+  road_a road_b road_a road_c
+  road_a road_b road_c road_a
+
+NOISE:
+  @Step
+  steps steps steps steps_fill
+  steps steps steps steps_fill

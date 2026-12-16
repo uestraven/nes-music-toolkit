@@ -99,6 +99,29 @@ def _report(score):
     print("  loop            %s"
           % ("frame %d" % score.loop_frame if score.loop_frame is not None
              else "none (plays once)"))
+    stats = getattr(score, "compile_stats", {}) or {}
+    if "frame_grid" in stats:
+        g = stats["frame_grid"]
+        print("  frame grid      ON: %g BPM requested, %g BPM realised "
+              "(%d frames per beat)"
+              % (g["requested_bpm"], g["realised_bpm"], g["frames_per_beat"]))
+    for warning in stats.get("warnings", []):
+        print("  WARNING         %s" % warning)
+    print("  phrases         %d" % len(score.phrases))
+    for key in sorted(score.phrases):
+        p = score.phrases[key]
+        uses = sum(i.repeat for items in score.channels.values()
+                   for i in items
+                   if i.kind == "call" and "%s@%s" % (i.phrase, p.channel) == key)
+        print("    %-22s %-9s %4d frames, %2d events, used %d time(s)"
+              % (p.name, p.channel, p.length_frames, len(p.events), uses))
+    if "reuse" in stats:
+        r = stats["reuse"]
+        total = r["call_frames"] + r["inline_frames"]
+        share = (100.0 * r["call_frames"] / total) if total else 0.0
+        print("  reuse           %d call(s) over %d phrase(s); %.0f%% of "
+              "channel-frames come from a phrase"
+              % (r["calls"], r["phrases"], share))
     print("  instruments     %d" % len(score.instruments))
     for inst in score.instruments:
         bits = []
@@ -108,16 +131,22 @@ def _report(score):
                 bits.append("%s[%d]" % (field, len(env.values)))
         print("    %-16s %-9s %s" % (inst.name, inst.wave,
                                      " ".join(bits) or "(no envelopes)"))
+    flat = score.flatten()
     for chan in ir.CHANNELS:
-        evs = score.channels.get(chan)
+        evs = flat.get(chan)
         if not evs:
             continue
         kinds = {}
         for e in evs:
             kinds[e.kind] = kinds.get(e.kind, 0) + 1
+        items = score.channels.get(chan, [])
+        shape = "%d item(s): %d call, %d inline" % (
+            len(items), sum(1 for i in items if i.kind == "call"),
+            sum(1 for i in items if i.kind == "events"))
         print("  %-10s %4d events  %s"
               % (chan, len(evs),
                  " ".join("%s=%d" % kv for kv in sorted(kinds.items()))))
+        print("  %-10s %s" % ("", shape))
 
 
 if __name__ == "__main__":

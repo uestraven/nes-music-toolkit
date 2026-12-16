@@ -61,7 +61,12 @@ def main():
     for src in args.source:
         src_path = HERE / src
         obj = out / (src_path.stem + ".o")
-        cmd = [args.ca65, "--cpu", "6502", "-o", str(obj)]
+        # `-g` emits symbol records. They go into the object and the debug
+        # file, never into the ROM, and the oracles need them to align a score
+        # frame with an emulated frame exactly. ld65's MAP file lists only
+        # exports another module imports, so the map is not a usable source
+        # for a symbol nothing imports.
+        cmd = [args.ca65, "--cpu", "6502", "-g", "-o", str(obj)]
         for d in include_dirs:
             cmd += ["-I", str(HERE / d)]
         for d in args.define:

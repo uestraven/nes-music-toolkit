@@ -55,7 +55,42 @@ FAMISTUDIO_CFG_PAL_SUPPORT   = 0
     FAMISTUDIO_CFG_SFX_STREAMS = 2
 .endif
 
+; ---------------------------------------------------------------------------
+; SMOOTH VIBRATO IS OFF BY DEFAULT, and the reason is qualification rather
+; than taste.
+;
+; Blargg's smooth-vibrato technique avoids the click a $4003 write causes by
+; changing the pulse period's high bits through the SWEEP UNIT instead: it sets
+; the low byte to $FF or $00, enables a one-shot sweep, clocks it by writing
+; $4017 twice, then restores the low byte. The APU's internal timer changes and
+; **$4003 is never written**.
+;
+; Two consequences, both measured:
+;   * the $4003 register shadow goes stale, so a register-level oracle reads a
+;     pitch that is up to two octaves wrong. Benchmark 1's fourth note read as
+;     238 Hz against the 523 Hz the score asks for, and the note was CORRECT --
+;     the observation was not;
+;   * the same staleness reaches `tools/apurender.py`, which renders from the
+;     register trace, so the review audio was wrong for exactly those notes.
+;
+; Modelling the sweep unit in both tools would fix the observation. Turning the
+; feature off fixes the observation AND removes the $4017 writes, which the
+; host engine's `apu_init` performs exactly once and whose contract does not
+; anticipate anything else writing it. HMP-1 section 8 wants playback
+; correctness qualified; a feature nothing can observe cannot be qualified.
+;
+; -D BENCH_SMOOTH_VIBRATO=1 turns it back on so the cost is still measurable.
+.ifdef BENCH_SMOOTH_VIBRATO
+    FAMISTUDIO_CFG_SMOOTH_VIBRATO_SETTING = 1
+.else
+    FAMISTUDIO_CFG_SMOOTH_VIBRATO_SETTING = 0
+.endif
+
 .ifdef BENCH_MINIMAL
+    ; The engine refuses volume slides without the volume track, by design --
+    ; `.error "Volume slides can only be used when the volume track is enabled
+    ; too."` -- so the minimal configuration turns both off together.
+    FAMISTUDIO_USE_VOLUME_SLIDES     = 0
     FAMISTUDIO_CFG_SMOOTH_VIBRATO    = 0
     FAMISTUDIO_USE_RELEASE_NOTES     = 0
     FAMISTUDIO_USE_VOLUME_TRACK      = 0
@@ -65,7 +100,7 @@ FAMISTUDIO_CFG_PAL_SUPPORT   = 0
     FAMISTUDIO_USE_ARPEGGIO          = 0
     FAMISTUDIO_USE_DUTYCYCLE_EFFECT  = 0
 .else
-    FAMISTUDIO_CFG_SMOOTH_VIBRATO    = 1
+    FAMISTUDIO_CFG_SMOOTH_VIBRATO    = FAMISTUDIO_CFG_SMOOTH_VIBRATO_SETTING
     FAMISTUDIO_USE_RELEASE_NOTES     = 1
     FAMISTUDIO_USE_VOLUME_TRACK      = 1
     FAMISTUDIO_USE_PITCH_TRACK       = 1
@@ -73,10 +108,11 @@ FAMISTUDIO_CFG_PAL_SUPPORT   = 0
     FAMISTUDIO_USE_VIBRATO           = 1
     FAMISTUDIO_USE_ARPEGGIO          = 1
     FAMISTUDIO_USE_DUTYCYCLE_EFFECT  = 1
+    FAMISTUDIO_USE_VOLUME_SLIDES     = 1
 .endif
 
 FAMISTUDIO_USE_FAMITRACKER_TEMPO = 0
-FAMISTUDIO_USE_VOLUME_SLIDES     = 0
+
 FAMISTUDIO_USE_NOISE_SLIDE_NOTES = 0
 FAMISTUDIO_USE_DELTA_COUNTER     = 0
 FAMISTUDIO_USE_PHASE_RESET       = 0
@@ -91,7 +127,20 @@ FAMISTUDIO_CFG_THREAD            = 0
 
 .segment "AUDIOCODE"
 
-.proc bench_audio_init
+; In the BANKED build these entry points live in a switchable bank and
+; are reached through the trampoline, so they are exported under
+; different names and `shim_banked.s` provides the fixed-bank
+; `bench_audio_*` service. In the flat build they ARE the service.
+.ifdef BENCH_BANKED
+    .define AUDIO_INIT   banked_audio_init
+    .define AUDIO_UPDATE banked_audio_update
+    .export banked_audio_init, banked_audio_update
+.else
+    .define AUDIO_INIT   bench_audio_init
+    .define AUDIO_UPDATE bench_audio_update
+.endif
+
+.proc AUDIO_INIT
         lda #1                      ; 1 = NTSC; ignored in an NTSC-only build
         ldx #<music_data_bench
         ldy #>music_data_bench
@@ -106,7 +155,7 @@ FAMISTUDIO_CFG_THREAD            = 0
         rts
 .endproc
 
-.proc bench_audio_update
+.proc AUDIO_UPDATE
 .ifdef BENCH_SFX_EVERY
 .ifndef BENCH_NO_SFX
         ; Scenario 5: concurrent music and sound effects. A sound effect is

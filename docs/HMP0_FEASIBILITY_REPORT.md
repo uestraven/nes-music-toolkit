@@ -1,3 +1,20 @@
+> ## SUPERSEDED IN PART BY HMP-1
+>
+> This report's **architecture recommendation stands and was accepted**:
+> Candidate D, our front end on the FamiStudio Sound Engine.
+>
+> Its **measured figures are superseded** by `docs/HMP1_CLOSURE.md` and
+> `docs/BENCHMARKS.md`, and must not be compared with HMP-1's by arithmetic.
+> The compiler that produced them encoded every note one frame too long -- a
+> defect HMP-1's note-onset oracle found and fixed -- and its full-feature
+> configuration had smooth vibrato on and volume slides off. HMP-1 §5.1 lists
+> which figures moved and why.
+>
+> Its §7.2 CPU arithmetic is also superseded: it added the engine's documented
+> 149-cycle far call to a window that already ended at a stack-pointer restore,
+> counting one `jsr` twice. `docs/CPU_BUDGET.md` §2 replaces the arithmetic
+> with one measurement of the whole audio service.
+
 # HMP-0 — Technical Feasibility Report
 
 **Hybrid Music Production System**

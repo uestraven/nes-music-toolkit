@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""NMT-IR -> FamiStudio Sound Engine music data (ca65).
+"""NMT-IR v2 -> FamiStudio Sound Engine music data (ca65).
 
-This module is the HMP-0 §7 Candidate D proof: it shows that a custom
-composition and compilation front end can target an established NES playback
-engine WITHOUT writing a new runtime, and without FamiStudio itself being in
-the production build path.
+This is the production back end. It shows that a custom composition and
+compilation front end can target an established NES playback engine without
+writing a new runtime and without FamiStudio itself being in the build path.
 
 The data format is not published as a specification. Every field below was
-derived from two authoritative sources read together on 2026-12-16, and the
-derivation is recorded at the point of use so that a future reader can redo
-it rather than trust it:
+derived from two authoritative sources read together, and the derivation is
+recorded at the point of use so a future reader can redo it rather than trust
+it:
 
   * the engine that consumes the data -- `SoundEngine/famistudio_ca65.s` in
     BleuBleu/FamiStudio, which is the thing that actually has to be right;
@@ -17,20 +16,24 @@ it rather than trust it:
     which fixes the conventions the engine leaves open.
 
 Where the two could disagree, the ENGINE wins, because the engine is what runs.
+Where neither settles a question, it was MEASURED on a built ROM; the empty-row
+accounting in `_empty_run_bytes` is the example, and measuring it corrected a
+defect that had shipped in HMP-0.
 
-KNOWN BOUNDS OF THIS EMITTER, stated rather than discovered later:
+KNOWN BOUNDS, stated rather than discovered later:
 
   * **NTSC only.** In FamiStudio tempo mode the tempo envelope exists solely to
-    skip or double a frame when a song is played on the other region's
-    hardware. On an NTSC build `famistudio_tempo_frame_lookup[0]` is 1 and the
-    engine stores a frame count of 1 on every path, so the envelope's CONTENT
-    cannot affect NTSC playback -- only its well-formedness can. A PAL or
-    dual-region build would need FamiStudio's tempo-envelope optimiser, which
-    is an iterative search this module deliberately does not reimplement.
-    HMP-0 §3 fixes the target as NTSC, so this is a bound and not a gap.
-  * **No DPCM.** Deliberate: see the HMP-0 report on why the engine's two fixed
-    banks cannot host a sample.
-  * **No expansion audio.** Not authorised (HMP-0 §11).
+    skip or double a frame when a song plays on the other region's hardware. On
+    NTSC `famistudio_tempo_frame_lookup[0]` is 1 and the engine stores a frame
+    count of 1 on every path, so the envelope's CONTENT cannot affect NTSC
+    playback -- only its well-formedness can. A PAL or dual-region build needs
+    FamiStudio's tempo-envelope optimiser, which this module deliberately does
+    not reimplement.
+  * **No DPCM, no expansion audio.** Neither is authorised.
+  * **One level of pattern reference.** The engine keeps a single return
+    pointer per channel (`famistudio_chn_return_lo/hi`), so a phrase may not
+    contain a reference. The IR's phrases are flat, so this is structural
+    rather than a rule anyone has to remember.
 """
 import math
 
@@ -53,32 +56,46 @@ OP_RESET_ARP_ENV = 0x4D
 OP_FINE_PITCH = 0x4E
 OP_DUTY_CYCLE = 0x4F
 OP_SLIDE = 0x50
+OP_VOLUME_SLIDE = 0x51
 OP_VOLUME_BITS = 0x70
 
 # `@common_note` in the engine adds 12 to the data byte with the carry set,
 # giving the index into `famistudio_note_table`. Index 1 of that table is
 # period 3419, i.e. 1789773/(16*3420) = 32.71 Hz = C1 = MIDI 24 -- verified by
 # reading SoundEngine/NoteTables/famistudio_note_table_lsb.bin, where index 46
-# holds period 253 and 1789773/(16*254) = 440.4 Hz = A4 = MIDI 69.
-NOTE_INDEX_FOR_MIDI_0 = -23          # note_index = midi + NOTE_INDEX_FOR_MIDI_0
+# holds period 253 and 1789773/(16*254) = 440.4 Hz = A4 = MIDI 69. A test
+# re-derives all 96 entries from the formula and compares them to that file.
+NOTE_INDEX_FOR_MIDI_0 = -23
 NOTE_TABLE_LAST = 96
-SINGLE_BYTE_NOTE_MIN = 12            # data byte = note_index - 12
+SINGLE_BYTE_NOTE_MIN = 12
 SINGLE_BYTE_NOTE_MAX = SINGLE_BYTE_NOTE_MIN + (OP_EXTENDED_NOTE - 1)
 
-# The triangle channel's period divisor is 32, not 16, so one note table
-# serves both at a one-octave offset: a triangle fed index n sounds an octave
-# BELOW a pulse fed index n. NMT-IR's pitch is the SOUNDING pitch on every
-# channel -- a composer and an AI agent both assume that -- so the emitter
-# shifts the triangle up by twelve semitones here. A test asserts the emitted
-# $400A/$400B period against the intended frequency, because this is exactly
-# the kind of off-by-an-octave that sounds plausible.
+# The triangle channel's period divisor is 32, not 16, so one note table serves
+# both at a one-octave offset: a triangle fed index n sounds an octave BELOW a
+# pulse fed index n. NMT-IR's pitch is the SOUNDING pitch on every channel -- a
+# composer and an AI agent both assume that -- so the emitter shifts the
+# triangle up by twelve semitones here, and an oracle checks the period the ROM
+# actually programs against the frequency the score asked for.
 TRIANGLE_SEMITONE_OFFSET = 12
+
+# The noise channel does not use the note table. The engine computes its period
+# register as `(note_index & $0F) EOR $0F`, so the low nibble selects the APU
+# period INVERSELY and the high nibble is ignored. NMT-IR carries the APU
+# period register value directly, so the emitter picks an index whose low
+# nibble is the complement and whose high nibble keeps it inside the
+# single-byte note range: 32..47 sits comfortably inside 13..75.
+NOISE_NOTE_INDEX_BASE = 32
 
 CHANNEL_ORDER = ("pulse1", "pulse2", "triangle", "noise", "dpcm")
 
+# Resource limits the engine imposes, checked rather than assumed.
+MAX_INSTRUMENTS = 64            # without FAMISTUDIO_USE_INSTRUMENT_EXTENDED_RANGE
+MAX_REFERENCE_ROWS = 255        # `famistudio_chn_ref_len` is one byte
+MAX_EMPTY_ROWS_PER_BYTE = 63    # $80 | (count << 1) | 1; count is six bits
+
 # FamiStudio's vibrato is a pitch-envelope override rather than a runtime
-# oscillator. These two tables are copied from Envelope.cs (read 2026-12-16)
-# so that an NMT vibrato produces exactly the envelope FamiStudio would.
+# oscillator. Both tables are copied from Envelope.cs (read 2026-12-16) so an
+# NMT vibrato produces exactly the envelope FamiStudio would.
 VIBRATO_SPEED_LENGTH = (0, 64, 32, 21, 16, 13, 11, 9, 8, 7, 6, 5, 4)
 VIBRATO_DEPTH = (0x01, 0x03, 0x05, 0x07, 0x09, 0x0D, 0x13, 0x17, 0x1B,
                  0x21, 0x2B, 0x3B, 0x57, 0x7F, 0xBF, 0xFF)
@@ -87,9 +104,37 @@ DEFAULT_ENV = (0xC0, 0x7F, 0x00, 0x01)
 DEFAULT_DUTY_ENV = (0x7F, 0x00, 0x00)
 DEFAULT_PITCH_OR_RELEASE_ENV = (0x00, 0xC0, 0x7F, 0x00, 0x02)
 
+# Event kinds this back end implements. HMP-1 section 4 requires an
+# unsupported effect to produce an explicit error; anything in
+# `ir.EVENT_KINDS` and not in here is refused by name.
+SUPPORTED_EVENTS = frozenset((
+    "note", "rest", "release", "instrument", "volume", "volume_slide",
+    "duty", "vibrato", "slide", "arpeggio", "tempo",
+))
+
 
 class EmitError(Exception):
     pass
+
+
+def _famistudio_period(idx):
+    """The engine's own table value for a note index, from the NTSC formula.
+
+    Recomputed rather than read from the vendored .bin so the check has no file
+    dependency; the two were compared entry for entry and agree, which is
+    itself the evidence that the index-to-pitch mapping used throughout this
+    module is right.
+    """
+    midi = idx - NOTE_INDEX_FOR_MIDI_0
+    f = 440.0 * (2.0 ** ((midi - 69) / 12.0))
+    return int(round(1789773.0 / (16.0 * f))) - 1
+
+
+def _lowest_playable(shift):
+    for idx in range(1, NOTE_TABLE_LAST + 1):
+        if _famistudio_period(idx) <= 0x7FF:
+            return idx - NOTE_INDEX_FOR_MIDI_0 - shift
+    raise EmitError("no note table entry fits the APU timer")
 
 
 # ------------------------------------------------------------- envelopes
@@ -99,13 +144,11 @@ def encode_envelope(env, lead_byte=None):
     The engine reads a byte and branches on its value:
       >= 128   an output value; the real value is byte - 192 (signed -64..63)
       0        the loop marker; the NEXT byte is the index to jump to
-      1..127   a repeat count: hold the previous value for that many more
-               frames
+      1..127   a repeat count: hold the previous value that many more frames
 
-    `lead_byte` is the byte the engine reads at index 0 for envelopes that
-    have one: the release pointer for a volume envelope, or the absolute /
-    relative type for a pitch envelope. Arpeggio and duty envelopes have none
-    and start at index 0.
+    `lead_byte` is the byte the engine reads at index 0 for envelopes that have
+    one: the release pointer for a volume envelope, or the absolute/relative
+    type for a pitch envelope. Arpeggio and duty envelopes have none.
     """
     if env is None or not env.values:
         raise EmitError("cannot encode an empty envelope")
@@ -115,13 +158,12 @@ def encode_envelope(env, lead_byte=None):
         data.append(lead_byte)
     base = len(data)
 
-    # A one-value envelope is given a 127-frame repeat so the engine touches
-    # it as rarely as possible; duty envelopes are almost always this shape
-    # and updating one every frame is pure waste.
+    # A one-value envelope gets a 127-frame repeat so the engine touches it as
+    # rarely as possible; duty envelopes are almost always this shape and
+    # updating one every frame is pure waste.
     if len(env.values) == 1 and env.loop is None and env.release is None:
         v = _clamp_env(env.values[0])
-        out = list(data) + [(192 + v) & 0xFF, 0x7F, 0x00, base]
-        return out
+        return list(data) + [(192 + v) & 0xFF, 0x7F, 0x00, base]
 
     loop_ptr = None
     release_ptr = None
@@ -146,18 +188,13 @@ def encode_envelope(env, lead_byte=None):
             if j == env.loop:
                 loop_ptr = len(data)
             if j == env.release and lead_byte is not None:
-                # A release implies the end of the loop: the engine jumps to
-                # the stored loop pointer when the note is released, so the
-                # loop terminator has to be written out before the release
-                # section begins.
                 if loop_ptr is None:
                     raise EmitError(
                         "envelope has a release point at index %d but no loop "
                         "point at or before it. The engine's model is "
                         "[attack][sustain loop][release tail]: the loop point "
                         "opens the sustain and the release point closes it, so "
-                        "`loop` must come BEFORE `release`."
-                        % env.release)
+                        "`loop` must come BEFORE `release`." % env.release)
                 data.append(0x00)
                 data.append(loop_ptr)
                 release_ptr = len(data)
@@ -186,11 +223,7 @@ def encode_envelope(env, lead_byte=None):
 
 
 def _clamp_env(v):
-    if v < -64:
-        return -64 & 0xFF if False else -64
-    if v > 63:
-        return 63
-    return v
+    return -64 if v < -64 else (63 if v > 63 else v)
 
 
 def vibrato_envelope(depth, speed):
@@ -202,113 +235,41 @@ def vibrato_envelope(depth, speed):
                         % (speed, len(VIBRATO_SPEED_LENGTH) - 1))
     length = VIBRATO_SPEED_LENGTH[speed]
     amp = VIBRATO_DEPTH[depth] // 2
-    values = []
-    for i in range(length):
-        values.append(int(round(-math.sin(i * 2.0 * math.pi / length) * amp)))
-    return ir.Envelope(values=values, loop=0)
+    return ir.Envelope(
+        values=[int(round(-math.sin(i * 2.0 * math.pi / length) * amp))
+                for i in range(length)],
+        loop=0)
 
 
-# -------------------------------------------------------- channel encoding
-class _Lane:
-    """One channel's frame-by-frame picture, built before any byte is emitted.
+# -------------------------------------------------------- row accounting
+def _empty_run_bytes(frames):
+    """Bytes that advance the stream by exactly `frames` silent frames.
 
-    The IR is an event list; the engine's data is a frame stream. Converting
-    straight from one to the other interleaves two different kinds of mistake,
-    so the conversion goes through this explicit per-frame table and the
-    encoder then has only one job.
+    MEASURED, and measuring it corrected a defect. `@set_repeat` stores the
+    count into `famistudio_chn_repeat` and then falls through to `@done`, so
+    the frame on which the byte is READ is itself one of the frames it covers;
+    the next `count` frames are short-circuited by `@no_repeat`. One byte with
+    count N therefore covers **N + 1** frames, not N.
+
+    The HMP-0 emitter treated it as N. Every note was one frame too long, so a
+    score with fifteen-frame notes played at sixteen -- about 6.7% slow -- and
+    the HMP-0 pitch oracle passed throughout, because the pitches were right.
+    The onset oracle added in HMP-1 measured sixteen-frame onsets against the
+    score's fifteen, which is exactly the case HMP-1 section 8 has in mind when
+    it says a compiler and its oracle must not repeat the same mistake.
     """
-
-    def __init__(self, frames):
-        self.note = [None] * frames          # MIDI note attacked on this frame
-        self.stop = [False] * frames         # explicit note-off
-        self.release = [False] * frames
-        self.instrument = [None] * frames
-        self.volume = [None] * frames
-        self.duty = [None] * frames
-        self.vibrato = [None] * frames       # (depth, speed)
-        self.arpeggio = [None] * frames      # tuple of semitone offsets
-        self.slide = [None] * frames         # (target_midi, frames)
-
-
-def _build_lane(score, chan, events, frames):
-    lane = _Lane(frames)
-    for ev in events:
-        f = ev.frame
-        if f >= frames:
-            continue
-        if ev.kind == "note":
-            lane.note[f] = ev.note
-            end = min(frames - 1, f + ev.duration)
-            # A note is held until its duration expires. The engine holds the
-            # last note indefinitely, so an explicit stop is written at the
-            # end of the note UNLESS the next frame attacks another note --
-            # writing both would cost a byte and silence a frame of music.
-            if end < frames:
-                lane.stop[end] = True
-        elif ev.kind == "rest":
-            lane.stop[f] = True
-        elif ev.kind == "release":
-            lane.release[f] = True
-        elif ev.kind == "instrument":
-            lane.instrument[f] = ev.instrument
-        elif ev.kind == "volume":
-            lane.volume[f] = ev.value
-        elif ev.kind == "duty":
-            lane.duty[f] = ev.value
-        elif ev.kind == "vibrato":
-            lane.vibrato[f] = (ev.depth, ev.speed)
-        elif ev.kind == "arpeggio":
-            lane.arpeggio[f] = tuple(ev.offsets or [0])
-        elif ev.kind == "slide":
-            lane.slide[f] = (ev.note, ev.duration)
-        elif ev.kind in ("tempo", "loop"):
-            pass
-        else:
-            raise EmitError("event kind %r is not supported by the FamiStudio "
-                            "emitter on channel %s" % (ev.kind, chan))
-    # A note attack on the same frame as this note's own stop means the two
-    # notes abut; the attack wins and the stop is dropped.
-    for f in range(frames):
-        if lane.note[f] is not None:
-            lane.stop[f] = False
-    return lane
-
-
-# The noise channel does not use the note table at all. The engine computes
-# its period register as `(note_index & $0F) EOR $0F`, so the low nibble of the
-# note index selects the APU noise period INVERSELY and the high nibble is
-# ignored. NMT-IR carries the APU period register value directly (0..15, 0
-# being the highest pitch), so the emitter picks a note index whose low nibble
-# is the complement and whose high nibble keeps it inside the single-byte note
-# range. 32 is chosen because 32..47 is comfortably inside 13..75, which keeps
-# every noise note one byte instead of two.
-NOISE_NOTE_INDEX_BASE = 32
-
-
-def _famistudio_period(idx):
-    """The engine's own table value for a note index, from the NTSC formula.
-
-    Recomputed rather than read from the vendored .bin so that the check has
-    no file dependency; the two were compared entry for entry on 2026-12-16 and
-    agree, which is itself the evidence that the index-to-pitch mapping used
-    throughout this module is right.
-    """
-    midi = idx - NOTE_INDEX_FOR_MIDI_0
-    f = 440.0 * (2.0 ** ((midi - 69) / 12.0))
-    return int(round(1789773.0 / (16.0 * f))) - 1
-
-
-def _lowest_playable(shift):
-    for idx in range(1, NOTE_TABLE_LAST + 1):
-        if _famistudio_period(idx) <= 0x7FF:
-            return idx - NOTE_INDEX_FOR_MIDI_0 - shift
-    raise EmitError("no note table entry fits the APU timer")
+    out = []
+    remaining = frames
+    while remaining > 0:
+        take = min(MAX_EMPTY_ROWS_PER_BYTE + 1, remaining)
+        out.append(0x80 | ((take - 1) << 1) | 1)
+        remaining -= take
+    return out
 
 
 def _note_byte(chan, midi, out):
     if chan == "noise":
-        period = midi & 0x0F
-        idx = NOISE_NOTE_INDEX_BASE + (15 - period)
+        idx = NOISE_NOTE_INDEX_BASE + (15 - (midi & 0x0F))
         out.append(("b", idx - SINGLE_BYTE_NOTE_MIN))
         return
     idx = midi + NOTE_INDEX_FOR_MIDI_0
@@ -317,20 +278,13 @@ def _note_byte(chan, midi, out):
     if not (1 <= idx <= NOTE_TABLE_LAST):
         raise EmitError(
             "note MIDI %d maps to note-table index %d on %s, outside the "
-            "engine's table (1..%d). The playable range is MIDI %d..%d on a "
-            "pulse channel and MIDI %d..%d on triangle."
-            % (midi, idx, chan, NOTE_TABLE_LAST,
-               1 - NOTE_INDEX_FOR_MIDI_0, NOTE_TABLE_LAST - NOTE_INDEX_FOR_MIDI_0,
-               1 - NOTE_INDEX_FOR_MIDI_0 - TRIANGLE_SEMITONE_OFFSET,
-               NOTE_TABLE_LAST - NOTE_INDEX_FOR_MIDI_0 - TRIANGLE_SEMITONE_OFFSET))
+            "engine's table (1..%d)" % (midi, idx, chan, NOTE_TABLE_LAST))
     # The APU timer is ELEVEN bits. The engine's shipped note table stores
     # periods for notes below the hardware's floor -- index 1 is 3419 against a
     # maximum of 2047 -- and the engine writes them without checking, so the
     # low byte lands and the high bits are dropped: the note plays, at a pitch
-    # roughly two octaves wrong. That is silent data corruption at the exact
-    # point where a composer would be most likely to think the engine was at
-    # fault, so it is refused here. Measured against
-    # SoundEngine/NoteTables/famistudio_note_table_lsb.bin, 2026-12-16.
+    # roughly two octaves wrong. That is silent corruption at the exact point
+    # where a composer would blame the engine, so it is refused here.
     period = _famistudio_period(idx)
     if period > 0x7FF:
         raise EmitError(
@@ -347,11 +301,82 @@ def _note_byte(chan, midi, out):
         out.append(("b", idx))
 
 
+class _Lane:
+    """One run's frame-by-frame picture, built before any byte is emitted.
+
+    The IR is an event list; the engine's data is a frame stream. Converting
+    straight from one to the other interleaves two different kinds of mistake,
+    so the conversion goes through this explicit per-frame table and the
+    encoder then has only one job.
+    """
+
+    def __init__(self, frames):
+        n = frames + 1
+        self.note = [None] * n
+        self.stop = [False] * n
+        self.release = [False] * n
+        self.instrument = [None] * n
+        self.volume = [None] * n
+        self.volume_slide = [None] * n      # (target, frames)
+        self.duty = [None] * n
+        self.vibrato = [None] * n           # (depth, speed)
+        self.arpeggio = [None] * n          # tuple of semitone offsets
+        self.slide = [None] * n             # (target_midi, frames)
+
+
+def _build_lane(chan, events, frames):
+    lane = _Lane(frames)
+    for ev in events:
+        if ev.kind not in SUPPORTED_EVENTS:
+            raise EmitError(
+                "event kind %r on channel %s is not implemented by the "
+                "FamiStudio back end" % (ev.kind, chan))
+        f = ev.frame
+        if f > frames:
+            continue
+        if ev.kind == "note":
+            lane.note[f] = ev.note
+            if ev.release_at is not None and f + ev.release_at <= frames:
+                lane.release[f + ev.release_at] = True
+            end = f + ev.duration
+            if end <= frames:
+                lane.stop[end] = True
+        elif ev.kind == "rest":
+            lane.stop[f] = True
+        elif ev.kind == "release":
+            lane.release[f] = True
+        elif ev.kind == "instrument":
+            lane.instrument[f] = ev.instrument
+        elif ev.kind == "volume":
+            lane.volume[f] = ev.value
+        elif ev.kind == "volume_slide":
+            lane.volume_slide[f] = (ev.value, ev.duration)
+        elif ev.kind == "duty":
+            lane.duty[f] = ev.value
+        elif ev.kind == "vibrato":
+            lane.vibrato[f] = (ev.depth, ev.speed)
+        elif ev.kind == "arpeggio":
+            lane.arpeggio[f] = tuple(ev.offsets or [0])
+        elif ev.kind == "slide":
+            lane.slide[f] = (ev.note, ev.duration)
+        # "tempo" carries no opcode: in FamiStudio tempo mode the tempo IS the
+        # note durations in frames, and the compiler has already applied it
+        # through the frame clock. On NTSC the engine's tempo envelope only
+        # ever skips or doubles a frame for the other region, so there is
+        # nothing to emit and nothing is lost. A test asserts that changing the
+        # tempo changes the compiled note durations.
+    for f in range(frames + 1):
+        if lane.note[f] is not None:
+            lane.stop[f] = False            # an abutting attack wins
+    return lane
+
+
 class FamiStudioEmitter:
     def __init__(self, score, name=None, use_volume_track=True,
                  use_release_notes=True, use_duty_effect=True,
                  use_vibrato=True, use_arpeggio=True, use_slide=True,
-                 dpcm_support=False):
+                 use_volume_slides=True, dpcm_support=False,
+                 data_budget_bytes=None):
         self.score = score.validate()
         self.name = name or _asm_name(score.asset_id or score.title or "song")
         self.use_volume_track = use_volume_track
@@ -360,9 +385,13 @@ class FamiStudioEmitter:
         self.use_vibrato = use_vibrato
         self.use_arpeggio = use_arpeggio
         self.use_slide = use_slide
+        self.use_volume_slides = use_volume_slides
         self.dpcm_support = dpcm_support
-        self._envelopes = []            # list of tuple(bytes)
+        self.data_budget_bytes = data_budget_bytes
+        self._envelopes = []
         self._env_index = {}
+        self.stats = {"phrase_bytes": 0, "channel_bytes": 0,
+                      "envelope_bytes": 0, "references": 0, "phrases": 0}
 
     # ------------------------------------------------------------ helpers
     def _env(self, data):
@@ -373,9 +402,8 @@ class FamiStudioEmitter:
         return self._env_index[key]
 
     def _instrument_envelopes(self, inst):
-        vol = self._env(encode_envelope(inst.volume,
-                                        lead_byte=0x00) if inst.volume
-                        else DEFAULT_PITCH_OR_RELEASE_ENV)
+        vol = self._env(encode_envelope(inst.volume, lead_byte=0x00)
+                        if inst.volume else DEFAULT_PITCH_OR_RELEASE_ENV)
         arp = self._env(encode_envelope(inst.arpeggio) if inst.arpeggio
                         else DEFAULT_ENV)
         duty = self._env(encode_envelope(inst.duty) if inst.duty
@@ -386,58 +414,71 @@ class FamiStudioEmitter:
             if inst.pitch else DEFAULT_PITCH_OR_RELEASE_ENV)
         return vol, arp, duty, pitch
 
-    # -------------------------------------------------------------- encode
+    # --------------------------------------------------------------- emit
     def emit(self):
-        frames = max(1, self.score.length_frames)
+        if len(self.score.instruments) > MAX_INSTRUMENTS:
+            raise EmitError(
+                "the score has %d instruments and this build allows %d. "
+                "FAMISTUDIO_USE_INSTRUMENT_EXTENDED_RANGE raises it to 256 at "
+                "the cost of higher CPU on every instrument change"
+                % (len(self.score.instruments), MAX_INSTRUMENTS))
+
         inst_envs = [self._instrument_envelopes(i)
                      for i in self.score.instruments]
 
-        channel_streams = []
+        # Phrases first: a channel stream references them by label, so they
+        # must all be encoded before a channel can be.
+        phrase_streams = {}
+        for key in sorted(self.score.phrases):
+            phrase = self.score.phrases[key]
+            rows, stream = self._encode_events(
+                phrase.channel, phrase.events, phrase.length_frames)
+            if rows > MAX_REFERENCE_ROWS:
+                raise EmitError(
+                    "phrase %r compiles to %d rows and the engine's reference "
+                    "row counter is one byte (maximum %d). Split the phrase"
+                    % (phrase.name, rows, MAX_REFERENCE_ROWS))
+            phrase_streams[key] = (rows, stream)
+            self.stats["phrase_bytes"] += _stream_bytes(stream)
+            self.stats["phrases"] += 1
+
+        channel_streams = {}
         for chan in CHANNEL_ORDER:
-            events = self.score.channels.get(chan, [])
-            if chan == "dpcm" and not self.dpcm_support:
-                # A silent, SELF-LOOPING stream rather than a bare end-of-song
-                # opcode. `@opcode_end_song` sets the pause flag and then falls
-                # through to `@read_byte`, so it consumes one more byte before
-                # returning -- with a bare $44 at the end of the segment that
-                # byte is whatever the linker put next, and the engine executed
-                # it. Measured: the DPCM build died on `undocumented opcode $FF
-                # at $6000`, which is PRG-RAM, i.e. the channel pointer had
-                # walked out of the data entirely. 63 empty rows and a jump
-                # back to the top cannot do that.
-                channel_streams.append([
-                    ("label", "fsd_song0_dpcm_silent"),
-                    ("b", 0x80 | (63 << 1) | 1),
-                    ("b", OP_LOOP),
-                    ("word", "fsd_song0_dpcm_silent"),
-                ])
-                continue
-            channel_streams.append(self._encode_channel(chan, events, frames))
+            channel_streams[chan] = self._encode_channel(chan, phrase_streams)
+            self.stats["channel_bytes"] += _stream_bytes(channel_streams[chan])
 
         lines = []
         add = lines.append
-        add("; Generated by the NES Music Toolkit from NMT-IR. Do not edit.")
+        add("; Generated by the NES Music Toolkit from NMT-IR v%d. Do not edit."
+            % ir.IR_VERSION)
         add("; Target: FamiStudio Sound Engine, ca65, NTSC, 2A03 only.")
         add("; asset_id: %s" % (self.score.asset_id or "(none)"))
         add("; source_revision: %s" % (self.score.source_revision or "(none)"))
         add("; title: %s" % self.score.title)
+        add("; tempo: %g BPM, %s" % (self.score.tempo_bpm,
+                                     self.score.time_signature))
+        add("; length: %d frames; loop: %s"
+            % (self.score.length_frames,
+               "frame %d" % self.score.loop_frame
+               if self.score.loop_frame is not None else "none"))
         add("")
-        add(".segment \"MUSICDATA\"")
+        add('.segment "MUSICDATA"')
         add("")
         add(".export music_data_%s" % self.name)
         add("music_data_%s:" % self.name)
         add("\t.byte 1\t\t\t; one song")
         add("\t.word fsd_instruments")
         # The engine reads the sample-list pointer unconditionally, so the
-        # label must exist even with DPCM compiled out. The -4 bias matches
-        # the exporter: the list is indexed from one, four bytes per entry.
+        # label must exist even with DPCM compiled out. The -4 bias matches the
+        # exporter: the list is indexed from one, four bytes per entry.
         add("\t.word fsd_samples-4")
         add("\t.word %s" % ", ".join("fsd_song0_%s" % c for c in CHANNEL_ORDER))
         add("\t.byte <fsd_tempo_env, >fsd_tempo_env, 0, 0")
         add("")
         add("fsd_instruments:")
         if not self.score.instruments:
-            add("\t.word fsd_env%d, fsd_env%d, fsd_env%d, fsd_env%d\t; placeholder"
+            add("\t.word fsd_env%d, fsd_env%d, fsd_env%d, fsd_env%d\t; "
+                "placeholder"
                 % (self._env(DEFAULT_PITCH_OR_RELEASE_ENV),
                    self._env(DEFAULT_ENV), self._env(DEFAULT_DUTY_ENV),
                    self._env(DEFAULT_PITCH_OR_RELEASE_ENV)))
@@ -448,65 +489,195 @@ class FamiStudioEmitter:
         add("fsd_samples:")
         add("\t.byte 0, 0, 0, 0\t; no DPCM samples; the list must still exist")
         add("")
-        # NTSC-only tempo envelope: counter 1, one entry, immediate loop.
-        # See the module docstring for why the content cannot matter here.
+        # NTSC-only tempo envelope: counter 1, one entry, immediate loop. See
+        # the module docstring for why the content cannot matter here.
         add("fsd_tempo_env:")
         add("\t.byte $00, $01, $80")
         add("")
         for i, data in enumerate(self._envelopes):
             add("fsd_env%d:" % i)
             add("\t.byte %s" % ", ".join("$%02X" % b for b in data))
+            self.stats["envelope_bytes"] += len(data)
         add("")
-        for chan, stream in zip(CHANNEL_ORDER, channel_streams):
-            add("fsd_song0_%s:" % chan)
-            add(_format_stream(stream))
+        for key in sorted(self.score.phrases):
+            phrase = self.score.phrases[key]
+            add("; phrase %s on %s: %d frames, %d rows"
+                % (phrase.name, phrase.channel, phrase.length_frames,
+                   phrase_streams[key][0]))
+            add("%s:" % _phrase_label(key))
+            body = _format_stream(phrase_streams[key][1])
+            if body:
+                add(body)
             add("")
+        for chan in CHANNEL_ORDER:
+            add("fsd_song0_%s:" % chan)
+            add(_format_stream(channel_streams[chan]))
+            add("")
+
+        total = (self.stats["phrase_bytes"] + self.stats["channel_bytes"]
+                 + self.stats["envelope_bytes"])
+        self.stats["total_data_bytes"] = total
+        if self.data_budget_bytes is not None and total > self.data_budget_bytes:
+            raise EmitError(
+                "the compiled music data is %d bytes and the budget is %d "
+                "(phrases %d, channels %d, envelopes %d)"
+                % (total, self.data_budget_bytes, self.stats["phrase_bytes"],
+                   self.stats["channel_bytes"], self.stats["envelope_bytes"]))
         return "\n".join(lines) + "\n"
 
-    def _encode_channel(self, chan, events, frames):
-        lane = _build_lane(self.score, chan, events, frames)
+    # ----------------------------------------------------------- channels
+    def _silent_stream(self, chan):
+        """A silent, SELF-LOOPING stream.
+
+        Not a bare end-of-song opcode: `@opcode_end_song` sets the pause flag
+        and then falls through to `@read_byte`, so it consumes one more byte
+        before returning -- with a bare $44 at the end of the segment that byte
+        is whatever the linker put next, and the engine executed it. Measured:
+        a DPCM build died on `undocumented opcode $FF at $6000`, which is
+        PRG-RAM.
+        """
+        label = "fsd_song0_%s_silent" % chan
+        return [("label", label), ("b", 0x80 | (63 << 1) | 1),
+                ("b", OP_LOOP), ("word", label)]
+
+    def _encode_channel(self, chan, phrase_streams):
+        items = self.score.channels.get(chan, [])
+        if (chan == "dpcm" and not self.dpcm_support) or not items:
+            return self._silent_stream(chan)
+
         out = []
+        loop_label = None
+        at = 0
+        # When a channel selects ONE instrument and never changes it, the
+        # selection can sit BEFORE the loop label: the engine keeps the
+        # instrument in RAM, so looping back does not need to re-select it.
+        # That saves a byte and, more usefully, takes an instrument change off
+        # the loop seam -- the frame where every channel takes its jump and
+        # reads its first row at once, and normally the dearest frame in a
+        # looping song. Only safe for a single-instrument channel: a channel
+        # that switches would loop back holding the LAST instrument, not the
+        # first.
+        hoist_instrument = None
+        if self.score.loop_frame == 0:
+            used = {e.instrument for e in self.score.flatten().get(chan, [])
+                    if e.kind == "instrument"}
+            first = next((e for e in self.score.flatten().get(chan, [])
+                          if e.kind == "instrument"), None)
+            if len(used) == 1 and first is not None and first.frame == 0:
+                hoist_instrument = first.instrument
+                out.append(("b", 0x80 | (self.score.instrument_index(
+                    hoist_instrument) << 1)))
+
+        for item in items:
+            if self.score.loop_frame is not None \
+                    and at == self.score.loop_frame and loop_label is None:
+                loop_label = "fsd_song0_%s_loop" % chan
+                out.append(("label", loop_label))
+            if item.kind == "call":
+                key = "%s@%s" % (item.phrase, chan)
+                rows, _stream = phrase_streams[key]
+                # The engine has no repeat count for a reference, so a repeated
+                # call is `repeat` four-byte references. Four bytes against the
+                # phrase inlined again is still a large saving for anything
+                # longer than two rows.
+                for _ in range(item.repeat):
+                    out.append(("b", OP_SET_REFERENCE))
+                    out.append(("b", rows))
+                    out.append(("word", _phrase_label(key)))
+                    self.stats["references"] += 1
+            else:
+                _rows, stream = self._encode_events(
+                    chan, item.events, item.length_frames,
+                    already_selected=hoist_instrument)
+                out.extend(stream)
+            at += item.length_frames
+
+        if loop_label is None and self.score.loop_frame is not None \
+                and self.score.loop_frame == at:
+            loop_label = "fsd_song0_%s_loop" % chan
+            out.append(("label", loop_label))
+
+        if loop_label:
+            out.append(("b", OP_LOOP))
+            out.append(("word", loop_label))
+        else:
+            # `@opcode_end_song` sets the pause flag and then FALLS THROUGH to
+            # `@read_byte`, so whatever follows it is read in the same update.
+            # Pointing a loop straight back at the end-song byte therefore
+            # spins for ever inside one call and the ROM hangs -- measured, and
+            # found by the `loop_replaced_by_end` negative control, which could
+            # not discriminate anything because the ROM it built never got past
+            # the first frame.
+            #
+            # The terminator is instead: end-song, a 64-frame empty run, then a
+            # loop back to THE EMPTY RUN. The empty run sets a repeat count and
+            # returns, so each update does a bounded amount of work and the
+            # channel stays quiet for ever.
+            park_label = "fsd_song0_%s_park" % chan
+            out.append(("b", OP_END_SONG))
+            out.append(("label", park_label))
+            out.append(("b", 0x80 | (63 << 1) | 1))
+            out.append(("b", OP_LOOP))
+            out.append(("word", park_label))
+        return out
+
+    def _encode_events(self, chan, events, frames, already_selected=None):
+        """Encode one run of events occupying `frames` frames.
+
+        Returns (rows, stream). A ROW is a frame on which the engine reads
+        data; `famistudio_chn_ref_len` counts exactly those, so the count is
+        produced here rather than derived later.
+
+        State elision -- skipping a redundant instrument, volume or duty byte
+        -- is deliberately scoped to ONE run and reset at every boundary. A
+        phrase is emitted once and referenced from several places with
+        different inherited state, so eliding across a boundary would be
+        correct at the call site that was compiled and wrong at the others.
+        """
+        lane = _build_lane(chan, events, frames)
+        out = []
+        rows = 0
         pending_empty = 0
-        loop_frame = self.score.loop_frame
-        loop_marker_emitted = False
-        loop_label_at = None
+        last_instrument = already_selected
+        last_volume = None
+        last_duty = None
 
         def flush_empty():
-            nonlocal pending_empty
-            while pending_empty > 0:
-                take = min(63, pending_empty)
-                out.append(("b", 0x80 | (take << 1) | 1))
-                pending_empty -= take
+            nonlocal pending_empty, rows
+            for byte in _empty_run_bytes(pending_empty):
+                out.append(("b", byte))
+                rows += 1
+            pending_empty = 0
 
         for f in range(frames):
             row = []
-            if loop_frame is not None and f == loop_frame \
-                    and not loop_marker_emitted:
-                flush_empty()
-                out.append(("label", "fsd_song0_%s_loop" % chan))
-                loop_label_at = "fsd_song0_%s_loop" % chan
-                loop_marker_emitted = True
-
-            if lane.instrument[f] is not None:
+            if lane.instrument[f] is not None \
+                    and lane.instrument[f] != last_instrument:
                 idx = self.score.instrument_index(lane.instrument[f])
-                if idx > 63:
-                    raise EmitError(
-                        "instrument index %d needs the engine's extended "
-                        "instrument range; this build allows 64" % idx)
                 row.append(("b", 0x80 | (idx << 1)))
-            if lane.volume[f] is not None:
+                last_instrument = lane.instrument[f]
+            if lane.volume[f] is not None and lane.volume[f] != last_volume:
                 if not self.use_volume_track:
                     raise EmitError(
                         "the score uses the channel volume track but this "
                         "build has FAMISTUDIO_USE_VOLUME_TRACK off")
                 row.append(("b", OP_VOLUME_BITS | (lane.volume[f] & 0x0F)))
-            if lane.duty[f] is not None:
+                last_volume = lane.volume[f]
+            if lane.volume_slide[f] is not None:
+                if not (self.use_volume_track and self.use_volume_slides):
+                    raise EmitError(
+                        "the score uses a volume slide but this build has "
+                        "FAMISTUDIO_USE_VOLUME_SLIDES off")
+                row.extend(self._volume_slide_row(lane, f, last_volume))
+                last_volume = lane.volume_slide[f][0]
+            if lane.duty[f] is not None and lane.duty[f] != last_duty:
                 if not self.use_duty_effect:
                     raise EmitError(
                         "the score uses the duty-cycle effect but this build "
                         "has FAMISTUDIO_USE_DUTYCYCLE_EFFECT off")
                 row.append(("b", OP_DUTY_CYCLE))
                 row.append(("b", lane.duty[f] & 0x03))
+                last_duty = lane.duty[f]
             if lane.vibrato[f] is not None:
                 if not self.use_vibrato:
                     raise EmitError("the score uses vibrato but this build has "
@@ -536,10 +707,14 @@ class FamiStudioEmitter:
                     raise EmitError("the score releases a note but this build "
                                     "has FAMISTUDIO_USE_RELEASE_NOTES off")
                 row.append(("b", OP_RELEASE_NOTE))
+
             if lane.slide[f] is not None:
                 if not self.use_slide:
                     raise EmitError("the score uses a slide but this build has "
                                     "FAMISTUDIO_USE_SLIDE_NOTES off")
+                # The slide opcode's three operands ARE the note: the
+                # exporter emits no separate note byte after it
+                # (`if (!emittedSlideNote)` in FamitoneMusicFile.cs).
                 row.extend(self._slide_row(chan, lane, f))
             elif lane.note[f] is not None:
                 _note_byte(chan, lane.note[f], row)
@@ -549,33 +724,46 @@ class FamiStudioEmitter:
             if row:
                 flush_empty()
                 out.extend(row)
+                rows += 1
             else:
                 pending_empty += 1
 
         flush_empty()
-        if loop_label_at:
-            out.append(("b", OP_LOOP))
-            out.append(("word", loop_label_at))
-        else:
-            # `@opcode_end_song` sets the pause flag and falls through to
-            # `@read_byte`, so it reads one more byte in the same call. A bare
-            # terminator therefore executes whatever the linker placed after
-            # the stream. Parking a loop immediately after it, pointing back at
-            # the end-song opcode, makes that read land on a defined byte.
-            end_label = "fsd_song0_%s_end" % chan
-            out.append(("label", end_label))
-            out.append(("b", OP_END_SONG))
-            out.append(("b", OP_LOOP))
-            out.append(("word", end_label))
-        return out
+        return rows, out
+
+    def _volume_slide_row(self, lane, f, last_volume):
+        """`$51 <step> <target << 4>`.
+
+        `famistudio_chn_volume_track` is a 4.4 fixed-point byte -- the
+        volume-track opcode stores `v << 4` -- and the slide adds `step` to it
+        once per frame, stopping at or past the target. The step is
+        `ceil(|delta << 4| / frames) * -sign(delta)` with
+        `delta = from - target`, exactly as `ComputeVolumeSlideNoteParams`
+        computes it (Channel.cs, read 2026-12-16).
+        """
+        target, frames = lane.volume_slide[f]
+        start = last_volume if last_volume is not None else 15
+        delta = start - target
+        if delta == 0:
+            return [("b", OP_VOLUME_BITS | (target & 0x0F))]
+        step = int(math.ceil(abs(delta << 4) / max(1, frames))) \
+            * (-1 if delta > 0 else 1)
+        if not (-128 <= step <= 127):
+            raise EmitError(
+                "a volume slide from %d to %d over %d frames needs a step of "
+                "%d, outside the engine's signed byte. Lengthen the slide"
+                % (start, target, frames, step))
+        return [("b", OP_VOLUME_BITS | (start & 0x0F)),
+                ("b", OP_VOLUME_SLIDE), ("b", step & 0xFF),
+                ("b", (target << 4) & 0xFF)]
 
     def _slide_row(self, chan, lane, f):
         target, dur = lane.slide[f]
         # The sliding note has to come from somewhere: the engine's slide
         # opcode carries BOTH endpoints, so the previously attacked note on
         # this channel is the origin. A slide with nothing sounding is an
-        # author error and is refused here rather than producing a slide from
-        # whatever the channel happened to hold.
+        # author error and is refused rather than sliding from whatever the
+        # channel happened to hold.
         origin = None
         for g in range(f - 1, -1, -1):
             if lane.note[g] is not None:
@@ -589,19 +777,56 @@ class FamiStudioEmitter:
         shift = TRIANGLE_SEMITONE_OFFSET if chan == "triangle" else 0
         from_idx = origin + NOTE_INDEX_FOR_MIDI_0 + shift
         to_idx = target + NOTE_INDEX_FOR_MIDI_0 + shift
+        for idx, midi in ((from_idx, origin), (to_idx, target)):
+            if not (1 <= idx <= NOTE_TABLE_LAST):
+                raise EmitError(
+                    "a slide endpoint MIDI %d maps to note-table index %d on "
+                    "%s, outside 1..%d" % (midi, idx, chan, NOTE_TABLE_LAST))
+            if _famistudio_period(idx) > 0x7FF:
+                raise EmitError(
+                    "a slide endpoint MIDI %d on %s needs an APU period the "
+                    "eleven-bit timer cannot hold" % (midi, chan))
         if dur <= 0:
             raise EmitError("a slide needs a duration in frames")
-        # The engine applies `slide_step` once per frame to a 16.8 fixed-point
-        # pitch, so the step is the pitch delta divided by the frame count.
-        # The step is a signed byte; a slide too fast to express is refused
-        # rather than silently flattened.
-        step = int(round((to_idx - from_idx) * 16.0 / dur))
+        # THE STEP IS IN PERIOD UNITS AND ITS SIGN IS INVERTED, and getting
+        # either wrong looks like a working slide that arrives instantly.
+        # `ComputeSlideNoteParams` (Channel.cs, read 2026-12-16):
+        #
+        #     pitchDelta = noteTable[from] - noteTable[to]
+        #     stepSize   = ceil(|pitchDelta| / frames) * -sign(pitchDelta)
+        #
+        # so a slide UP, which lowers the period, carries a NEGATIVE step. A
+        # first version computed the step from the semitone indices and scaled
+        # by 16; the sign came out positive, the engine's "stop when the offset
+        # crosses zero" test fired on the first frame, and the note snapped to
+        # its target and held. The `slides` oracle is what caught it.
+        if chan == "noise":
+            pitch_delta = from_idx - to_idx
+        else:
+            pitch_delta = _famistudio_period(from_idx) - _famistudio_period(to_idx)
+        if pitch_delta == 0:
+            return [("b", OP_SLIDE), ("b", 0),
+                    ("b", from_idx), ("b", to_idx)]
+        step = int(math.ceil(abs(pitch_delta) / float(max(1, dur)))) \
+            * (-1 if pitch_delta > 0 else 1)
         if not (-128 <= step <= 127):
-            raise EmitError("slide from MIDI %d to %d over %d frames needs a "
-                            "step of %d, outside the engine's signed byte; "
-                            "lengthen the slide" % (origin, target, dur, step))
+            raise EmitError(
+                "a slide from MIDI %d to MIDI %d over %d frames needs a step "
+                "of %d period units, outside the engine's signed byte. "
+                "Lengthen the slide or narrow the interval"
+                % (origin, target, dur, step))
         return [("b", OP_SLIDE), ("b", step & 0xFF),
                 ("b", from_idx), ("b", to_idx)]
+
+
+def _phrase_label(key):
+    name, chan = key.rsplit("@", 1)
+    return "fsd_phrase_%s_%s" % (_asm_name(name), chan)
+
+
+def _stream_bytes(stream):
+    return sum(1 if kind == "b" else (2 if kind == "word" else 0)
+               for kind, _ in stream)
 
 
 def _format_stream(stream):
@@ -629,11 +854,8 @@ def _format_stream(stream):
 
 
 def _asm_name(text):
-    out = []
-    for ch in text:
-        out.append(ch if ch.isalnum() else "_")
-    name = "".join(out).strip("_").lower()
-    return name or "song"
+    out = [ch if ch.isalnum() else "_" for ch in text]
+    return "".join(out).strip("_").lower() or "song"
 
 
 def emit(score, **kwargs):

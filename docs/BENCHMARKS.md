@@ -107,7 +107,45 @@ soundtracks; none is vendored or referenced, and two tests assert it.
 ## 4. Results
 
 600 frames per variant. `prg` is the runtime code and its read-only tables;
-`first` is the first call; `median`, `p99` and `worst` are steady state.
+`median`, `p99` and `worst` are steady state, with the caller's `jsr` included
+-- see `docs/CPU_BUDGET.md` §2 for the accounting and why HMP-0's had to be
+reconciled.
+
+**These figures are HMP-1's and must not be compared with HMP-0's by
+arithmetic.** HMP-0's were measured on a compiler that encoded every note one
+frame too long, and its full-feature configuration had smooth vibrato on and
+volume slides off. `docs/HMP1_CLOSURE.md` §5.1 lists which figures moved and
+why.
+
+Two placements are measured. **flat** puts the runtime in a fixed bank and
+calls it directly, which is HMP-0's configuration. **banked** puts the runtime
+and the music data in one switchable bank behind a far-call trampoline, which
+is the placement HMP-0 recommended and HMP-1 §9 asks to be investigated; its
+figure is the WHOLE audio-service cost with nothing excluded.
+
+| variant | place | prg | music | zp | ram | median | p99 | worst | stack |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| `fs-full-b1` | flat | 2,757 | 342 | 8 | 201 | 1,305 | 2,731 | 3,038 | 6 |
+| `fs-full-b2` | flat | 2,757 | 394 | 8 | 201 | 1,725 | 2,751 | 3,499 | 6 |
+| `fs-full-b3` | flat | 2,757 | 417 | 8 | 201 | 1,314 | 2,250 | 2,583 | 6 |
+| `fs-full-b4` | flat | 2,757 | 331 | 8 | 201 | 1,456 | 2,082 | 2,638 | 6 |
+| `fs-full-b5-sfx` | flat | 2,790 | 342 | 8 | 201 | 1,318 | 2,838 | 3,141 | 6 |
+| `fs-full-b6` | flat | 2,757 | 678 | 8 | 201 | 1,790 | 2,884 | 4,120 | 6 |
+| `fs-full-b7` | flat | 2,757 | 214 | 8 | 201 | 1,376 | 2,390 | 2,782 | 6 |
+| `fs-full-b8` | flat | 2,757 | 144 | 8 | 201 | 1,149 | 2,183 | 3,053 | 6 |
+| `fs-full-demo` | flat | 2,757 | 460 | 8 | 201 | 1,425 | 2,260 | 2,459 | 6 |
+| `fs-min-b1` | flat | 1,500 | 342 | 8 | 125 | 941 | 2,250 | 2,537 | 6 |
+| `fs-nosfx-b1` | flat | 2,381 | 342 | 8 | 158 | 1,162 | 2,592 | 2,899 | 6 |
+| `fs-dpcm-b1` | flat | 2,862 | 342 | 8 | 201 | 1,306 | 2,756 | 3,063 | 6 |
+| `fs-smoothvib-b1` | flat | 2,855 | 342 | 8 | 201 | 1,317 | 2,793 | 3,069 | 6 |
+| **`banked-b1`** | **banked** | 2,757 | 342 | 8 | 201 | **1,428** | 2,855 | 3,162 | **11** |
+| `banked-b6` | banked | 2,757 | 678 | 8 | 201 | 1,914 | 3,008 | 4,238 | 11 |
+| **`banked-demo`** | **banked** | 2,757 | 460 | 8 | 201 | **1,548** | 2,383 | 2,582 | **11** |
+| `banked-demo-sfx` | banked | 2,790 | 460 | 8 | 201 | 1,606 | 2,410 | 2,699 | 11 |
+| `nmtc-b1` | flat | 943 | 184 | 4 | 78 | 819 | 1,323 | 2,400 | 6 |
+| `nmtc-b3` | flat | 943 | 340 | 4 | 78 | 657 | 1,112 | 2,030 | 6 |
+
+### 4.0 Superseded HMP-0 table
 
 | variant | prg | music | zp | ram | first | median | p99 | worst | stack |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
@@ -131,11 +169,25 @@ uses 3 zero-page bytes and 2 BSS bytes in every variant.
 
 | Comparison | PRG | RAM | median CPU |
 |---|--:|--:|--:|
-| Full feature set over minimal (`fs-min-b1` → `fs-full-b1`) | +1,243 | +68 | +309 |
-| Sound effects (`fs-nosfx-b1` → `fs-full-b1`) | +378 | +43 | +142 |
-| Playing effects concurrently (`fs-full-b1` → `fs-full-b5-sfx`) | +33 | 0 | +58 |
-| DPCM support (`fs-full-b1` → `fs-dpcm-b1`) | +105 | 0 | +16 |
+| Full feature set over minimal (`fs-min-b1` → `fs-full-b1`) | +1,257 | +76 | +364 |
+| Sound effects (`fs-nosfx-b1` → `fs-full-b1`) | +376 | +43 | +143 |
+| Playing effects concurrently (`fs-full-b1` → `fs-full-b5-sfx`) | +33 | 0 | +13 |
+| DPCM support (`fs-full-b1` → `fs-dpcm-b1`) | +105 | 0 | +1 |
+| **Smooth vibrato** (`fs-full-b1` → `fs-smoothvib-b1`) | **+98** | 0 | **+12** |
+| **Banking** (`fs-full-b1` → `banked-b1`) | +41 fixed, +3 zp, +8 ram | | **+123** |
 | Floor engine against minimal (`fs-min-b1` → `nmtc-b1`) | −557 | −47 | −122 |
+
+### 4.1a Pattern reuse, measured
+
+| | flattened | structured | saving |
+|---|--:|--:|--:|
+| `bench3_patterns` | 445 | **417** | 28 bytes, 6% |
+| `bench8_relative` | 184 | **144** | 40 bytes, 22% |
+| `demo_wayfarer` | 505 | **460** | 45 bytes, 9% |
+
+A reference is four bytes against a phrase of eight to sixteen rows, so the
+saving grows with repetition. A test asserts the structured form is smaller
+than the flattened one, so the references cannot quietly stop being emitted.
 
 ### 4.2 Hardware-contract checks, every ROM
 
@@ -148,14 +200,32 @@ uses 3 zero-page bytes and 2 BSS bytes in every variant.
 | `$2007` reads with the DMC enabled | **0** |
 | Undocumented opcodes executed | **0** — the emulator raises on the first one |
 
-### 4.3 One behaviour recorded for integration
+### 4.3 Smooth vibrato is OFF, and the reason is qualification
 
-With `FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1`, the FamiStudio engine writes `$4017`
-during playback, alternating `$C0` and `$40` — 65 times in 500 frames on
-benchmark 1, which uses no vibrato. It vanishes in `fs-min-b1`, which has
-smooth vibrato off. Invariant 7 is not breached (bit 6 is set in both values),
-but the APU frame sequencer switches between four-step and five-step mode
-mid-playback, and the host engine's `apu_init` writes `$4017` exactly once.
+With `FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1` the engine changes the pulse period's
+high bits through the **sweep unit** rather than by writing `$4003`, and writes
+`$4017` twice per change to clock it. Two measured consequences: the `$4003`
+register shadow goes stale, so a register-level oracle reads a pitch up to two
+octaves wrong; and the same staleness reaches the APU renderer, so the review
+audio is wrong for exactly those notes. Benchmark 1's fourth note read as 238
+Hz against the 523 Hz the score asks for, **and the note was correct — the
+observation was not.**
+
+It is therefore off by default, which also removes the `$4017` writes the host
+engine's contract does not anticipate. Priced at **+98 bytes of PRG and +12
+median cycles** and kept measurable with `-D BENCH_SMOOTH_VIBRATO=1`.
+
+### 4.4 The harness waits past vertical blank before updating
+
+Vertical blank begins at scanline 241, so an update started immediately after
+the NMI straddles the frame boundary and finishes in frame N or N+1 depending
+on how dear it is. Measured: the per-frame counter stalled and then
+double-stepped at the three dearest frames of the demonstration composition,
+and an oracle sampling at frame boundaries read an envelope one frame late for
+exactly those. Polling `$2002` for the end of vertical blank cannot work --
+reading it clears the flag -- so the harness uses a calibrated delay, which
+costs the harness time and never the measured routine. With it the counter
+advances by exactly one in 1,195 of 1,200 frames and the other five are boot.
 
 ---
 

@@ -1,51 +1,29 @@
 #!/usr/bin/env python3
-"""NMT-MML -- the human- and agent-readable composition language.
+"""NMT-MML v2 -- the human- and agent-readable composition language.
 
-Why MML rather than a new notation (HMP-0 §8 asks that established options be
-considered first):
+The full specification, including why MML was extended rather than a notation
+invented, is `docs/MUSIC_LANGUAGE.md`. This module is the implementation.
 
-  * Music Macro Language has been the text notation for chiptune authoring
-    since the PC-88 era. Its core vocabulary -- `cdefgab`, `r`, `o`, `l`, `v`,
-    `<`, `>` -- is already in the training distribution of every general
-    language model, which is the single biggest factor in whether an AI agent
-    can write correct music on the first attempt. A new syntax starts with no
-    such prior.
-  * It is line- and token-oriented, so a parse error has a precise position
-    and a useful message, and a diff between two revisions is readable.
-  * It expresses the things an NES score needs (notes, rests, octaves,
-    explicit durations, loops) without ceremony, and the things it does not
-    express (envelopes, duty, vibrato) are declarative data rather than
-    sequence, so they belong in a separate block anyway.
+WHAT v2 ADDS OVER v1
+====================
 
-What is deliberately NOT inherited from historical MML: per-dialect register
-pokes, hardware-specific `y` commands, and the convention that an unknown
-character is ignored. Unknown input is an error here, with a position.
+  * **Pattern structure survives.** A `@pattern` reference or a `[...]*n`
+    block becomes a CALL in the canonical representation rather than being
+    expanded, so the playback engine's own pattern-reference opcodes can be
+    reached. HMP-1 section 5.
+  * **Note release** -- `c2^8` releases an eighth into a half note; a bare `^`
+    releases the sounding note at that point.
+  * **Volume slides** -- `v4:8` slides the channel volume to 4 over an eighth.
+  * **LilyPond-style relative octaves** -- `#OCTAVE_MODE relative`, opt-in,
+    because accumulated `<`/`>` drift is what sent a HMP-0 benchmark to a pitch
+    the triangle cannot play.
+  * **A frame grid** -- `#FRAME_GRID on` realises the tempo as a whole number
+    of frames per beat, which makes every repetition of a phrase byte-identical
+    and therefore reusable. Off by default, so HMP-0 compositions keep their
+    exact HMP-0 timing.
 
-GRAMMAR (informal; the authoritative description is docs/MUSIC_LANGUAGE.md)
-
-  directive   := '#' NAME value
-  instrument  := '@instrument' NAME ... 'end'
-  pattern     := '@pattern' NAME ... 'end'
-  channel     := CHANNEL ':' tokens
-
-  token       := note | rest | octave | length | volume | instrument_select
-               | tempo | repeat | pattern_ref | barline | loopmark | effect
-
-  note        := [a-g] ('+'|'#'|'-')* [length] ['&']
-  rest        := 'r' [length]           ; or 'p'
-  noise_note  := 'n' INT [length]       ; noise channel: pitch index 0..15
-  length      := INT ['.']* | '%' INT   ; '%' is an explicit tick count
-  octave      := 'o' INT | '<' | '>'
-  volume      := 'v' INT                ; 0..15, channel volume track
-  select      := '@' NAME
-  tempo       := 't' INT
-  repeat      := '[' tokens ']' '*' INT
-  effect      := '~' INT ',' INT        ; vibrato depth,speed
-               | '/' note               ; slide to the given note
-               | 'w' INT                ; duty cycle override 0..3
-               | '*' INT (',' INT)*     ; arpeggio offsets, '*0' clears
-  loopmark    := '$'
-  barline     := '|'                    ; checked against the time signature
+Every v1 construct still parses and means the same thing. `#FORMAT 1` sources
+are accepted; see `_directive`.
 """
 import re
 import pathlib
@@ -53,11 +31,19 @@ import pathlib
 from . import ir
 
 NOTE_SEMITONES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
+NOTE_ORDER = "cdefgab"
 CHANNEL_ALIASES = {
     "PULSE1": "pulse1", "PULSE2": "pulse2", "TRIANGLE": "triangle",
     "NOISE": "noise", "DPCM": "dpcm", "SQUARE1": "pulse1",
     "SQUARE2": "pulse2", "TRI": "triangle", "DMC": "dpcm",
 }
+OCTAVE_MODES = ("mml", "relative")
+
+# Command letters and note letters a pattern name may not be, because a
+# channel line would read it as music. Refused at the declaration, where the
+# author can see why, rather than resolved by precedence.
+RESERVED_NAMES = frozenset(
+    list("rpnolvwt") + ["end", "absolute", "relative"])
 
 
 class MMLError(Exception):
@@ -97,11 +83,11 @@ class _Cursor:
     def peek_in(self, chars):
         """True when the next character is one of `chars`.
 
-        This exists because `cur.peek_in("+#-")` reads correctly and is
+        This exists because `cur.peek() in "+#-"` reads correctly and is
         WRONG: at end of input `peek()` returns the empty string, and
         `"" in "+#-"` is True in Python, so the caller walks off the end. The
         parser uses this helper everywhere instead and never tests membership
-        directly.
+        against a string directly.
         """
         ch = self.peek()
         return bool(ch) and ch in chars
@@ -129,10 +115,10 @@ class _Cursor:
 
     def take_signed_int(self):
         sign = 1
-        if self.peek() == "-":
+        if self.peek_in("-"):
             self.take()
             sign = -1
-        elif self.peek() == "+":
+        elif self.peek_in("+"):
             self.take()
         value = self.take_int()
         if value is None:
@@ -141,21 +127,43 @@ class _Cursor:
 
     def take_name(self):
         start = self.i
-        while not self.eof() and (self.peek().isalnum() or self.peek() in "_-"):
+        while not self.eof() and (self.peek().isalnum() or self.peek_in("_-")):
             self.take()
         return self.text[start:self.i]
 
 
 class _ChannelState:
-    def __init__(self, ticks_per_beat):
+    def __init__(self, ticks_per_beat, octave_mode):
         self.ticks_per_beat = ticks_per_beat
+        self.octave_mode = octave_mode
         self.octave = 4
         self.default_length = 4          # a quarter note
         self.instrument = None
-        self.volume = None
         self.tick = 0
-        self.bar_tick = 0
-        self.pending_tie = False
+        # `relative` mode's reference pitch. LilyPond starts from the F below
+        # middle C; MML mode ignores this entirely.
+        self.last_note = 65              # F4
+
+
+class _Mark:
+    """A top-level phrase or repeat invocation, recorded for reuse.
+
+    Each repetition is (start_tick, end_tick, start_index, end_index). The
+    INDEX range matters as much as the tick range: a command written
+    immediately before a pattern reference lands on the same tick as the
+    pattern's first note, and only the order in which the parser saw them says
+    which side of the boundary it belongs to. Keying on ticks alone pulled a
+    channel's `@instrument` selection inside the phrase and forced a
+    specialised duplicate of every first invocation.
+    """
+
+    def __init__(self, name, repeats):
+        self.name = name
+        self.repeats = repeats
+        self.start_tick = repeats[0][0] if repeats else 0
+        self.end_tick = repeats[-1][1] if repeats else self.start_tick
+        self.start_index = repeats[0][2] if repeats else 0
+        self.end_index = repeats[-1][3] if repeats else 0
 
 
 class Parser:
@@ -163,15 +171,18 @@ class Parser:
         self.lines = text.splitlines()
         self.source = source
         self.score = ir.Score()
+        self.octave_mode = "mml"
+        self.frame_grid = False
         self.patterns = {}
-        self._channel_text = {}          # channel -> list of (line, text)
+        self._channel_text = {}          # channel -> [(line, col, text)]
+        self.stats = {}                  # reported by the CLI
 
     # ------------------------------------------------------------- phase 1
     def _collect(self):
-        """First pass: directives, instrument and pattern blocks, and the raw
-        text of each channel. Done separately so that a channel may reference a
-        pattern or instrument declared later in the file -- an author ordering
-        the file musically should not have to order it for the parser."""
+        """Directives, instrument and pattern blocks, and the raw text of each
+        channel. Separate from parsing so a channel may reference a pattern or
+        instrument declared later in the file: an author ordering a file
+        musically should not have to order it for the parser."""
         i = 0
         current_channel = None
         while i < len(self.lines):
@@ -204,9 +215,7 @@ class Parser:
                 self._channel_text.setdefault(current_channel, [])
                 if m.group(2):
                     self._channel_text[current_channel].append(
-                        (lineno, len(raw) - len(raw.lstrip()) +
-                         raw.index(m.group(2)) + 1 if m.group(2) in raw else 1,
-                         m.group(2)))
+                        (lineno, 1, m.group(2)))
                 i += 1
                 continue
 
@@ -258,10 +267,27 @@ class Parser:
             self.score.key = quoted
         elif name == "TICKS_PER_BEAT":
             self.score.ticks_per_beat = int(value)
+        elif name == "OCTAVE_MODE":
+            if value not in OCTAVE_MODES:
+                raise MMLError(
+                    "octave mode %r is not one of %s" % (value,
+                                                         ", ".join(OCTAVE_MODES)),
+                    lineno, 1, self.source)
+            self.octave_mode = value
+        elif name == "FRAME_GRID":
+            if value not in ("on", "off"):
+                raise MMLError("#FRAME_GRID takes on or off", lineno, 1,
+                               self.source)
+            self.frame_grid = (value == "on")
         elif name == "FORMAT":
-            if int(value) != ir.IR_VERSION:
-                raise MMLError("#FORMAT %s but this toolkit speaks format %d"
-                               % (value, ir.IR_VERSION), lineno, 1, self.source)
+            # A v1 source is still valid v2 source: every v1 construct parses
+            # and means the same thing. The directive records what the author
+            # wrote against, not what the toolkit speaks.
+            if int(value) not in ir.SUPPORTED_VERSIONS:
+                raise MMLError(
+                    "#FORMAT %s; this toolkit speaks formats %s"
+                    % (value, ", ".join(str(v) for v in ir.SUPPORTED_VERSIONS)),
+                    lineno, 1, self.source)
         else:
             raise MMLError("unknown directive #%s" % name, lineno, 1,
                            self.source)
@@ -295,15 +321,21 @@ class Parser:
                                    ln, 1, self.source)
                 inst.pitch_relative = (value == "relative")
             else:
-                raise MMLError("unknown instrument field %r" % field, ln, 1,
-                               self.source)
+                raise MMLError(
+                    "unknown instrument field %r. Fields are: wave, volume, "
+                    "duty, arpeggio, pitch, pitch_mode" % field, ln, 1,
+                    self.source)
+        try:
+            inst.validate()
+        except ir.IRError as exc:
+            raise MMLError(str(exc), lineno, 1, self.source)
         self.score.instruments.append(inst)
 
     def _envelope(self, value, lineno):
-        """`1 2 3 | loop 2 | release 4` -- the bars separate the value list
-        from its loop and release markers. Markers are named rather than
-        positional because a bare trailing number is exactly the kind of thing
-        an author and an agent both get wrong."""
+        """`1 2 3 | loop 2 | release 4` -- bars separate the value list from
+        its markers. Markers are named rather than positional because a bare
+        trailing number is exactly the kind of thing both a human and an agent
+        get wrong."""
         parts = [p.strip() for p in value.split("|")]
         try:
             values = [int(tok) for tok in parts[0].split()]
@@ -327,12 +359,7 @@ class Parser:
             raise MMLError("@pattern needs exactly one name", lineno, 1,
                            self.source)
         name = header[1]
-        # A pattern reference is a bare identifier, so a name a channel line
-        # could also read as music would be ambiguous. Refuse it at the
-        # declaration, where the author can see why, rather than resolving it
-        # by precedence and leaving one of the two meanings unreachable.
-        if re.match(r"^[a-g][+#\-]*[0-9]*\.*$", name) or name in (
-                "r", "p", "n", "o", "l", "v", "w", "t", "end"):
+        if re.match(r"^[a-g][+#\-]*[0-9]*\.*$", name) or name in RESERVED_NAMES:
             raise MMLError(
                 "pattern name %r would also parse as music or as a command; "
                 "choose a name that is not a note letter or a command letter"
@@ -341,21 +368,20 @@ class Parser:
             raise MMLError("pattern %r is declared twice" % name, lineno, 1,
                            self.source)
         self.patterns[name] = [(ln, 1, line.strip())
-                                    for ln, line in block[1:-1]
-                                    if line.strip()]
+                               for ln, line in block[1:-1] if line.strip()]
 
     # ------------------------------------------------------------- phase 2
     def parse(self):
         self._collect()
-        clock = ir.FrameClock(self.score.ticks_per_beat, self.score.tempo_bpm)
 
+        raw = {}
         loop_tick = None
         for chan in ir.CHANNELS:
             chunks = self._channel_text.get(chan)
             if not chunks:
                 continue
-            events, lt = self._channel(chan, chunks)
-            self.score.channels[chan] = events
+            events, marks, end_tick, lt = self._channel(chan, chunks)
+            raw[chan] = (events, marks, end_tick)
             if lt is not None:
                 if loop_tick is not None and lt != loop_tick:
                     raise MMLError("two channels put the loop point at "
@@ -364,52 +390,540 @@ class Parser:
                                    % (loop_tick, lt), None, None, self.source)
                 loop_tick = lt
 
-        # Tempo is a property of the SCORE, not of a channel, so the `t`
-        # commands every channel emitted are reconciled here and the clock is
-        # built from the result. This is done after the single parsing pass
-        # rather than by a pre-scan: a pre-scan needs its own copy of the note
-        # length arithmetic, and would have to re-implement patterns, repeat
-        # blocks and the `l` default as well -- a second copy of the one piece
-        # of arithmetic the whole representation depends on.
+        clock = self._build_clock(raw)
+        self._build_timelines(raw, clock, loop_tick)
+
+        try:
+            return self.score.validate()
+        except ir.IRError as exc:
+            raise MMLError("the compiled score is not valid: %s" % exc,
+                           None, None, self.source)
+
+    # ------------------------------------------------------------- the clock
+    def _build_clock(self, raw):
+        """Tempo is a property of the SCORE, not of a channel.
+
+        The `t` commands every channel emitted are reconciled here and the
+        clock is built from the result. Done after the single parsing pass
+        rather than by a pre-scan: a pre-scan would need its own copy of the
+        note-length arithmetic AND of patterns, repeat blocks and the `l`
+        default -- a second copy of the one piece of arithmetic the whole
+        representation depends on.
+        """
         tempo_at = {}
-        for chan, events in self.score.channels.items():
-            for ev in events:
+        for chan, (events, _marks, _end) in raw.items():
+            for tick, ev in events:
                 if ev.kind != "tempo":
                     continue
-                prior = tempo_at.get(ev.frame)
+                prior = tempo_at.get(tick)
                 if prior is not None and prior[0] != ev.value:
                     raise MMLError(
                         "channels %s and %s set different tempos (%d and %d "
                         "BPM) at the same point; tempo belongs to the score"
                         % (prior[1], chan, prior[0], ev.value),
                         None, None, self.source)
-                tempo_at[ev.frame] = (ev.value, chan)
-        for tick in sorted(tempo_at):
-            clock.set_tempo(tick, tempo_at[tick][0])
+                tempo_at[tick] = (ev.value, chan)
 
-        # Resolve tick times to frames in one place.
-        end_tick = 0
-        for chan, events in self.score.channels.items():
-            for ev in events:
-                end = ev.frame + ev.duration        # still ticks at this point
-                end_tick = max(end_tick, end)
-        for chan, events in self.score.channels.items():
-            for ev in events:
-                start_tick = ev.frame
-                ev.frame = clock.frame(start_tick)
-                if ev.duration:
-                    ev.duration = max(1, clock.frame(start_tick + ev.duration)
-                                      - ev.frame)
-        self.score.length_frames = clock.frame(end_tick)
+        clock = ir.FrameClock(self.score.ticks_per_beat, self.score.tempo_bpm)
+        if self.frame_grid:
+            self._grid_advice(raw)
+            realised = self._grid_tempo(self.score.tempo_bpm)
+            if tempo_at:
+                raise MMLError(
+                    "#FRAME_GRID on and the score also changes tempo with `t`. "
+                    "The frame grid realises ONE tempo as a whole number of "
+                    "frames per beat; a mid-score change would need a second "
+                    "grid. Remove the `t` command or turn the grid off",
+                    None, None, self.source)
+            self.score.tempo_bpm = realised
+            clock = ir.FrameClock(self.score.ticks_per_beat, realised)
+        else:
+            for tick in sorted(tempo_at):
+                clock.set_tempo(tick, tempo_at[tick][0])
+        return clock
+
+    def _grid_advice(self, raw):
+        """Warn when the grid's frames-per-beat does not divide the music.
+
+        `#FRAME_GRID on` makes a BEAT a whole number of frames. It does not
+        make an EIGHTH a whole number of frames, and that is the difference
+        between every repetition of a phrase being identical and none of them
+        being identical. 108 BPM realises as 33 frames per beat; an eighth is
+        then 16.5 frames and alternates 16/17 depending on where it falls, so
+        a one-bar phrase compiles to a different byte sequence every time.
+
+        Measured on the HMP-1 demonstration composition: at 108 BPM its
+        eight-bar percussion part produced five specialised phrases; at 112 BPM
+        -- 32 frames per beat, which an eighth and a sixteenth both divide --
+        it produced two.
+        """
+        tpb = self.score.ticks_per_beat
+        fpb = int(round(60.0 / self.score.tempo_bpm * ir.NTSC_FRAME_HZ))
+        import math
+        unit = 0
+        for _chan, (events, _marks, _end) in raw.items():
+            for tick, ev in events:
+                unit = math.gcd(unit, tick)
+                unit = math.gcd(unit, ev.duration_ticks)
+        if unit <= 0:
+            return
+        if (unit * fpb) % tpb == 0:
+            return
+        better = []
+        for candidate in range(max(1, fpb - 6), fpb + 7):
+            if (unit * candidate) % tpb == 0:
+                better.append((candidate,
+                               round(60.0 * ir.NTSC_FRAME_HZ / candidate, 1)))
+        self.stats.setdefault("warnings", []).append(
+            "#FRAME_GRID is on and the realised tempo is %d frames per beat, "
+            "but the shortest unit this score uses is %d tick(s) of %d per "
+            "beat, which is %g frames -- not a whole number. Phrases will be "
+            "specialised instead of shared. Tempos that divide cleanly "
+            "nearby: %s"
+            % (fpb, unit, tpb, unit * fpb / tpb,
+               ", ".join("%g BPM (%d frames/beat)" % (bpm, f)
+                         for f, bpm in better) or "(none within six)"))
+
+    def _grid_tempo(self, bpm):
+        """Realise `bpm` as a whole number of NTSC frames per beat.
+
+        The NES sequences in frames. 120 BPM is 30.0494 frames per beat, which
+        no engine can play; every real driver rounds it. Rounding ONCE, here,
+        and reporting the realised tempo is honest and makes every repetition
+        of a phrase byte-identical. FamiStudio's groove machinery exists to hit
+        the exact BPM over long spans and this deliberately does not
+        reimplement it.
+        """
+        frames_per_beat = int(round(60.0 / bpm * ir.NTSC_FRAME_HZ))
+        if frames_per_beat < 1:
+            raise MMLError("#TEMPO %g is faster than one frame per beat" % bpm,
+                           None, None, self.source)
+        realised = 60.0 * ir.NTSC_FRAME_HZ / frames_per_beat
+        self.stats["frame_grid"] = {
+            "requested_bpm": bpm,
+            "realised_bpm": round(realised, 4),
+            "frames_per_beat": frames_per_beat,
+        }
+        return realised
+
+    # ---------------------------------------------------------- timelines
+    def _build_timelines(self, raw, clock, loop_tick):
+        reuse = {"calls": 0, "phrases": 0, "call_frames": 0,
+                 "inline_frames": 0}
+        end_frame = 0
+        for chan in ir.CHANNELS:
+            if chan not in raw:
+                continue
+            events, marks, _end_tick = raw[chan]
+            items = self._timeline_for(chan, events, marks, clock, loop_tick,
+                                       reuse)
+            self.score.channels[chan] = items
+            end_frame = max(end_frame, sum(i.length_frames for i in items))
+        self.score.length_frames = end_frame
         if loop_tick is not None:
             self.score.loop_frame = clock.frame(loop_tick)
-        return self.score.validate()
+        self.stats["reuse"] = reuse
+
+    def _timeline_for(self, chan, events, marks, clock, loop_tick, reuse):
+        """Turn one channel's ordered (tick, raw event) list and its marks into
+        items.
+
+        A MARK is a top-level phrase reference or repeat block, carrying both a
+        tick range and an INDEX range into `events`. Its repetitions are
+        compared AFTER conversion to local frames, because two repetitions are
+        interchangeable only if their local frame offsets and their frame
+        length agree -- and under a non-grid tempo they often do not, since the
+        absolute-position rounding differs between them. Repetitions that do
+        agree become one call with a repeat count; the rest become calls to
+        specialised phrases. Nothing is inlined silently, and `reuse` records
+        what was actually achieved rather than what was hoped for.
+        """
+        extent_ticks = 0
+        for tick, ev in events:
+            extent_ticks = max(extent_ticks, tick + ev.duration_ticks)
+
+        items = []
+        cursor_tick = 0
+        cursor_index = 0
+
+        def inline(lo_tick, hi_tick, lo_i, hi_i):
+            """Emit inline items for events[lo_i:hi_i], splitting at the loop
+            point so the loop lands on an item boundary."""
+            if hi_tick < lo_tick:
+                return
+            cuts = [lo_tick, hi_tick]
+            if loop_tick is not None and lo_tick < loop_tick < hi_tick:
+                cuts.insert(1, loop_tick)
+            # Membership is decided by the INDEX range; the tick cuts only
+            # choose which sub-item an event lands in, and the LAST sub-item is
+            # closed at the top. Filtering on `a <= tick < b` alone dropped a
+            # zero-duration event sitting exactly at the channel's extent --
+            # a bare `^` release after the final note vanished, measured.
+            spans = list(zip(cuts, cuts[1:]))
+            for n, (a, b) in enumerate(spans):
+                last = (n == len(spans) - 1)
+                origin = clock.frame(a)
+                evs = []
+                for idx in range(lo_i, hi_i):
+                    tick, ev = events[idx]
+                    if tick < a:
+                        continue
+                    if not last and tick >= b:
+                        continue
+                    if last and tick > b:
+                        continue
+                    if ev.kind == "tempo":
+                        continue                # consumed by the clock
+                    evs.append(self._convert(ev, tick,
+                                             clock.frame(tick) - origin, clock))
+                length = clock.frame(b) - origin
+                if evs or length > 0:
+                    items.append(ir.Item(kind="events", length_frames=length,
+                                         events=evs))
+                    reuse["inline_frames"] += length
+
+        for mark in sorted(marks, key=lambda m: m.start_index):
+            if mark.start_index < cursor_index:
+                raise MMLError(
+                    "two pattern invocations overlap on channel %s; this is a "
+                    "compiler defect, not an authoring error" % chan,
+                    None, None, self.source)
+            inline(cursor_tick, mark.start_tick, cursor_index, mark.start_index)
+            if loop_tick is not None and mark.start_tick < loop_tick \
+                    < mark.end_tick:
+                raise MMLError(
+                    "the loop marker `$` falls inside the invocation of %r. "
+                    "The loop point must be an item boundary, because both "
+                    "target engines implement a loop as a jump into the "
+                    "channel stream and jumping into a phrase reference "
+                    "resumes without its row counter set. Move `$` to before "
+                    "or after the pattern" % mark.name,
+                    None, None, self.source)
+            for rep_events, rep_len, count in self._group_repeats(mark, events,
+                                                                 clock):
+                if rep_len <= 0 and not rep_events:
+                    continue
+                key = self._register_phrase(chan, mark.name, rep_events,
+                                            rep_len, reuse)
+                items.append(ir.Item(kind="call",
+                                     phrase=key.rsplit("@", 1)[0],
+                                     repeat=count,
+                                     length_frames=rep_len * count))
+                reuse["calls"] += 1
+                reuse["call_frames"] += rep_len * count
+            cursor_tick = mark.end_tick
+            cursor_index = mark.end_index
+
+        inline(cursor_tick, extent_ticks, cursor_index, len(events))
+        return items
+
+    def _group_repeats(self, mark, events, clock):
+        """Convert each repetition to local frames and group identical runs."""
+        converted = []
+        for start_tick, end_tick, lo_i, hi_i in mark.repeats:
+            origin = clock.frame(start_tick)
+            evs = []
+            for idx in range(lo_i, hi_i):
+                tick, ev = events[idx]
+                if True:
+                    if ev.kind == "tempo":
+                        raise MMLError(
+                            "there is a tempo change inside %r. A pattern or "
+                            "repeat block may not change tempo: its "
+                            "repetitions would be different lengths and could "
+                            "not share one phrase. Put tempo changes between "
+                            "patterns" % mark.name, None, None, self.source)
+                    evs.append(self._convert(ev, tick,
+                                             clock.frame(tick) - origin, clock))
+            converted.append((evs, clock.frame(end_tick) - origin))
+
+        groups = []
+        for evs, length in converted:
+            signature = (length, tuple(_event_signature(e) for e in evs))
+            if groups and groups[-1][3] == signature:
+                groups[-1][2] += 1
+            else:
+                groups.append([evs, length, 1, signature])
+        return [(g[0], g[1], g[2]) for g in groups]
+
+    def _register_phrase(self, chan, name, events, length, reuse):
+        """Store a phrase, de-duplicating by CONTENT.
+
+        Content-keying rather than name-keying is what makes the structure
+        survive without any reasoning about inherited state: two invocations of
+        the same pattern from different octaves produce different events and
+        therefore become two specialised phrases, which is correct and needs no
+        analysis. A phrase specialised more than once gets a numbered name.
+        """
+        signature = (length, tuple(_event_signature(e) for e in events))
+        for key, phrase in self.score.phrases.items():
+            if phrase.channel != chan:
+                continue
+            if (phrase.length_frames,
+                    tuple(_event_signature(e) for e in phrase.events)) \
+                    == signature:
+                return key
+        candidate = name
+        n = 1
+        while "%s@%s" % (candidate, chan) in self.score.phrases:
+            n += 1
+            candidate = "%s_%d" % (name, n)
+        phrase = ir.Phrase(name=candidate, channel=chan,
+                           length_frames=length, events=events)
+        self.score.phrases[phrase.key] = phrase
+        reuse["phrases"] += 1
+        return phrase.key
+
+    def _convert(self, ev, tick, local_frame, clock):
+        """Turn a parse-time event into an IR event at `local_frame`."""
+        out = ir.Event(frame=max(0, local_frame), kind=ev.kind,
+                       note=ev.note, instrument=ev.instrument, value=ev.value,
+                       depth=ev.depth, speed=ev.speed,
+                       offsets=list(ev.offsets) if ev.offsets else None)
+        if ev.duration_ticks:
+            out.duration = max(1, clock.frame(tick + ev.duration_ticks)
+                               - clock.frame(tick))
+        if ev.release_ticks is not None:
+            out.release_at = max(1, min(
+                out.duration,
+                clock.frame(tick + ev.release_ticks) - clock.frame(tick)))
+        return out
+
+    # ------------------------------------------------------------- channel
+    def _channel(self, chan, chunks):
+        state = _ChannelState(self.score.ticks_per_beat, self.octave_mode)
+        events = []                     # [(tick, _RawEvent)]
+        marks = []
+        loop_tick = None
+        beats_per_bar, beat_unit = (int(x) for x in
+                                    self.score.time_signature.split("/"))
+        bar_ticks = beats_per_bar * (4 * state.ticks_per_beat) // beat_unit
+
+        def emit(ev):
+            events.append((state.tick, ev))
+
+        def run(chunks, depth, record_marks):
+            nonlocal loop_tick
+            if depth > 32:
+                raise MMLError("pattern recursion deeper than 32 levels",
+                               None, None, self.source)
+            for lineno, col, text in chunks:
+                cur = _Cursor(text, lineno, col, self.source)
+                while not cur.eof():
+                    ch = cur.peek()
+
+                    # A pattern name may begin with a note letter -- `bassline`
+                    # starts with `b`. Resolve by LONGEST MATCH against the
+                    # declared pattern names before the note letters are
+                    # considered, then rewind if it was not one. Taking the
+                    # note branch first consumed `ba` as B natural and reported
+                    # `ssline` as an unknown command, which names the symptom
+                    # and not the cause.
+                    if ch.isalpha() or ch == "_":
+                        mark_i, mark_l, mark_c = cur.i, cur.line, cur.col
+                        name = cur.take_name()
+                        if name in self.patterns:
+                            start, start_i = state.tick, len(events)
+                            run(self.patterns[name], depth + 1, False)
+                            if record_marks and len(events) > start_i:
+                                marks.append(_Mark(name, [(
+                                    start, state.tick, start_i, len(events))]))
+                            continue
+                        cur.i, cur.line, cur.col = mark_i, mark_l, mark_c
+
+                    if ch.isspace():
+                        cur.take()
+                    elif ch in NOTE_SEMITONES:
+                        self._emit_note(cur, state, chan, emit)
+                    elif cur.peek_in("rp"):
+                        cur.take()
+                        length = self._length(cur, state)
+                        emit(_RawEvent("rest", duration_ticks=length))
+                        state.tick += length
+                    elif cur.peek_in("n"):
+                        cur.take()
+                        if chan != "noise":
+                            raise cur.error(
+                                "`n` is the NOISE channel's pitch command and "
+                                "this is the %s channel. Write a note letter "
+                                "instead" % chan)
+                        pitch = cur.take_int()
+                        if pitch is None:
+                            raise cur.error("n needs a noise pitch 0..15")
+                        if not (0 <= pitch <= 15):
+                            raise cur.error("noise pitch %d is outside 0..15; "
+                                            "the APU noise period register has "
+                                            "four bits" % pitch)
+                        length = self._length(cur, state)
+                        release = self._release_suffix(cur, state, length)
+                        emit(_RawEvent("note", note=pitch,
+                                       duration_ticks=length,
+                                       instrument=state.instrument,
+                                       release_ticks=release))
+                        state.tick += length
+                    elif cur.peek_in("o"):
+                        cur.take()
+                        value = cur.take_int()
+                        if value is None or not (0 <= value <= 8):
+                            raise cur.error("o needs an octave 0..8")
+                        state.octave = value
+                        state.last_note = (value + 1) * 12
+                    elif cur.peek_in("<"):
+                        cur.take()
+                        state.octave = max(0, state.octave - 1)
+                        state.last_note = max(0, state.last_note - 12)
+                    elif cur.peek_in(">"):
+                        cur.take()
+                        state.octave = min(8, state.octave + 1)
+                        state.last_note = min(127, state.last_note + 12)
+                    elif cur.peek_in("l"):
+                        cur.take()
+                        if cur.peek_in("%"):
+                            raise cur.error("l takes a note denominator, not a "
+                                            "tick count; write l8 not l%6")
+                        value = cur.take_int()
+                        if value is None:
+                            raise cur.error("l needs a note denominator")
+                        state.default_length = value
+                    elif cur.peek_in("v"):
+                        cur.take()
+                        value = cur.take_int()
+                        if value is None or not (0 <= value <= 15):
+                            raise cur.error("v needs a volume 0..15")
+                        if cur.peek_in(":"):
+                            cur.take()
+                            span = self._length(cur, state)
+                            emit(_RawEvent("volume_slide", value=value,
+                                           duration_ticks=span))
+                        else:
+                            emit(_RawEvent("volume", value=value))
+                    elif cur.peek_in("w"):
+                        cur.take()
+                        value = cur.take_int()
+                        if value is None or not (0 <= value <= 3):
+                            raise cur.error("w needs a duty cycle 0..3")
+                        emit(_RawEvent("duty", value=value))
+                    elif cur.peek_in("t"):
+                        cur.take()
+                        value = cur.take_int()
+                        if value is None:
+                            raise cur.error("t needs a tempo in BPM")
+                        emit(_RawEvent("tempo", value=value))
+                    elif cur.peek_in("^"):
+                        cur.take()
+                        emit(_RawEvent("release"))
+                    elif cur.peek_in("~"):
+                        cur.take()
+                        depth_v = cur.take_int()
+                        if depth_v is None or not cur.peek_in(","):
+                            raise cur.error("vibrato is ~depth,speed")
+                        cur.take()
+                        speed_v = cur.take_int()
+                        if speed_v is None:
+                            raise cur.error("vibrato is ~depth,speed")
+                        if not (0 <= depth_v <= 15) or not (0 <= speed_v <= 15):
+                            raise cur.error("vibrato depth and speed are 0..15")
+                        emit(_RawEvent("vibrato", depth=depth_v, speed=speed_v))
+                    elif cur.peek_in("*"):
+                        cur.take()
+                        offsets = []
+                        while True:
+                            value = cur.take_signed_int()
+                            if value is None:
+                                raise cur.error("* needs semitone offsets, "
+                                                "e.g. *0,4,7; *0 clears")
+                            offsets.append(value)
+                            if cur.peek_in(","):
+                                cur.take()
+                                continue
+                            break
+                        emit(_RawEvent("arpeggio", offsets=offsets))
+                    elif cur.peek_in("/"):
+                        cur.take()
+                        if cur.peek() not in NOTE_SEMITONES:
+                            raise cur.error("/ must be followed by the note to "
+                                            "slide to")
+                        target, length = self._read_pitch(cur, state)
+                        emit(_RawEvent("slide", note=target,
+                                       duration_ticks=length))
+                        state.tick += length
+                    elif cur.peek_in("@"):
+                        cur.take()
+                        name = cur.take_name()
+                        if not name:
+                            raise cur.error("@ needs an instrument name")
+                        known = [i.name for i in self.score.instruments]
+                        if name not in known:
+                            raise cur.error(
+                                "no @instrument named %r; declared "
+                                "instruments are %s"
+                                % (name, ", ".join(known) or "(none)"))
+                        state.instrument = name
+                        emit(_RawEvent("instrument", instrument=name))
+                    elif cur.peek_in("["):
+                        cur.take()
+                        depthc = 1
+                        start_i = cur.i
+                        while not cur.eof() and depthc:
+                            c = cur.take()
+                            if c == "[":
+                                depthc += 1
+                            elif c == "]":
+                                depthc -= 1
+                        if depthc:
+                            raise cur.error("'[' was never closed with ']'")
+                        body = cur.text[start_i:cur.i - 1]
+                        if not cur.peek_in("*"):
+                            raise cur.error("a [...] block needs a repeat "
+                                            "count, e.g. [c d e]*2")
+                        cur.take()
+                        count = cur.take_int()
+                        if count is None or count < 1:
+                            raise cur.error("repeat count must be 1 or more")
+                        reps = []
+                        for _ in range(count):
+                            start, start_i = state.tick, len(events)
+                            run([(lineno, col, body)], depth + 1, False)
+                            reps.append((start, state.tick, start_i,
+                                         len(events)))
+                        if record_marks and reps and reps[-1][1] > reps[0][0]:
+                            # Name the mark after the pattern when the block is
+                            # exactly one pattern reference, which is the usual
+                            # shape. `rep_49_3@pulse1` tells a reader nothing;
+                            # `phrase_a@pulse1` tells them everything.
+                            inner = body.strip()
+                            mark_name = (inner if inner in self.patterns
+                                         else "rep_%d_%d" % (lineno, col))
+                            marks.append(_Mark(mark_name, reps))
+                    elif cur.peek_in("$"):
+                        cur.take()
+                        if depth > 0:
+                            raise cur.error(
+                                "the loop marker `$` is inside a pattern or a "
+                                "repeat block. The loop point must be an item "
+                                "boundary, so put `$` in the channel line")
+                        loop_tick = state.tick
+                    elif cur.peek_in("|"):
+                        cur.take()
+                        if bar_ticks and state.tick % bar_ticks:
+                            raise cur.error(
+                                "bar line falls %d ticks into a %d-tick bar; "
+                                "the music before it does not add up to a "
+                                "whole number of %s bars"
+                                % (state.tick % bar_ticks, bar_ticks,
+                                   self.score.time_signature))
+                    else:
+                        raise cur.error("unexpected character %r" % ch)
+
+        run(chunks, 0, True)
+        events.sort(key=lambda te: te[0])
+        end_tick = max((t for t, _ in events), default=0)
+        return events, marks, end_tick, loop_tick
 
     # ---------------------------------------------------------------- notes
     def _length(self, cur, state):
-        """Return a tick count. `%N` is N ticks; `N` is a 1/N note; trailing
-        dots each add half of the previous value. Absent, the channel default
-        applies."""
+        """A tick count. `%N` is N ticks; `N` is a 1/N note; trailing dots each
+        add half the previous value. Absent, the channel default applies."""
         tpb = state.ticks_per_beat
         if cur.peek_in("%"):
             cur.take()
@@ -433,14 +947,12 @@ class Parser:
                 "A digit after a note letter is its LENGTH -- if you meant "
                 "octave %d, write o%d before the note, or use < and > to step "
                 "the octave down and up." % (denom, denom, denom))
-        # A whole note is four beats, so a 1/denom note is 4*tpb/denom ticks.
         base = 4 * tpb
         if base % denom:
             raise cur.error(
                 "a 1/%d note is %g ticks at %d ticks per beat, which is not a "
                 "whole number; raise #TICKS_PER_BEAT to a multiple of %d"
-                % (denom, base / denom, tpb, denom // 4 if denom % 4 == 0
-                   else denom))
+                % (denom, base / denom, tpb, denom // 4))
         length = base // denom
         total = length
         half = length
@@ -453,216 +965,68 @@ class Parser:
             total += half
         return total
 
-    def _channel(self, chan, chunks):
-        state = _ChannelState(self.score.ticks_per_beat)
-        events = []
-        loop_tick = None
-        beats_per_bar, beat_unit = (int(x) for x in
-                                    self.score.time_signature.split("/"))
-        bar_ticks = beats_per_bar * (4 * state.ticks_per_beat) // beat_unit
-
-        def emit(ev):
-            events.append(ev)
-
-        def run(chunks, depth):
-            nonlocal loop_tick
-            if depth > 32:
-                raise MMLError("pattern recursion deeper than 32 levels",
-                               None, None, self.source)
-            for lineno, col, text in chunks:
-                cur = _Cursor(text, lineno, col, self.source)
-                while not cur.eof():
-                    ch = cur.peek()
-                    # A pattern name may begin with a note letter -- `bassline`
-                    # starts with `b`. Resolve by LONGEST MATCH against the
-                    # declared pattern names before the note letters are
-                    # considered, then rewind if it was not one. Taking the
-                    # note branch first consumed `ba` as B natural and reported
-                    # `ssline` as an unknown command, which names the symptom
-                    # and not the cause. `_pattern` refuses a name that could
-                    # be read as a note, so the two sets cannot collide.
-                    if ch.isalpha() or ch == "_":
-                        mark, mline, mcol = cur.i, cur.line, cur.col
-                        name = cur.take_name()
-                        if name in self.patterns:
-                            run(self.patterns[name], depth + 1)
-                            continue
-                        cur.i, cur.line, cur.col = mark, mline, mcol
-                    if ch.isspace():
-                        cur.take()
-                    elif ch in NOTE_SEMITONES:
-                        self._emit_note(cur, state, chan, emit)
-                    elif ch in "rp":
-                        cur.take()
-                        length = self._length(cur, state)
-                        emit(ir.Event(frame=state.tick, kind="rest",
-                                      duration=length))
-                        state.tick += length
-                    elif ch == "n":
-                        cur.take()
-                        pitch = cur.take_int()
-                        if pitch is None:
-                            raise cur.error("n needs a noise pitch 0..15")
-                        if not (0 <= pitch <= 15):
-                            raise cur.error("noise pitch %d is outside 0..15; "
-                                            "the APU noise period register has "
-                                            "four bits" % pitch)
-                        length = self._length(cur, state)
-                        emit(ir.Event(frame=state.tick, kind="note",
-                                      note=pitch, duration=length,
-                                      instrument=state.instrument))
-                        state.tick += length
-                    elif ch == "o":
-                        cur.take()
-                        value = cur.take_int()
-                        if value is None or not (0 <= value <= 8):
-                            raise cur.error("o needs an octave 0..8")
-                        state.octave = value
-                    elif ch == "<":
-                        cur.take()
-                        state.octave = max(0, state.octave - 1)
-                    elif ch == ">":
-                        cur.take()
-                        state.octave = min(8, state.octave + 1)
-                    elif ch == "l":
-                        cur.take()
-                        if cur.peek_in("%"):
-                            raise cur.error("l takes a note denominator, not a "
-                                            "tick count; write l8 not l%6")
-                        value = cur.take_int()
-                        if value is None:
-                            raise cur.error("l needs a note denominator")
-                        state.default_length = value
-                    elif ch == "v":
-                        cur.take()
-                        value = cur.take_int()
-                        if value is None or not (0 <= value <= 15):
-                            raise cur.error("v needs a volume 0..15")
-                        emit(ir.Event(frame=state.tick, kind="volume",
-                                      value=value))
-                    elif ch == "w":
-                        cur.take()
-                        value = cur.take_int()
-                        if value is None or not (0 <= value <= 3):
-                            raise cur.error("w needs a duty cycle 0..3")
-                        emit(ir.Event(frame=state.tick, kind="duty",
-                                      value=value))
-                    elif ch == "t":
-                        cur.take()
-                        value = cur.take_int()
-                        if value is None:
-                            raise cur.error("t needs a tempo in BPM")
-                        emit(ir.Event(frame=state.tick, kind="tempo",
-                                      value=value))
-                    elif ch == "~":
-                        cur.take()
-                        depth_v = cur.take_int()
-                        if depth_v is None or cur.peek() != ",":
-                            raise cur.error("vibrato is ~depth,speed")
-                        cur.take()
-                        speed_v = cur.take_int()
-                        if speed_v is None:
-                            raise cur.error("vibrato is ~depth,speed")
-                        if not (0 <= depth_v <= 15) or not (0 <= speed_v <= 15):
-                            raise cur.error("vibrato depth and speed are 0..15")
-                        emit(ir.Event(frame=state.tick, kind="vibrato",
-                                      depth=depth_v, speed=speed_v))
-                    elif ch == "*":
-                        cur.take()
-                        offsets = []
-                        while True:
-                            value = cur.take_signed_int()
-                            if value is None:
-                                raise cur.error("* needs semitone offsets, "
-                                                "e.g. *0,4,7; *0 clears")
-                            offsets.append(value)
-                            if cur.peek_in(","):
-                                cur.take()
-                                continue
-                            break
-                        emit(ir.Event(frame=state.tick, kind="arpeggio",
-                                      offsets=offsets))
-                    elif ch == "/":
-                        cur.take()
-                        if cur.peek() not in NOTE_SEMITONES:
-                            raise cur.error("/ must be followed by the note to "
-                                            "slide to")
-                        target, length = self._read_pitch(cur, state)
-                        emit(ir.Event(frame=state.tick, kind="slide",
-                                      note=target, duration=length))
-                        state.tick += length
-                    elif ch == "@":
-                        cur.take()
-                        name = cur.take_name()
-                        if not name:
-                            raise cur.error("@ needs an instrument name")
-                        known = [i.name for i in self.score.instruments]
-                        if name not in known:
-                            raise cur.error(
-                                "no @instrument named %r; declared "
-                                "instruments are %s"
-                                % (name, ", ".join(known) or "(none)"))
-                        state.instrument = name
-                        emit(ir.Event(frame=state.tick, kind="instrument",
-                                      instrument=name))
-                    elif ch == "[":
-                        cur.take()
-                        depthc = 1
-                        start = cur.i
-                        while not cur.eof() and depthc:
-                            c = cur.take()
-                            if c == "[":
-                                depthc += 1
-                            elif c == "]":
-                                depthc -= 1
-                        if depthc:
-                            raise cur.error("'[' was never closed with ']'")
-                        body = cur.text[start:cur.i - 1]
-                        if cur.peek() != "*":
-                            raise cur.error("a [...] block needs a repeat "
-                                            "count, e.g. [c d e]*2")
-                        cur.take()
-                        count = cur.take_int()
-                        if count is None or count < 1:
-                            raise cur.error("repeat count must be 1 or more")
-                        for _ in range(count):
-                            run([(lineno, col, body)], depth + 1)
-                    elif ch == "$":
-                        cur.take()
-                        loop_tick = state.tick
-                    elif ch == "|":
-                        cur.take()
-                        if bar_ticks and state.tick % bar_ticks:
-                            raise cur.error(
-                                "bar line falls %d ticks into a %d-tick bar; "
-                                "the music before it does not add up to a "
-                                "whole number of %s bars"
-                                % (state.tick % bar_ticks, bar_ticks,
-                                   self.score.time_signature))
-                    elif ch.isalpha() or ch == "_":
-                        name = cur.take_name()
-                        if name not in self.patterns:
-                            raise cur.error(
-                                "unknown command or pattern %r; declared "
-                                "patterns are %s"
-                                % (name, ", ".join(sorted(self.patterns))
-                                   or "(none)"))
-                        run(self.patterns[name], depth + 1)
-                    else:
-                        raise cur.error("unexpected character %r" % ch)
-
-        run(chunks, 0)
-        events.sort(key=lambda e: e.frame)
-        return events, loop_tick
+    def _release_suffix(self, cur, state, note_length):
+        """`^<length>` after a note: release that far into it."""
+        if not cur.peek_in("^"):
+            return None
+        cur.take()
+        if not (cur.peek().isdigit() or cur.peek_in("%")):
+            # A bare `^` after a note is a release event at the note's end,
+            # which is handled by the main loop; put the character back.
+            cur.i -= 1
+            cur.col -= 1
+            return None
+        at = self._length(cur, state)
+        if at >= note_length:
+            raise cur.error(
+                "the release point is %d ticks into a %d-tick note, so the "
+                "note ends before it is released. Lengthen the note or "
+                "shorten the release offset" % (at, note_length))
+        return at
 
     def _read_pitch(self, cur, state):
+        """Read one pitch, honouring the octave mode, and its length."""
         ch = cur.take()
+        letter = ch
         semis = NOTE_SEMITONES[ch]
+        accidental = 0
         while cur.peek_in("+#-"):
-            semis += 1 if cur.take() in "+#" else -1
+            accidental += 1 if cur.take() in "+#" else -1
+
+        if state.octave_mode == "relative":
+            # LilyPond semantics, done on the DIATONIC POSITION rather than on
+            # octaves and semitones separately.
+            #
+            #   position = octave * 7 + letter_index
+            #
+            # The new note takes the position nearest the previous one, i.e.
+            # the letter delta normalised into -3..+3, and `'` and `,` then
+            # move it by whole octaves. Working in positions is what makes it
+            # exact; a first version juggled octave numbers and semitone values
+            # and DRIFTED AN OCTAVE PER BAR -- measured, 60, 84, 96, 108, 120
+            # on a figure that should have returned to 60 every time.
+            prev_letter = _letter_of_midi(state.last_note)
+            prev_octave = (state.last_note - NOTE_SEMITONES[prev_letter]) // 12
+            prev_pos = prev_octave * 7 + NOTE_ORDER.index(prev_letter)
+            delta = NOTE_ORDER.index(letter) - NOTE_ORDER.index(prev_letter)
+            delta = ((delta + 3) % 7) - 3        # into -3..+3
+            pos = prev_pos + delta
+            while cur.peek_in("'"):
+                cur.take()
+                pos += 7
+            while cur.peek_in(","):
+                cur.take()
+                pos -= 7
+            base = (pos // 7) * 12 + NOTE_SEMITONES[NOTE_ORDER[pos % 7]]
+            state.last_note = base
+            note = base + accidental
+            state.octave = base // 12 - 1
+        else:
+            note = (state.octave + 1) * 12 + semis + accidental
+            state.last_note = (state.octave + 1) * 12 + semis
+
         length = self._length(cur, state)
-        # MIDI note 60 is C4, so octave o4 maps C to 60.
-        return (state.octave + 1) * 12 + semis, length
+        return note, length
 
     def _emit_note(self, cur, state, chan, emit):
         note, length = self._read_pitch(cur, state)
@@ -672,10 +1036,10 @@ class Parser:
         while cur.peek_in("&"):
             cur.take()
             if cur.peek() in NOTE_SEMITONES:
-                mark = cur.i
+                mark = (cur.i, cur.line, cur.col)
                 tied, extra = self._read_pitch(cur, state)
                 if tied != note:
-                    cur.i = mark
+                    cur.i, cur.line, cur.col = mark
                     raise cur.error("a tie joins the SAME pitch; to slide to "
                                     "another note use /")
                 total += extra
@@ -684,15 +1048,59 @@ class Parser:
                 total += self._length(cur, state)
             else:
                 raise cur.error("'&' must be followed by the tied note")
-        emit(ir.Event(frame=state.tick, kind="note", note=note,
-                      duration=total, instrument=state.instrument))
+        release = self._release_suffix(cur, state, total)
+        emit(_RawEvent("note", note=note, duration_ticks=total,
+                       instrument=state.instrument, release_ticks=release))
         state.tick += total
+
+
+class _RawEvent:
+    """A parse-time event, in ticks. Converted to an `ir.Event` once the clock
+    is known."""
+
+    __slots__ = ("kind", "note", "duration_ticks", "instrument", "value",
+                 "depth", "speed", "offsets", "release_ticks")
+
+    def __init__(self, kind, note=None, duration_ticks=0, instrument=None,
+                 value=None, depth=None, speed=None, offsets=None,
+                 release_ticks=None):
+        self.kind = kind
+        self.note = note
+        self.duration_ticks = duration_ticks
+        self.instrument = instrument
+        self.value = value
+        self.depth = depth
+        self.speed = speed
+        self.offsets = offsets
+        self.release_ticks = release_ticks
+
+
+def _letter_of_midi(midi):
+    semis = midi % 12
+    best = "c"
+    for letter, value in NOTE_SEMITONES.items():
+        if value <= semis:
+            if NOTE_SEMITONES[best] <= value:
+                best = letter
+    return best
+
+
+def _event_signature(ev):
+    return (ev.frame, ev.kind, ev.note, ev.duration, ev.instrument, ev.value,
+            ev.depth, ev.speed, tuple(ev.offsets) if ev.offsets else None,
+            ev.release_at)
 
 
 def parse_file(path):
     path = pathlib.Path(path)
-    return Parser(path.read_text(), source=str(path)).parse()
+    parser = Parser(path.read_text(), source=str(path))
+    score = parser.parse()
+    score.compile_stats = parser.stats
+    return score
 
 
 def parse_string(text, source="<string>"):
-    return Parser(text, source=source).parse()
+    parser = Parser(text, source=source)
+    score = parser.parse()
+    score.compile_stats = parser.stats
+    return score

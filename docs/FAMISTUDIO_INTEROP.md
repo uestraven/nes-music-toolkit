@@ -215,11 +215,18 @@ wrong. The emitter refuses such a note and names the playable range.
   playback — only its well-formedness can. A PAL or dual-region build would
   need the groove optimiser. HMP-0 §3 fixes the target as NTSC.
 * **No DPCM, no expansion audio.**
-* **Pattern references unused.** NMT-IR v1 flattens patterns; the engine
-  supports `OpcodeSetReference` and the emitter does not emit it. Measurable
-  consequence in `docs/BENCHMARKS.md` §5; HMP-1 scope.
-* **Tempo changes, volume slides and several effect opcodes are unimplemented.**
-  HMP-1 scope.
+* ~~Pattern references unused.~~ **Implemented in HMP-1.** NMT-IR v2 keeps the
+  structure and the emitter emits `OpcodeSetReference` with the row count the
+  engine's one-byte `chn_ref_len` requires. Measured saving in
+  `docs/BENCHMARKS.md` §4.1a.
+* ~~Tempo changes, volume slides and several effect opcodes unimplemented.~~
+  **Implemented in HMP-1.** Tempo changes are realised as note durations, which
+  is what FamiStudio tempo mode means by tempo; volume slides, note release and
+  the remaining effect opcodes are emitted and verified by playback oracles.
+  `docs/COMPATIBILITY_MATRIX.md` is the full table.
+* **Smooth vibrato is deliberately off**, because it changes the pulse period
+  through the sweep unit and leaves `$4003` stale, so no register-level oracle
+  can observe the resulting pitch. `docs/COMPATIBILITY_MATRIX.md` §5.
 
 ---
 

@@ -1,8 +1,28 @@
-# NMT-MML — the composition language
+# NMT-MML v2 — the composition language
 
-**Status: proposed specification, implemented and exercised.** Every construct
+**Status: versioned specification, implemented and exercised.** Every construct
 below is implemented in `nmt/mml.py` and used by at least one score in
 `music/`. Where the language deliberately does not do something, it says so.
+
+| | |
+|---|---|
+| Language version | **2** (`#FORMAT 2`; `#FORMAT 1` sources still parse) |
+| Canonical representation | NMT-IR v2, `docs/CANONICAL_REPRESENTATION.md` |
+| Feature support per target | `docs/COMPATIBILITY_MATRIX.md` |
+
+## What v2 added
+
+| Addition | Syntax | Why |
+|---|---|---|
+| Note release | `c2^8`, bare `^` | an expressive instrument's release tail was unreachable |
+| Volume slides | `v4:8` | HMP-1 §4 |
+| LilyPond-style relative octaves | `#OCTAVE_MODE relative`, `'` and `,` | accumulated `<`/`>` drift sent a HMP-0 benchmark to a pitch the triangle cannot play |
+| A frame grid | `#FRAME_GRID on` | a tempo that is not a whole number of frames per beat makes every repetition of a phrase a different length, so none can share compiled data |
+| Pattern structure survives | unchanged syntax | `@pattern` and `[…]*n` now become CALLS in the IR rather than being expanded |
+
+**Every v1 construct still parses and means the same thing.** A test asserts
+that benchmark 1 compiles to the same frames, durations and pitches it did at
+HMP-0.
 
 ---
 
@@ -61,6 +81,8 @@ A comment runs from `;` to end of line.
 
 | Directive | Meaning | Default |
 |---|---|---|
+| `#OCTAVE_MODE mml\|relative` | how a bare note letter picks its octave | `mml` |
+| `#FRAME_GRID on\|off` | realise the tempo as a whole number of frames per beat | `off` |
 | `#TITLE "…"` | display title | empty |
 | `#AUTHOR "…"` | author | empty |
 | `#ASSET_ID "…"` | the production asset identity required by mandate §15 | empty |
@@ -100,6 +122,10 @@ no expansion audio is authorised (mandate §11).
 | `<` `>` | step the octave down / up |
 | `l<n>` | set the default note length |
 | `v<0-15>` | channel volume track |
+| `v<0-15>:<len>` | slide the channel volume to that level over that length |
+| `^` | release the sounding note at this point |
+| `<note><len>^<len>` | release that far into the note, e.g. `c2^8` |
+| `'` `,` | in `relative` mode only: raise or lower by an octave |
 | `w<0-3>` | duty-cycle override |
 | `t<n>` | tempo change, in BPM |
 | `~<depth>,<speed>` | vibrato, each 0–15. `~0,0` turns it off |
@@ -139,6 +165,84 @@ letter. Without the longest-match rule, `bassline` parsed as B-natural followed
 by an unknown command `ssline` — a diagnostic that names the symptom and hides
 the cause.
 
+### 3.2a Note release
+
+Two forms, and they do different things.
+
+* **`c2^8`** -- a half note released an eighth in. The note keeps its full
+  duration; at the release point the instrument's volume envelope jumps to its
+  release index and plays the tail. This is the expressive form and it is what
+  `demo_wayfarer` uses.
+* **`^`** -- release the sounding note at this point, as a standalone event.
+  Useful after a tie.
+
+A release point at or past the end of its own note is refused: the note would
+end before it was released, which is not what anyone meant.
+
+An instrument with no `release` index in its volume envelope is unaffected by
+either form, and the FamiStudio back end refuses a release when the build has
+`FAMISTUDIO_USE_RELEASE_NOTES` off.
+
+### 3.2b Volume slides
+
+`v4:8` slides the channel volume to 4 over an eighth note. The channel volume
+is a 4.4 fixed-point value in the runtime, and the compiler computes the
+per-frame step from the current volume, the target and the span; a slide too
+fast to express in a signed byte is refused with "lengthen the slide".
+
+The volume track is not available on the triangle, which has no volume control,
+and the IR refuses a `volume` or `volume_slide` event there.
+
+### 3.2c Octave modes
+
+`#OCTAVE_MODE mml` (the default) is classic MML: the octave persists, `o` sets
+it, `<` and `>` step it.
+
+`#OCTAVE_MODE relative` is LilyPond's: each note takes the octave that puts it
+within a fourth of the previous one, and `'` and `,` then move it by whole
+octaves. The reference pitch at the start of a channel is F below middle C, or
+whatever `o` last set.
+
+**`relative` is recommended for generated music.** `music/bench8_relative.nmt`
+is benchmark 1's melody written with no octave command at all, and it compiles
+to the same MIDI notes -- 60, 64, 67, 72, 71, 67, 64, 62 -- repeating exactly,
+so one phrase serves all four bars. In `mml` mode the same figure needs `>c<`
+in the middle and any mistake there compounds across bars.
+
+The trade-off is real and worth knowing: **in `relative` mode a phrase's
+pitches depend on what preceded it**, so a pattern used after two different
+contexts is specialised into two phrases. In `mml` mode a pattern that sets its
+own octave is context-free.
+
+### 3.2d The frame grid
+
+The NES sequences in frames. 120 BPM is 30.0494 frames per beat, which no
+engine can play; every real driver rounds it. `#FRAME_GRID on` rounds it ONCE,
+reports the realised tempo, and makes every beat a whole number of frames --
+which is what lets every repetition of a phrase compile to the same bytes.
+
+```
+  frame grid      ON: 112 BPM requested, 112.685 BPM realised (32 frames per beat)
+```
+
+It makes a BEAT whole, not an eighth. If the score's shortest unit does not
+divide evenly, the compiler says so and names nearby tempos that do:
+
+```
+  WARNING  #FRAME_GRID is on and the realised tempo is 33 frames per beat, but
+           the shortest unit this score uses is 6 tick(s) of 48 per beat, which
+           is 4.125 frames -- not a whole number. Phrases will be specialised
+           instead of shared. Tempos that divide cleanly nearby: 112.7 BPM (32
+           frames/beat), 122.2 BPM (29.5...)
+```
+
+Measured on the demonstration composition: at 108 BPM (33 frames per beat) its
+eight-bar percussion part produced five specialised phrases; at 112 BPM (32)
+it produced two.
+
+A mid-score `t` command is refused while the grid is on: the grid realises ONE
+tempo and a second would need a second grid.
+
 ### 3.3 Octave shifts accumulate
 
 `<` and `>` are relative and persist. A phrase that ends an octave below where
@@ -155,6 +259,23 @@ TRIANGLE:
 ```
 
 ---
+
+### 3.4 Patterns become references, not copies
+
+A `@pattern` reference or a `[…]*n` block becomes a **call** in the canonical
+representation, so the playback engine's own pattern-reference opcodes can be
+reached. Two consequences an author can see:
+
+* `nmt-cli.py validate` reports which phrases were created and how often each
+  is used, and how much of each channel comes from a phrase rather than from
+  inline material;
+* repetitions are shared only when they compile to the SAME bytes. Under a
+  non-grid tempo the absolute-position rounding differs between repetitions and
+  they are specialised; `#FRAME_GRID on` is what makes them identical.
+
+A pattern may not contain the loop marker `$`, because the loop point must be
+an item boundary, and a repeated pattern may not change tempo, because its
+repetitions would be different lengths. Both are refused with that reason.
 
 ## 4. Instruments
 

@@ -5,13 +5,15 @@ language an AI agent can write, a canonical representation, a compiler that
 targets a real NES playback engine, and the measurement and auditioning tools
 to prove what it produced.
 
-**Status: HMP-0, a feasibility milestone.** This repository is the HMP-0
-submission. It contains working software, measured results and a recommendation
-— and **no production engine integration**, which HMP-0 §19 does not authorise.
+**Status: HMP-1 complete.** The language, the canonical representation, the
+compiler, the CPU budget gate and the playback qualification framework are
+implemented and measured. There is still **no production engine integration**,
+which no milestone to date authorises.
 
-> **Start here:** [`docs/HMP0_FEASIBILITY_REPORT.md`](docs/HMP0_FEASIBILITY_REPORT.md)
-> — the recommendation is PROCEED WITH CONDITIONS, and the conditions are four
-> resource findings that need Headquarters decisions.
+> **Start here:** [`docs/HMP1_CLOSURE.md`](docs/HMP1_CLOSURE.md) — what HMP-1
+> delivered, the five defects it found and fixed, and the recommended HMP-2
+> scope. [`docs/HMP0_FEASIBILITY_REPORT.md`](docs/HMP0_FEASIBILITY_REPORT.md)
+> is the architecture decision it rests on.
 
 ---
 
@@ -30,8 +32,18 @@ python3 -I nmt-cli.py famistudio build/gen/b1.json -o build/gen/b1.s --name benc
 # Canonical representation -> FamiStudio Text, for visual editing
 python3 -I nmt-cli.py fstext build/gen/b1.json -o build/gen/b1.txt
 
-# Build and measure every benchmark variant
+# Build and measure every benchmark variant, flat and banked
 python3 -I tools/run_benchmarks.py
+
+# Qualify a composition against the production CPU profile.
+# Exits non-zero if it exceeds the hard limit.
+python3 -I tools/cpu_budget.py music/demo_wayfarer.nmt
+
+# Produce the review artifacts, with a hashed manifest
+python3 -I tools/make_artifacts.py music/demo_wayfarer.nmt
+
+# Negative controls: break the compiler on purpose and check the oracles notice
+python3 -I tools/run_controls.py
 
 # Render the REAL ROM's REAL register traffic to WAV
 python3 -I tools/apurender.py build/bench/fs-full-b1/fs-full-b1.nes \
@@ -78,8 +90,13 @@ the prize is smaller than the work.
 
 | Document | Covers |
 |---|---|
-| [HMP0_FEASIBILITY_REPORT](docs/HMP0_FEASIBILITY_REPORT.md) | the recommendation, the engine audit, the comparison, the resource assessment, the roadmap, the risks |
-| [MUSIC_LANGUAGE](docs/MUSIC_LANGUAGE.md) | the composition language specification |
+| [**HMP1_CLOSURE**](docs/HMP1_CLOSURE.md) | **what HMP-1 delivered, the defects it found, the HMP-2 scope** |
+| [HMP0_FEASIBILITY_REPORT](docs/HMP0_FEASIBILITY_REPORT.md) | the architecture decision, the engine audit, the comparison, the risks |
+| [MUSIC_LANGUAGE](docs/MUSIC_LANGUAGE.md) | the composition language specification, v2 |
+| [CANONICAL_REPRESENTATION](docs/CANONICAL_REPRESENTATION.md) | NMT-IR v2, and the v1 migration |
+| [COMPATIBILITY_MATRIX](docs/COMPATIBILITY_MATRIX.md) | what each layer supports and what happens when one does not |
+| [CPU_BUDGET](docs/CPU_BUDGET.md) | the production CPU profile, the accounting, the coverage classes |
+| [BANK_ARCHITECTURE](docs/BANK_ARCHITECTURE.md) | the switchable-bank placement, measured, and the soundtrack capacity |
 | [BENCHMARKS](docs/BENCHMARKS.md) | method, results, and how to reproduce every figure |
 | [FAMISTUDIO_INTEROP](docs/FAMISTUDIO_INTEROP.md) | the interoperability assessment and the supported subset |
 | [INTEGRATION_CONTRACT](docs/INTEGRATION_CONTRACT.md) | the proposed engine interface. **Designed, not implemented** |
@@ -94,17 +111,34 @@ the prize is smaller than the work.
 Measured under the verification emulator and read off `ld65`'s map file. Full
 table and method in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 
-| | PRG | zero page | RAM | median CPU/frame | worst |
+| | PRG | zero page | RAM | median service | worst |
 |---|--:|--:|--:|--:|--:|
-| FamiStudio engine, recommended configuration | 2,743 | **8** | 193 | **1,244** | 3,817 |
-| FamiStudio engine, minimal configuration | 1,500 | 8 | 125 | 935 | 2,712 |
+| **Banked placement, the production shape** | 2,757 + 41 trampoline | **8 + 3** | 201 + 8 | **1,548** | 2,582 |
+| FamiStudio engine, flat, full configuration | 2,757 | 8 | 201 | 1,425 | 2,459 |
+| FamiStudio engine, flat, minimal configuration | 1,500 | 8 | 125 | 941 | 2,537 |
 | GGSound, default configuration | 3,064 | **66** | 168 | not measured | — |
-| NMT-C, the original floor engine | 943 | 4 | 78 | 813 | 2,394 |
+| NMT-C, the original floor engine | 943 | 4 | 78 | 819 | 2,400 |
 
-Music data is 345–746 bytes per track. Stack use is 6 bytes for every engine
-measured.
+Music data is 144–678 bytes per track as the linker lays it out; one 8 KiB bank
+leaves 5,398 bytes for it, about **eleven tracks** of the demonstration's
+density. Stack use is 6
+bytes flat and 11 banked.
+
+**The demonstration composition is CPU-ACCEPTED**: 2,861 cycles on its worst
+measured audio-service frame including sound effects, against a 3,000 preferred
+target and a 3,500 hard limit, on a bound that is periodic over its whole loop.
 
 ---
+
+## Qualification at a glance
+
+| | |
+|---|---|
+| Regression suite | 103 tests, zero skips |
+| Playback oracles | 14 checks × 7 compositions, **35,131 assertions, zero failures** |
+| Negative controls | **14, all discriminating and targeted** |
+| CPU budget | `demo_wayfarer` ACCEPTED; `bench6_stress` REJECTED as designed |
+| Defects found and fixed in HMP-1 | **5**, one of which had shipped in HMP-0 |
 
 ## Four things to know before relying on anything here
 
@@ -116,9 +150,8 @@ measured.
    exporter follows FamiStudio's own reader field for field, which is evidence
    about the format and not about the application.
 3. **The recommended runtime does not fit the game engine's remaining
-   fixed-bank space**, and the deliberate worst-case benchmark exceeds the CPU
-   reservation available to audio. Both are measured, both are reported as
-   blocking, and neither is resolved.
+   fixed-bank space.** The switchable-bank placement is built and measured and
+   needs a Headquarters decision; the trampoline's fixed-bank cost is 41 bytes.
 4. **Emulator-rendered production audio is not available.** The game engine's
    own pinned emulator records that its audio device is a dummy. What exists is
    one rung below: the real ROM's real register traffic rendered by a

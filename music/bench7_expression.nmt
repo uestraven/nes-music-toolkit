@@ -1,0 +1,48 @@
+; HMP-0/1 benchmark 7 -- note release, volume slides and tempo change.
+; ORIGINAL DIAGNOSTIC MUSIC. Exercises the language features HMP-1 added, so
+; that each has at least one piece of material a playback oracle can read.
+#TITLE "Diagnostic 7: Expression"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-007-expression"
+#FORMAT 2
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+
+@instrument Bell
+  wave     = pulse
+  duty     = 2
+  volume   = 15 14 13 12 11 10 10 10 8 6 4 2 1 | loop 5 | release 8
+end
+
+@instrument Swell
+  wave   = pulse
+  duty   = 1
+  volume = 4 6 8 10 12 13 14 15 | loop 7
+end
+
+@instrument Low
+  wave   = triangle
+  volume = 15
+end
+
+PULSE1:
+  ; `^8` releases an eighth into a half note, so the release tail is audible
+  ; while the note still has time to run.
+  @Bell o4 l2
+  $
+  c^8 e^8 | g^4 a^8 |
+  ; a volume slide down and back up, over an eighth each
+  v15 c v4:8 e | v12 g v15:8 a |
+
+PULSE2:
+  @Swell o3 l2
+  e g | >c< e |
+  v8 g v15:8 e | v15 c v6:8 <g |
+
+TRIANGLE:
+  ; a tempo change between phrases, which the frame clock realises as note
+  ; durations; the oracle checks the onsets that result
+  @Low o2 l4
+  c c g g | c c g g |
+  t150 c c g g | c c g g |

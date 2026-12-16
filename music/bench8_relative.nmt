@@ -1,0 +1,41 @@
+; HMP-1 benchmark 8 -- LilyPond-style relative octave mode and the frame grid.
+; ORIGINAL DIAGNOSTIC MUSIC.
+;
+; The same melody as benchmark 1's first two bars, written without a single
+; octave command: in `relative` mode each note takes the octave that puts it
+; within a fourth of the previous one. This is the mode recommended for
+; generated music, because accumulated `<` and `>` drift is what sent the
+; HMP-0 stress benchmark to a pitch the triangle cannot play.
+#TITLE "Diagnostic 8: Relative"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-008-relative"
+#FORMAT 2
+#TEMPO 112
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#OCTAVE_MODE relative
+#FRAME_GRID on
+
+@instrument Plain
+  wave   = pulse
+  duty   = 2
+  volume = 12
+end
+
+@instrument Deep
+  wave   = triangle
+  volume = 15
+end
+
+@pattern figure
+  l8 c e g c b g e d
+end
+
+PULSE1:
+  @Plain o4
+  $
+  figure figure figure figure
+
+TRIANGLE:
+  @Deep o2 l4
+  [ c c g g ]*4
