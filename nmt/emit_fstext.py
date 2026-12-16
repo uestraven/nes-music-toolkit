@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""NMT-IR -> FamiStudio Text format (the `.txt` FamiStudio imports and exports).
+
+This is the interoperability path for HMP-0 §9. It is a TEXT format that
+FamiStudio documents as an interchange format and whose reader and writer are
+both in the open-source tree, which is the reason it is preferred over the
+binary `.fms` project format: §9 forbids committing to maintain an
+undocumented proprietary parser without demonstrating necessity, and nothing
+here demonstrates it.
+
+Field semantics were read from `FamiStudio/Source/IO/FamistudioTextFile.cs`
+(both the writer and the reader) at revision
+5695ff65d22acbc40f862c5142a643e5ccb8c9bc on 2026-12-16. The reader is the
+authority for anything the writer leaves ambiguous, because the reader is what
+will consume this output.
+
+VERIFICATION STATUS: **generated, not round-trip verified.** Running the
+FamiStudio binary was not possible in the HMP-0 environment (the sandbox
+refused to execute the downloaded release), so no file produced here has been
+opened by FamiStudio. The structure follows the reader's own parsing rules
+field for field, which is evidence about the format and NOT evidence that
+FamiStudio accepts the file. HMP-4 must open a generated file in FamiStudio
+and compare before this path is relied on.
+
+KNOWN LOSSY CONVERSION, and it is a timing-GRID loss rather than a timing loss:
+NMT-IR places every event on an exact NTSC frame. FamiStudio's editor grid is
+built from a `NoteLength` in frames plus a `Groove`, and an arbitrary BPM does
+not divide into a whole number of frames per row -- 120 BPM gives 7.51 frames
+per sixteenth. FamiStudio solves that with an uneven groove chosen by an
+iterative optimiser. This exporter does not reproduce that optimiser; it
+exports `NoteLength=1`, so every note lands on the frame it was authored on and
+is heard exactly as composed, while FamiStudio's displayed note-length and BPM
+read as a one-frame grid. A round trip preserves WHAT IS HEARD and discards
+THE EDITOR'S GRID. §9 asks for an explicit supported subset where lossless
+round-trip is impractical; this is that subset's one named exclusion.
+"""
+from . import ir
+
+CHANNEL_TYPE = {
+    "pulse1": "Square1",
+    "pulse2": "Square2",
+    "triangle": "Triangle",
+    "noise": "Noise",
+    "dpcm": "DPCM",
+}
+
+ENVELOPE_TYPE = {
+    "volume": "Volume",
+    "arpeggio": "Arpeggio",
+    "pitch": "Pitch",
+    "duty": "DutyCycle",
+}
+
+NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+PATTERN_FRAMES = 256       # the writer's own maximum pattern length
+
+
+def friendly_name(midi):
+    """FamiStudio's note names. Its C0 is MIDI 12, which is the same offset the
+    engine's note table implies (index 1 = C1 = MIDI 24), so the two agree."""
+    if midi < 12:
+        raise ir.IRError("MIDI note %d is below FamiStudio's C0" % midi)
+    return "%s%d" % (NOTE_NAMES[(midi - 12) % 12], (midi - 12) // 12)
+
+
+def _attr(name, value):
+    return ' %s="%s"' % (name, value)
+
+
+def emit(score):
+    score.validate()
+    frames = max(1, score.length_frames)
+    pattern_count = max(1, (frames + PATTERN_FRAMES - 1) // PATTERN_FRAMES)
+
+    out = []
+    add = out.append
+
+    add('Project%s%s%s%s%s' % (
+        _attr("Version", "4.5.5"),
+        _attr("TempoMode", "FamiStudio"),
+        _attr("Name", score.title or "Untitled"),
+        _attr("Author", score.author or ""),
+        _attr("Copyright", "")))
+
+    for inst in score.instruments:
+        add('\tInstrument%s' % _attr("Name", inst.name))
+        for field in ("volume", "arpeggio", "pitch", "duty"):
+            env = getattr(inst, field)
+            if not env:
+                continue
+            line = '\t\tEnvelope%s%s' % (
+                _attr("Type", ENVELOPE_TYPE[field]),
+                _attr("Length", len(env.values)))
+            if env.loop is not None:
+                line += _attr("Loop", env.loop)
+            if env.release is not None:
+                line += _attr("Release", env.release)
+            if field == "pitch" and inst.pitch_relative:
+                line += _attr("Relative", "True")
+            line += _attr("Values", ",".join(str(v) for v in env.values))
+            add(line)
+
+    loop_pattern = 0
+    if score.loop_frame is not None:
+        loop_pattern = score.loop_frame // PATTERN_FRAMES
+
+    add('\tSong%s%s%s%s%s%s%s%s' % (
+        _attr("Name", score.title or "Song"),
+        _attr("Length", pattern_count),
+        _attr("LoopPoint", loop_pattern),
+        _attr("PatternLength", PATTERN_FRAMES),
+        _attr("BeatLength", max(1, int(round(ir.NTSC_FRAME_HZ * 60.0
+                                             / score.tempo_bpm)))),
+        _attr("NoteLength", 1),
+        _attr("Groove", "1"),
+        _attr("GroovePaddingMode", "Middle")))
+
+    for chan in ir.CHANNELS:
+        events = score.channels.get(chan)
+        if not events:
+            continue
+        add('\t\tChannel%s' % _attr("Type", CHANNEL_TYPE[chan]))
+        # One pattern per 256-frame block, named after its index so a
+        # PatternInstance line can reference it unambiguously.
+        per_pattern = {}
+        for ev in events:
+            per_pattern.setdefault(ev.frame // PATTERN_FRAMES, []).append(ev)
+        for p in sorted(per_pattern):
+            add('\t\t\tPattern%s' % _attr("Name", "p%02d" % p))
+            current_instrument = None
+            pending = {}
+            for ev in per_pattern[p]:
+                t = ev.frame % PATTERN_FRAMES
+                if ev.kind == "instrument":
+                    current_instrument = ev.instrument
+                    continue
+                if ev.kind == "volume":
+                    pending.setdefault(t, {})["Volume"] = ev.value
+                    continue
+                if ev.kind == "duty":
+                    pending.setdefault(t, {})["DutyCycle"] = ev.value
+                    continue
+                if ev.kind == "vibrato":
+                    slot = pending.setdefault(t, {})
+                    slot["VibratoDepth"] = ev.depth
+                    slot["VibratoSpeed"] = ev.speed
+                    continue
+                if ev.kind == "note":
+                    slot = pending.setdefault(t, {})
+                    if chan == "noise":
+                        # FamiStudio drives the noise channel from the same
+                        # note names; its period register takes the low four
+                        # bits of the note, so an NMT noise pitch 0..15 maps
+                        # onto an octave of names starting at C1.
+                        slot["Value"] = friendly_name(24 + (ev.note & 0x0F))
+                    else:
+                        slot["Value"] = friendly_name(ev.note)
+                    slot["Duration"] = ev.duration
+                    if ev.instrument or current_instrument:
+                        slot["Instrument"] = ev.instrument or current_instrument
+                    continue
+                if ev.kind == "slide":
+                    pending.setdefault(t, {})["SlideTarget"] = \
+                        friendly_name(ev.note)
+                    continue
+                if ev.kind == "rest":
+                    pending.setdefault(t, {})["Value"] = "Stop"
+                    continue
+                if ev.kind in ("tempo", "loop", "release", "arpeggio"):
+                    # Tempo and loop are song-level; release and channel
+                    # arpeggio have no direct Note attribute in this format
+                    # and are deliberately dropped rather than approximated.
+                    continue
+            for t in sorted(pending):
+                line = '\t\t\t\tNote%s' % _attr("Time", t)
+                for key in ("Value", "Duration", "Instrument", "SlideTarget",
+                            "Volume", "VibratoDepth", "VibratoSpeed",
+                            "DutyCycle"):
+                    if key in pending[t]:
+                        line += _attr(key, pending[t][key])
+                add(line)
+        for p in sorted(per_pattern):
+            add('\t\t\tPatternInstance%s%s'
+                % (_attr("Time", p), _attr("Pattern", "p%02d" % p)))
+
+    return "\n".join(out) + "\n"

@@ -1,0 +1,60 @@
+; ---------------------------------------------------------------------------
+; HMP-0 benchmark 1 -- basic four-channel melodic arrangement.
+;
+; ORIGINAL DIAGNOSTIC MUSIC. Written for this project as measurement material.
+; No commercial game soundtrack or extracted asset is used anywhere in this
+; repository (HMP-0 §12).
+;
+; Deliberately plain: one instrument per channel, no envelopes beyond a flat
+; volume, no effects. This is the control against which every other benchmark's
+; extra cost is measured.
+; ---------------------------------------------------------------------------
+#TITLE "Diagnostic 1: Quartet"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-001-quartet"
+#FORMAT 1
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+
+@instrument Lead
+  wave   = pulse
+  duty   = 2
+  volume = 12
+end
+
+@instrument Counter
+  wave   = pulse
+  duty   = 1
+  volume = 9
+end
+
+@instrument Bass
+  wave   = triangle
+  volume = 15
+end
+
+@instrument Beat
+  wave   = noise
+  volume = 8
+end
+
+PULSE1:
+  @Lead o4 l8
+  $
+  c e g >c< b g e d | c e g >c< d c b g |
+  a >c e a< g e c <a | f a >c f< e c <g e |
+
+PULSE2:
+  @Counter o3 l8
+  e g >c e< d c <g b | e g >c e< b g e b |
+  >c e a >c< b g e c | <a >c f a< g e c g |
+
+TRIANGLE:
+  @Bass o2 l4
+  c c g g | c c g g | a a e e | f f c c |
+
+NOISE:
+  @Beat l8
+  n6 r n10 r n6 r n10 r | n6 r n10 r n6 n6 n10 r |
+  n6 r n10 r n6 r n10 r | n6 r n10 r n6 n6 n10 r |

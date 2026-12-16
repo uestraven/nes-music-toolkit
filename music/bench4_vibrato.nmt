@@ -1,0 +1,38 @@
+; HMP-0 benchmark 4 -- vibrato and pitch effects. ORIGINAL DIAGNOSTIC MUSIC.
+;
+; Long sustained notes carrying vibrato, plus portamento slides. Vibrato is the
+; feature most likely to cost per-frame CPU on every candidate, because it is
+; the only one that has to recompute a period every frame.
+#TITLE "Diagnostic 4: Vibrato"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-004-vibrato"
+#FORMAT 1
+#TEMPO 100
+#TIME 4/4
+#TICKS_PER_BEAT 48
+
+@instrument Voice
+  wave   = pulse
+  duty   = 2
+  volume = 10 11 12 12 | loop 3
+end
+
+@instrument Pad
+  wave   = triangle
+  volume = 15
+end
+
+PULSE1:
+  @Voice o4 l2
+  $
+  ~4,6 c e | g /b | ~0,0 >c< a | ~6,8 g2 r2 |
+  ~3,5 a f | d /f | ~0,0 e g | ~8,10 c2 r2 |
+
+PULSE2:
+  @Voice o3 l2
+  ~2,4 e g | >c< e | ~0,0 g e | ~5,7 c2 r2 |
+  ~2,4 f a | >d< f | ~0,0 a f | ~4,6 e2 r2 |
+
+TRIANGLE:
+  @Pad o2 l1
+  c | g | a | f | d | a | c | e |

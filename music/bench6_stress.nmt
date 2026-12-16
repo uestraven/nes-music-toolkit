@@ -1,0 +1,73 @@
+; HMP-0 benchmark 6 -- maximum supported feature set. ORIGINAL DIAGNOSTIC MUSIC.
+;
+; Every feature the evaluation covers, used at once and at the highest rate the
+; language permits: all four melodic/percussive channels busy on sixteenths,
+; instrument changes on most beats, multi-step volume, duty, arpeggio and
+; relative pitch envelopes, channel volume track moves, duty overrides,
+; vibrato, arpeggio overrides and slides. This is NOT musical material; it is a
+; worst case, and it is labelled as one so no figure from it is quoted as a
+; production workload.
+#TITLE "Diagnostic 6: Stress"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-006-stress"
+#FORMAT 1
+#TEMPO 150
+#TIME 4/4
+#TICKS_PER_BEAT 48
+
+@instrument Sharp
+  wave     = pulse
+  duty     = 3 2 1 0 2 3 | loop 0
+  volume   = 15 14 12 11 10 9 8 7 | loop 3 | release 5
+  arpeggio = 0 3 7 12 | loop 0
+  pitch    = 0 1 2 1 0 -1 -2 -1 | loop 0
+  pitch_mode = relative
+end
+
+@instrument Round
+  wave     = pulse
+  duty     = 0 1 2 3 2 1 | loop 0
+  volume   = 4 8 12 15 14 13 12 11 10 | loop 8
+  arpeggio = 0 4 7 | loop 0
+  pitch    = 0 -1 -2 -1 | loop 0
+  pitch_mode = relative
+end
+
+@instrument Growl
+  wave   = triangle
+  volume = 15 15 14 13 15 | loop 0
+end
+
+@instrument Rattle
+  wave   = noise
+  volume = 15 13 11 9 7 5 3 1 | loop 7
+end
+
+PULSE1:
+  @Sharp o4 l16 v15 w2 ~3,5
+  $
+  c d e f g a b >c< c d e f g a b >c |
+  @Round v12 w1 *0,4,7 c e g >c< b g e d c e g >c< b g e d |
+  @Sharp v14 w3 *0 ~6,8 a b >c d e f g a g f e d c <b a g |
+  @Round v10 ~0,0 w0 f g a b >c d e f e d c <b a g f e |
+
+PULSE2:
+  @Round o3 l16 v11 w1 ~2,4
+  e f g a b >c d e< e f g a b >c d e |
+  @Sharp v13 w2 *0,3,7 g a b >c d e f g< g a b >c d e f g |
+  @Round v12 ~4,6 w0 c d e f g a b >c< c d e f g a b >c |
+  @Sharp v9 ~0,0 w3 *0 a g f e d c <b a b >c d e f g a b |
+
+TRIANGLE:
+  ; Each bar restates its octave. Relative octave shifts ACCUMULATE, so a
+  ; phrase that ends one octave lower than it started drags every later bar
+  ; down with it -- the first draft of this line drifted to MIDI 19, which the
+  ; triangle cannot play, and the compiler said so. An explicit `o` per phrase
+  ; is the safe idiom and is what generated music should use.
+  @Growl l8
+  o2 c e g >c< b g e d | o2 c e g >c< d c b g |
+  o2 a >c e a< g e c a | o2 f a >c f< e c g e |
+
+NOISE:
+  @Rattle l16
+  [ n6 n12 n8 n14 n6 n12 n8 n14 ]*8

@@ -1,0 +1,6 @@
+# Generated. Never committed: docs/REPOSITORY_ARCHITECTURE.md section 2.1.
+build/
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,57 @@
+; HMP-0 benchmark 3 -- repeated patterns and loops. ORIGINAL DIAGNOSTIC MUSIC.
+;
+; Eight bars built from three reusable phrases and a repeat block. The point is
+; the DATA FOOTPRINT: an engine that can reference a shared phrase pays far less
+; per bar than one that cannot, and this benchmark is where that shows.
+#TITLE "Diagnostic 3: Patterns"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-003-patterns"
+#FORMAT 1
+#TEMPO 132
+#TIME 4/4
+#TICKS_PER_BEAT 48
+
+@instrument Lead
+  wave   = pulse
+  duty   = 2
+  volume = 12 11 10 9 | loop 3
+end
+
+@instrument Bass
+  wave   = triangle
+  volume = 15
+end
+
+@instrument Beat
+  wave   = noise
+  volume = 9 6 3 0
+end
+
+@pattern phrase_a
+  o4 l8 c e g >c< b g e d
+end
+
+@pattern phrase_b
+  o4 l8 a >c e a< g e c <a
+end
+
+@pattern bass_walk
+  o2 l4 c c g g
+end
+
+@pattern beat_bar
+  l8 n6 r n10 r n6 r n10 r
+end
+
+PULSE1:
+  @Lead
+  $
+  [ phrase_a ]*2 [ phrase_b ]*2 [ phrase_a phrase_b ]*2
+
+TRIANGLE:
+  @Bass
+  [ bass_walk ]*8
+
+NOISE:
+  @Beat
+  [ beat_bar ]*8

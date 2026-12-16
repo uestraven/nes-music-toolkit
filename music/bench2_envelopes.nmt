@@ -1,0 +1,58 @@
+; HMP-0 benchmark 2 -- instrument envelope changes. ORIGINAL DIAGNOSTIC MUSIC.
+;
+; Same note count as benchmark 1, but every instrument carries a multi-step
+; volume, duty, arpeggio and pitch envelope, and the channels switch instrument
+; repeatedly. The DIFFERENCE from benchmark 1 is therefore the cost of envelope
+; processing and instrument switching and nothing else.
+#TITLE "Diagnostic 2: Envelopes"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "dia-002-envelopes"
+#FORMAT 1
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+
+@instrument Pluck
+  wave     = pulse
+  duty     = 2 2 1 1 0 | loop 4
+  volume   = 15 15 13 11 9 7 6 5 4 3 2 | loop 5 | release 8
+  pitch    = 0 2 1 0 | loop 3
+  pitch_mode = relative
+end
+
+@instrument Swell
+  wave     = pulse
+  duty     = 0 1 2 3 | loop 0
+  volume   = 2 4 6 8 10 12 13 14 15 | loop 8
+  arpeggio = 0 0 0 4 4 7 7 | loop 0
+end
+
+@instrument DeepBass
+  wave   = triangle
+  volume = 15 15 15 14 12 | loop 4
+end
+
+@instrument Snap
+  wave   = noise
+  volume = 15 12 9 7 5 3 1 0
+end
+
+PULSE1:
+  @Pluck o4 l8
+  $
+  c e g >c< b g e d | @Swell c e g >c< d c b g |
+  @Pluck a >c e a< g e c <a | @Swell f a >c f< e c <g e |
+
+PULSE2:
+  @Swell o3 l8
+  e g >c e< d c <g b | @Pluck e g >c e< b g e b |
+  @Swell >c e a >c< b g e c | @Pluck <a >c f a< g e c g |
+
+TRIANGLE:
+  @DeepBass o2 l4
+  c c g g | c c g g | a a e e | f f c c |
+
+NOISE:
+  @Snap l8
+  n6 r n10 r n6 r n10 r | n6 r n10 r n6 n6 n10 r |
+  n6 r n10 r n6 r n10 r | n6 r n10 r n6 n6 n10 r |
