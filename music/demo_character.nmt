@@ -1,0 +1,91 @@
+; ----------------------------------------------------------------------------
+; demo_character.nmt -- "What the River Took", a melancholic character piece.
+;
+; ORIGINAL COMPOSITION. Proposed technical and artistic demonstration, NOT
+; approved soundtrack canon (HMP-2 section 16).
+;
+; What it demonstrates: the sparsest arrangement in the suite -- three channels
+; and no percussion at all -- plus note RELEASE used musically, and the
+; harpsichord's long natural decay against a sustained bass.
+;
+; It is also the suite's quietest material by design. The instrument library
+; caps Soft Lead at volume 11 and Warm Harmony at 9, so a piece built from them
+; cannot be as loud as the battle theme even at identical note density, which is
+; what makes the set's relative loudness a property of the library rather than
+; of twenty separate decisions.
+;
+; 75 BPM realises as exactly 48 frames per beat -- one frame per tick at 48
+; ticks per beat, which is the cleanest grid in the suite.
+;
+; Form: eight bars in E minor, A A B A, with the melody releasing into the rest
+; at the end of each phrase rather than simply stopping.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "What the River Took"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "demo-005-character"
+#TEMPO 75
+#TIME 4/4
+#KEY "E minor"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "Melancholic character arrangement. Artistic candidate pending Executive approval."
+
+; ---- melody ----------------------------------------------------------------
+; `b2^4` releases the note a quarter in: the envelope's release tail takes over
+; while the note is still notated, which is how a sung phrase ends.
+@pattern river_a
+  o5 e4 g4 b2^4 |
+  a4 g4 e2^4 |
+end
+
+@pattern river_b
+  o5 d4 f4 a2^4 |
+  g4 e4 d2^4 |
+end
+
+PULSE1:
+  @lead.soft
+  $
+  river_a river_a
+  river_b
+  river_a
+
+; ---- inner voice -------------------------------------------------------------
+@pattern river_inner_a
+  o4 e8 b8 e8 b8 e8 b8 e8 b8 |
+  a8 e8 a8 e8 g8 d8 g8 d8 |
+end
+
+@pattern river_inner_b
+  o4 d8 a8 d8 a8 f8 c8 f8 c8 |
+  g8 d8 g8 d8 e8 b8 e8 b8 |
+end
+
+PULSE2:
+  @pluck.harpsichord
+  river_inner_a river_inner_a
+  river_inner_b
+  river_inner_a
+
+; ---- bass -------------------------------------------------------------------
+@pattern river_bass_a
+  o2 e1 |
+  a2 g2 |
+end
+
+@pattern river_bass_b
+  o2 d1 |
+  g2 e2 |
+end
+
+TRIANGLE:
+  @bass.sustained
+  river_bass_a river_bass_a
+  river_bass_b
+  river_bass_a
+
+; The noise channel is deliberately silent for the whole piece. An oracle
+; checks that a channel the score never uses is never heard, so this is also
+; the suite's coverage for that check.

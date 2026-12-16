@@ -1,0 +1,101 @@
+; ----------------------------------------------------------------------------
+; demo_dungeon.nmt -- "Beneath the Vaults", a mysterious dungeon arrangement.
+;
+; ORIGINAL COMPOSITION. Proposed technical and artistic demonstration, NOT
+; approved soundtrack canon (HMP-2 section 16).
+;
+; What it demonstrates: Mystery Arpeggio's looping diminished shape as the
+; harmonic material rather than as an ornament; the percussive bass reading as
+; a drum; and sparse, irregular percussion -- a tom fill every fourth bar
+; instead of a kit.
+;
+; 100 BPM realises as exactly 36 frames per beat.
+;
+; Form: eight bars with NO tonal centre. The bass alternates C and F sharp, a
+; tritone apart, so neither can be heard as the root; the arpeggio instrument
+; supplies a diminished seventh over both. That is the whole harmonic idea, and
+; it is why the piece can loop indefinitely without ever sounding like it has
+; arrived anywhere.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Beneath the Vaults"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "demo-006-dungeon"
+#TEMPO 100
+#TIME 4/4
+#KEY "none (octatonic)"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "Mysterious dungeon arrangement. Artistic candidate pending Executive approval."
+
+; ---- arpeggiated harmony -----------------------------------------------------
+@pattern vault_a
+  o4 c1 |
+  c1 |
+end
+
+@pattern vault_b
+  o4 f+1 |
+  f+1 |
+end
+
+PULSE1:
+  @arp.mystery
+  $
+  vault_a vault_b
+  vault_a
+  vault_b
+
+; ---- sparse upper voice ------------------------------------------------------
+; Two notes a bar, both drawn from the same diminished collection, entering on
+; the off-beat so that nothing in the piece lands squarely on a downbeat except
+; the bass.
+@pattern vault_high_a
+  o5 r4 e-2. |
+  r4 a2. |
+end
+
+@pattern vault_high_b
+  o5 r4 c2. |
+  r4 f+2. |
+end
+
+PULSE2:
+  @pad.strings
+  vault_high_a vault_high_b
+  vault_high_a
+  vault_high_b
+
+; ---- bass -------------------------------------------------------------------
+@pattern vault_bass_a
+  o2 c4 r4 c4 r4 |
+  c4 r4 c4 r4 |
+end
+
+@pattern vault_bass_b
+  o2 f+4 r4 f+4 r4 |
+  f+4 r4 f+4 r4 |
+end
+
+TRIANGLE:
+  @bass.percussive
+  vault_bass_a vault_bass_b
+  vault_bass_a
+  vault_bass_b
+
+; ---- percussion ---------------------------------------------------------------
+; Three empty bars and then a tom fill. Irregularity is the point: a steady
+; pattern would give the listener a pulse to hold on to, which is the opposite
+; of what this cue is for.
+@pattern vault_quiet
+  r1 |
+end
+
+@pattern vault_fill
+  @perc.tom n8%48 n9%48 n10%48 n11%48 |
+end
+
+NOISE:
+  vault_quiet vault_quiet vault_quiet vault_fill
+  vault_quiet vault_quiet vault_quiet vault_fill

@@ -1,0 +1,93 @@
+; ----------------------------------------------------------------------------
+; demo_battle.nmt -- "Clash of Banners", a dramatic battle arrangement.
+;
+; ORIGINAL COMPOSITION. Proposed technical and artistic demonstration, NOT
+; approved soundtrack canon (HMP-2 section 16).
+;
+; What it demonstrates: the fastest and loudest arrangement in the suite; the
+; dramatic lead's instrument-carried vibrato at speed; and a driving sixteenth
+; hat pattern against a half-time snare, which is the densest noise traffic any
+; production-profile track here produces.
+;
+; 150 BPM realises as exactly 24 frames per beat, so an eighth is 12 frames and
+; a sixteenth is 6.
+;
+; Form: eight bars in A minor. The harmony alternates i and VI rather than
+; i and V, because the flattened sixth is what gives a battle theme its sense
+; of threat without needing a key change.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Clash of Banners"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "demo-004-battle"
+#TEMPO 150
+#TIME 4/4
+#KEY "A minor"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "Dramatic battle arrangement. Artistic candidate pending Executive approval."
+
+; ---- melody ----------------------------------------------------------------
+@pattern clash_a
+  o5 a8 a8 e8 a8 c8 b8 a8 g8 |
+  a4 e8 f8 e4 d4 |
+end
+
+@pattern clash_b
+  o5 f8 f8 c8 f8 a8 g8 f8 e8 |
+  f4 c8 d8 c4 b4 |
+end
+
+PULSE1:
+  @lead.dramatic
+  $
+  clash_a clash_a
+  clash_b
+  clash_a
+
+; ---- harmony ---------------------------------------------------------------
+@pattern clash_harm_a
+  o4 a4 a4 e4 e4 |
+  a4 a4 e4 e4 |
+end
+
+@pattern clash_harm_b
+  o4 f4 f4 c4 c4 |
+  f4 f4 g4 g4 |
+end
+
+PULSE2:
+  @harmony.warm
+  clash_harm_a clash_harm_a
+  clash_harm_b
+  clash_harm_a
+
+; ---- bass -------------------------------------------------------------------
+@pattern clash_bass_a
+  o2 a8 a8 a8 a8 e8 e8 e8 e8 |
+  a8 a8 a8 a8 e8 e8 e8 e8 |
+end
+
+@pattern clash_bass_b
+  o2 f8 f8 f8 f8 c8 c8 c8 c8 |
+  f8 f8 f8 f8 g8 g8 g8 g8 |
+end
+
+TRIANGLE:
+  @bass.short
+  clash_bass_a clash_bass_a
+  clash_bass_b
+  clash_bass_a
+
+; ---- drums -------------------------------------------------------------------
+@pattern clash_kit
+  @perc.kick n12%24 @perc.hat_closed n1%24
+  @perc.snare n4%24 @perc.hat_closed n1%24
+  @perc.kick n12%24 @perc.hat_closed n1%24
+  @perc.snare n4%24 @perc.hat_closed n1%24 |
+end
+
+NOISE:
+  clash_kit clash_kit clash_kit clash_kit
+  clash_kit clash_kit clash_kit clash_kit

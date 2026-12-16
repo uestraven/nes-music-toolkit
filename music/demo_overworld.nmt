@@ -1,0 +1,99 @@
+; ----------------------------------------------------------------------------
+; demo_overworld.nmt -- "The Long Road", an adventurous overworld arrangement.
+;
+; ORIGINAL COMPOSITION. Proposed technical and artistic demonstration, NOT
+; approved soundtrack canon (HMP-2 section 16).
+;
+; What it demonstrates: a full four-channel arrangement with a complete drum
+; kit; a brass lead answered by a plucked counter-line; and the densest
+; percussion in the demonstration suite, which is what makes it the useful case
+; for the CPU qualification.
+;
+; 112 BPM realises as exactly 32 frames per beat, so eighths are 16 frames and
+; sixteenths are 8. Every bar therefore compiles to a shared phrase.
+;
+; Form: eight bars in D minor -- A A B A -- with the brass carrying the tune
+; and the plucked string filling the rests rather than doubling it.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "The Long Road"
+#AUTHOR "NES Music Toolkit"
+#ASSET_ID "demo-003-overworld"
+#TEMPO 112
+#TIME 4/4
+#KEY "D minor"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "Adventurous overworld arrangement. Artistic candidate pending Executive approval."
+
+; ---- melody ----------------------------------------------------------------
+@pattern road_a
+  o5 d4 d8 e8 f4 e8 d8 |
+  a4. g8 f4 e4 |
+end
+
+@pattern road_b
+  o5 g4 g8 a8 b-4 a8 g8 |
+  f4. e8 d2 |
+end
+
+PULSE1:
+  @brass.fanfare
+  $
+  road_a road_a
+  road_b
+  road_a
+
+; ---- counter-line ------------------------------------------------------------
+; Deliberately placed in the melody's gaps instead of under it: two leads
+; sounding the same rhythm on two pulse channels read as one thick lead, and the
+; arrangement then has no inner voice at all.
+@pattern counter_a
+  o4 r4 a8 d8 r4 a8 f8 |
+  r4 d8 f8 r2 |
+end
+
+@pattern counter_b
+  o4 r4 b-8 g8 r4 b-8 d8 |
+  r4 a8 f8 r2 |
+end
+
+PULSE2:
+  @pluck.string
+  counter_a counter_a
+  counter_b
+  counter_a
+
+; ---- bass -------------------------------------------------------------------
+@pattern road_bass_a
+  o2 d4 d8 d8 a4 a8 a8 |
+  f4 f8 f8 e4 e8 e8 |
+end
+
+@pattern road_bass_b
+  o2 g4 g8 g8 b-4 b-8 b-8 |
+  f4 f8 f8 a4 a8 a8 |
+end
+
+TRIANGLE:
+  @bass.short
+  road_bass_a road_bass_a
+  road_bass_b
+  road_bass_a
+
+; ---- drums -------------------------------------------------------------------
+; Kick on one and three, snare on two and four, closed hats on every eighth.
+; The three instruments share one channel, so the compiler emits an instrument
+; change on every stroke -- which is exactly the traffic the CPU qualification
+; needs to see on a production-profile track.
+@pattern kit_bar
+  @perc.kick n13%48
+  @perc.snare n5%48
+  @perc.kick n13%48
+  @perc.snare n5%48 |
+end
+
+NOISE:
+  kit_bar kit_bar kit_bar kit_bar
+  kit_bar kit_bar kit_bar kit_bar

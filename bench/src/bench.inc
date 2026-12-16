@@ -18,6 +18,13 @@ PPUADDR         = $2006
 PPUDATA         = $2007
 OAMDMA          = $4014
 
+; Controller ports. $4016 is write-strobe and player-one read; $4017 is
+; player-two read AND the APU frame counter on write, which is why the audio
+; code and the input code must never share a write to it.
+; https://www.nesdev.org/wiki/Standard_controller (read 2026-12-16).
+JOYPAD1         = $4016
+JOYPAD2         = $4017
+
 PPUCTRL_NMI     = $80
 
 APU_PULSE1_CTRL = $4000

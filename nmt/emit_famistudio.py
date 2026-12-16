@@ -376,9 +376,18 @@ class FamiStudioEmitter:
                  use_release_notes=True, use_duty_effect=True,
                  use_vibrato=True, use_arpeggio=True, use_slide=True,
                  use_volume_slides=True, dpcm_support=False,
-                 data_budget_bytes=None):
+                 data_budget_bytes=None, prefix="fsd", envelope_pool=None,
+                 song_index=0):
         self.score = score.validate()
         self.name = name or _asm_name(score.asset_id or score.title or "song")
+        # `prefix` namespaces every generated label and `envelope_pool` lets a
+        # COLLECTION share one envelope table across several songs. Both
+        # default to exactly what a single-song build produced before they
+        # existed, and a test compares the single-song output byte for byte
+        # against a recorded baseline so that adding multi-song support cannot
+        # have changed any already-qualified artifact.
+        self.prefix = prefix
+        self.song_index = song_index
         self.use_volume_track = use_volume_track
         self.use_release_notes = use_release_notes
         self.use_duty_effect = use_duty_effect
@@ -388,8 +397,9 @@ class FamiStudioEmitter:
         self.use_volume_slides = use_volume_slides
         self.dpcm_support = dpcm_support
         self.data_budget_bytes = data_budget_bytes
-        self._envelopes = []
-        self._env_index = {}
+        if envelope_pool is None:
+            envelope_pool = ([], {})
+        self._envelopes, self._env_index = envelope_pool
         self.stats = {"phrase_bytes": 0, "channel_bytes": 0,
                       "envelope_bytes": 0, "references": 0, "phrases": 0}
 
@@ -400,6 +410,16 @@ class FamiStudioEmitter:
             self._env_index[key] = len(self._envelopes)
             self._envelopes.append(key)
         return self._env_index[key]
+
+    def _label(self, suffix):
+        return "%s_%s" % (self.prefix, suffix)
+
+    def _song_label(self, chan, extra=""):
+        return "%s_song%d_%s%s" % (self.prefix, self.song_index, chan, extra)
+
+    def _phrase_label(self, key):
+        name, chan = key.rsplit("@", 1)
+        return "%s_phrase_%s_%s" % (self.prefix, _asm_name(name), chan)
 
     def _instrument_envelopes(self, inst):
         vol = self._env(encode_envelope(inst.volume, lead_byte=0x00)
@@ -415,7 +435,7 @@ class FamiStudioEmitter:
         return vol, arp, duty, pitch
 
     # --------------------------------------------------------------- emit
-    def emit(self):
+    def check_instrument_count(self):
         if len(self.score.instruments) > MAX_INSTRUMENTS:
             raise EmitError(
                 "the score has %d instruments and this build allows %d. "
@@ -423,9 +443,22 @@ class FamiStudioEmitter:
                 "the cost of higher CPU on every instrument change"
                 % (len(self.score.instruments), MAX_INSTRUMENTS))
 
-        inst_envs = [self._instrument_envelopes(i)
-                     for i in self.score.instruments]
+    def instrument_table(self):
+        """The four envelope pointers per instrument, interning the envelopes.
 
+        Called before any song body so that a collection's shared envelope pool
+        is populated in instrument order regardless of which song is encoded
+        first.
+        """
+        return [self._instrument_envelopes(i) for i in self.score.instruments]
+
+    def song_body(self):
+        """This song's phrases and channel streams, as assembly lines.
+
+        Separated from `emit` so that a multi-song collection can place several
+        songs' bodies in one blob behind one shared instrument and envelope
+        table, without a second implementation of the encoding.
+        """
         # Phrases first: a channel stream references them by label, so they
         # must all be encoded before a channel can be.
         phrase_streams = {}
@@ -449,6 +482,56 @@ class FamiStudioEmitter:
 
         lines = []
         add = lines.append
+        for key in sorted(self.score.phrases):
+            phrase = self.score.phrases[key]
+            add("; phrase %s on %s: %d frames, %d rows"
+                % (phrase.name, phrase.channel, phrase.length_frames,
+                   phrase_streams[key][0]))
+            add("%s:" % self._phrase_label(key))
+            body = _format_stream(phrase_streams[key][1])
+            if body:
+                add(body)
+            add("")
+        for chan in CHANNEL_ORDER:
+            add("%s:" % self._song_label(chan))
+            add(_format_stream(channel_streams[chan]))
+            add("")
+        return lines
+
+    def song_pointer_row(self, tempo_env_label=None):
+        """The 14-byte song record: five channel pointers and the tempo
+        envelope pointer, which is what `famistudio_music_play` indexes.
+
+        `tempo_env_label` lets a COLLECTION point every song at the one shared
+        tempo envelope. Without it each song named a label derived from its own
+        prefix while only the first song's was ever defined, and a multi-song
+        blob failed to assemble with `Symbol 'lab_pulse_s1_tempo_env' is
+        undefined`. On NTSC the envelope's CONTENT cannot affect playback at
+        all -- see the module docstring -- so one envelope genuinely serves
+        every song in a collection.
+        """
+        label = tempo_env_label or self._label("tempo_env")
+        return [
+            "\t.word %s" % ", ".join(self._song_label(c)
+                                     for c in CHANNEL_ORDER),
+            "\t.byte <%s, >%s, 0, 0" % (label, label),
+        ]
+
+    def envelope_lines(self):
+        out = []
+        for i, data in enumerate(self._envelopes):
+            out.append("%s%d:" % (self._label("env"), i))
+            out.append("\t.byte %s" % ", ".join("$%02X" % b for b in data))
+            self.stats["envelope_bytes"] += len(data)
+        return out
+
+    def emit(self):
+        self.check_instrument_count()
+        inst_envs = self.instrument_table()
+        body = self.song_body()
+
+        lines = []
+        add = lines.append
         add("; Generated by the NES Music Toolkit from NMT-IR v%d. Do not edit."
             % ir.IR_VERSION)
         add("; Target: FamiStudio Sound Engine, ca65, NTSC, 2A03 only.")
@@ -467,52 +550,39 @@ class FamiStudioEmitter:
         add(".export music_data_%s" % self.name)
         add("music_data_%s:" % self.name)
         add("\t.byte 1\t\t\t; one song")
-        add("\t.word fsd_instruments")
+        add("\t.word %s" % self._label("instruments"))
         # The engine reads the sample-list pointer unconditionally, so the
         # label must exist even with DPCM compiled out. The -4 bias matches the
         # exporter: the list is indexed from one, four bytes per entry.
-        add("\t.word fsd_samples-4")
-        add("\t.word %s" % ", ".join("fsd_song0_%s" % c for c in CHANNEL_ORDER))
-        add("\t.byte <fsd_tempo_env, >fsd_tempo_env, 0, 0")
+        add("\t.word %s-4" % self._label("samples"))
+        for row in self.song_pointer_row():
+            add(row)
         add("")
-        add("fsd_instruments:")
+        add("%s:" % self._label("instruments"))
         if not self.score.instruments:
-            add("\t.word fsd_env%d, fsd_env%d, fsd_env%d, fsd_env%d\t; "
-                "placeholder"
-                % (self._env(DEFAULT_PITCH_OR_RELEASE_ENV),
-                   self._env(DEFAULT_ENV), self._env(DEFAULT_DUTY_ENV),
+            add("\t.word %s%d, %s%d, %s%d, %s%d\t; placeholder"
+                % (self._label("env"), self._env(DEFAULT_PITCH_OR_RELEASE_ENV),
+                   self._label("env"), self._env(DEFAULT_ENV),
+                   self._label("env"), self._env(DEFAULT_DUTY_ENV),
+                   self._label("env"),
                    self._env(DEFAULT_PITCH_OR_RELEASE_ENV)))
         for inst, (v, a, d, p) in zip(self.score.instruments, inst_envs):
-            add("\t.word fsd_env%d, fsd_env%d, fsd_env%d, fsd_env%d\t; %s"
-                % (v, a, d, p, inst.name))
+            add("\t.word %s%d, %s%d, %s%d, %s%d\t; %s"
+                % (self._label("env"), v, self._label("env"), a,
+                   self._label("env"), d, self._label("env"), p, inst.name))
         add("")
-        add("fsd_samples:")
+        add("%s:" % self._label("samples"))
         add("\t.byte 0, 0, 0, 0\t; no DPCM samples; the list must still exist")
         add("")
         # NTSC-only tempo envelope: counter 1, one entry, immediate loop. See
         # the module docstring for why the content cannot matter here.
-        add("fsd_tempo_env:")
+        add("%s:" % self._label("tempo_env"))
         add("\t.byte $00, $01, $80")
         add("")
-        for i, data in enumerate(self._envelopes):
-            add("fsd_env%d:" % i)
-            add("\t.byte %s" % ", ".join("$%02X" % b for b in data))
-            self.stats["envelope_bytes"] += len(data)
+        for line in self.envelope_lines():
+            add(line)
         add("")
-        for key in sorted(self.score.phrases):
-            phrase = self.score.phrases[key]
-            add("; phrase %s on %s: %d frames, %d rows"
-                % (phrase.name, phrase.channel, phrase.length_frames,
-                   phrase_streams[key][0]))
-            add("%s:" % _phrase_label(key))
-            body = _format_stream(phrase_streams[key][1])
-            if body:
-                add(body)
-            add("")
-        for chan in CHANNEL_ORDER:
-            add("fsd_song0_%s:" % chan)
-            add(_format_stream(channel_streams[chan]))
-            add("")
+        lines.extend(body)
 
         total = (self.stats["phrase_bytes"] + self.stats["channel_bytes"]
                  + self.stats["envelope_bytes"])
@@ -536,7 +606,7 @@ class FamiStudioEmitter:
         a DPCM build died on `undocumented opcode $FF at $6000`, which is
         PRG-RAM.
         """
-        label = "fsd_song0_%s_silent" % chan
+        label = self._song_label(chan, "_silent")
         return [("label", label), ("b", 0x80 | (63 << 1) | 1),
                 ("b", OP_LOOP), ("word", label)]
 
@@ -571,7 +641,7 @@ class FamiStudioEmitter:
         for item in items:
             if self.score.loop_frame is not None \
                     and at == self.score.loop_frame and loop_label is None:
-                loop_label = "fsd_song0_%s_loop" % chan
+                loop_label = self._song_label(chan, "_loop")
                 out.append(("label", loop_label))
             if item.kind == "call":
                 key = "%s@%s" % (item.phrase, chan)
@@ -583,7 +653,7 @@ class FamiStudioEmitter:
                 for _ in range(item.repeat):
                     out.append(("b", OP_SET_REFERENCE))
                     out.append(("b", rows))
-                    out.append(("word", _phrase_label(key)))
+                    out.append(("word", self._phrase_label(key)))
                     self.stats["references"] += 1
             else:
                 _rows, stream = self._encode_events(
@@ -594,7 +664,7 @@ class FamiStudioEmitter:
 
         if loop_label is None and self.score.loop_frame is not None \
                 and self.score.loop_frame == at:
-            loop_label = "fsd_song0_%s_loop" % chan
+            loop_label = self._song_label(chan, "_loop")
             out.append(("label", loop_label))
 
         if loop_label:
@@ -613,7 +683,7 @@ class FamiStudioEmitter:
             # loop back to THE EMPTY RUN. The empty run sets a repeat count and
             # returns, so each update does a bounded amount of work and the
             # channel stays quiet for ever.
-            park_label = "fsd_song0_%s_park" % chan
+            park_label = self._song_label(chan, "_park")
             out.append(("b", OP_END_SONG))
             out.append(("label", park_label))
             out.append(("b", 0x80 | (63 << 1) | 1))
@@ -689,7 +759,7 @@ class FamiStudioEmitter:
                     env = self._env(encode_envelope(
                         vibrato_envelope(depth, speed), lead_byte=0x80))
                     row.append(("b", OP_OVERRIDE_PITCH_ENV))
-                    row.append(("word", "fsd_env%d" % env))
+                    row.append(("word", "%s%d" % (self._label("env"), env)))
             if lane.arpeggio[f] is not None:
                 if not self.use_arpeggio:
                     raise EmitError("the score uses arpeggio but this build "
@@ -701,7 +771,7 @@ class FamiStudioEmitter:
                     env = self._env(encode_envelope(
                         ir.Envelope(values=list(offsets), loop=0)))
                     row.append(("b", OP_OVERRIDE_ARP_ENV))
-                    row.append(("word", "fsd_env%d" % env))
+                    row.append(("word", "%s%d" % (self._label("env"), env)))
             if lane.release[f]:
                 if not self.use_release_notes:
                     raise EmitError("the score releases a note but this build "
@@ -817,11 +887,6 @@ class FamiStudioEmitter:
                 % (origin, target, dur, step))
         return [("b", OP_SLIDE), ("b", step & 0xFF),
                 ("b", from_idx), ("b", to_idx)]
-
-
-def _phrase_label(key):
-    name, chan = key.rsplit("@", 1)
-    return "fsd_phrase_%s_%s" % (_asm_name(name), chan)
 
 
 def _stream_bytes(stream):
