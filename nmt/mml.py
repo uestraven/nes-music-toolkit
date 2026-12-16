@@ -1,11 +1,29 @@
 #!/usr/bin/env python3
-"""NMT-MML v2 -- the human- and agent-readable composition language.
+"""NMT-MML v3 -- the human- and agent-readable composition language.
 
 The full specification, including why MML was extended rather than a notation
 invented, is `docs/MUSIC_LANGUAGE.md`. This module is the implementation.
 
-WHAT v2 ADDS OVER v1
+WHAT v3 ADDS OVER v2
 ====================
+
+  * **Shared instrument libraries.** `#IMPORT instruments` pulls in a library of
+    NMT-INST definitions and `@lead.clear` references one by its stable id.
+    Only the instruments a composition actually plays are embedded in its
+    compiled data, so importing a twenty-three instrument library costs nothing
+    for the twenty it does not use. HMP-2 section 14.
+  * **Tuplets.** `{c d e}4` plays three notes in the time of one quarter note.
+    The group is parsed at its natural lengths and then SCALED onto the
+    requested total, so the total duration is exact by construction and the
+    ordering cannot change. HMP-2 section 14 requires both.
+  * **Declared instrument ranges are enforced.** A note outside the range its
+    instrument declares is an error naming both, rather than a note that plays
+    at a pitch the instrument was never voiced for.
+
+Every v1 and v2 construct still parses and means the same thing.
+
+WHAT v2 ADDED OVER v1
+=====================
 
   * **Pattern structure survives.** A `@pattern` reference or a `[...]*n`
     block becomes a CALL in the canonical representation rather than being
@@ -29,6 +47,14 @@ import re
 import pathlib
 
 from . import ir
+from . import instrument as inst_mod
+
+# The composition language's own version, which is NOT the IR's: the language
+# gained imports and tuplets at HMP-2 without the canonical representation
+# changing shape, and conflating the two would force an IR migration for a
+# syntax addition.
+MML_VERSION = 3
+SUPPORTED_MML_FORMATS = (1, 2, 3)
 
 NOTE_SEMITONES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 NOTE_ORDER = "cdefgab"
@@ -126,9 +152,27 @@ class _Cursor:
         return sign * value
 
     def take_name(self):
+        """A name, which since v3 may contain DOTS so that a library id reads
+        as one token.
+
+        Dots are safe to admit here even though a dotted note length ends in
+        one: this is called speculatively at every alphabetic character to test
+        for a pattern name, and the cursor is rewound whenever the name turns
+        out not to be one. Admitting a trailing dot therefore widens only the
+        span that gets rewound.
+        """
         start = self.i
-        while not self.eof() and (self.peek().isalnum() or self.peek_in("_-")):
-            self.take()
+        while not self.eof():
+            if self.peek().isalnum() or self.peek_in("_-"):
+                self.take()
+            elif self.peek_in(".") and (self.peek(1).isalnum()
+                                        or self.peek(1) == "_"):
+                # A dot is part of the name only when something name-like
+                # follows it, so a dotted note length (`c4.`) never has its dot
+                # eaten and the cursor and the returned text always agree.
+                self.take()
+            else:
+                break
         return self.text[start:self.i]
 
 
@@ -167,7 +211,8 @@ class _Mark:
 
 
 class Parser:
-    def __init__(self, text, source="<string>"):
+    def __init__(self, text, source="<string>", library=None,
+                 search_root=None):
         self.lines = text.splitlines()
         self.source = source
         self.score = ir.Score()
@@ -176,6 +221,16 @@ class Parser:
         self.patterns = {}
         self._channel_text = {}          # channel -> [(line, col, text)]
         self.stats = {}                  # reported by the CLI
+        # Imported instrument definitions, by id. An import makes an instrument
+        # AVAILABLE; only a `@reference` to it embeds it in the score, so the
+        # cost of a library is paid per instrument used and not per instrument
+        # offered.
+        self.library = library if library is not None else inst_mod.Library()
+        self.imported = []
+        self._used_defs = {}             # IR name -> InstrumentDef
+        self._search_root = pathlib.Path(search_root) if search_root \
+            else (pathlib.Path(source).parent if source not in
+                  ("<string>", "<test>") else pathlib.Path.cwd())
 
     # ------------------------------------------------------------- phase 1
     def _collect(self):
@@ -280,17 +335,121 @@ class Parser:
                                self.source)
             self.frame_grid = (value == "on")
         elif name == "FORMAT":
-            # A v1 source is still valid v2 source: every v1 construct parses
-            # and means the same thing. The directive records what the author
-            # wrote against, not what the toolkit speaks.
-            if int(value) not in ir.SUPPORTED_VERSIONS:
+            # A v1 source is still valid v3 source: every earlier construct
+            # parses and means the same thing. The directive records what the
+            # author wrote against, not what the toolkit speaks.
+            try:
+                written = int(value)
+            except ValueError:
+                raise MMLError("#FORMAT takes a version number, found %r"
+                               % value, lineno, 1, self.source)
+            if written not in SUPPORTED_MML_FORMATS:
                 raise MMLError(
-                    "#FORMAT %s; this toolkit speaks formats %s"
-                    % (value, ", ".join(str(v) for v in ir.SUPPORTED_VERSIONS)),
+                    "#FORMAT %s; this toolkit speaks composition formats %s"
+                    % (value,
+                       ", ".join(str(v) for v in SUPPORTED_MML_FORMATS)),
                     lineno, 1, self.source)
+        elif name == "IMPORT":
+            self._import(quoted, lineno)
         else:
             raise MMLError("unknown directive #%s" % name, lineno, 1,
                            self.source)
+
+    def _import(self, spec, lineno):
+        """`#IMPORT instruments` or `#IMPORT instruments/pulse.nmtinst`.
+
+        Resolved against the composition's own directory first and then against
+        the working directory, so a score in `music/` can write
+        `#IMPORT instruments` and mean the repository's library. Both
+        candidates are named in the failure, because "file not found" without
+        the paths tried is the least useful diagnostic a build can emit.
+        """
+        if not spec:
+            raise MMLError("#IMPORT needs a path to an instrument library",
+                           lineno, 1, self.source)
+        tried = []
+        target = None
+        for base in (self._search_root, self._search_root.parent,
+                     pathlib.Path.cwd()):
+            candidate = (base / spec)
+            tried.append(candidate.as_posix())
+            if candidate.exists():
+                target = candidate
+                break
+        if target is None:
+            raise MMLError(
+                "#IMPORT %r: no such instrument library. Tried: %s"
+                % (spec, ", ".join(tried)), lineno, 1, self.source)
+        try:
+            loaded = inst_mod.Library.load(target)
+        except inst_mod.InstrumentError as exc:
+            raise MMLError("#IMPORT %r: %s" % (spec, exc), lineno, 1,
+                           self.source)
+        for key in loaded:
+            try:
+                self.library.add(loaded.get(key))
+            except inst_mod.InstrumentError as exc:
+                raise MMLError(str(exc), lineno, 1, self.source)
+        self.imported.append({"spec": spec, "path": target.as_posix(),
+                              "instruments": len(loaded)})
+
+    def _check_channel_fit(self, name, chan, cur):
+        """An imported instrument must declare the channel it is selected on.
+
+        Only checked for LIBRARY instruments, because a `@instrument` block
+        declared inside a composition carries no channel list -- that is the
+        difference the library format adds, and silently accepting a triangle
+        instrument on a pulse channel would throw it away.
+        """
+        definition = self._used_defs.get(name)
+        if definition is None:
+            return
+        if chan in definition.channels:
+            return
+        raise cur.error(
+            "instrument %r (%s) declares compatibility with %s and is being "
+            "selected on the %s channel. Its envelopes are written for a %s "
+            "channel; a %s envelope set means something different here"
+            % (name, definition.name, ", ".join(definition.channels), chan,
+               definition.wave, definition.wave))
+
+    def _check_note_range(self, state, chan, note, cur):
+        """A note must lie inside its instrument's declared range."""
+        definition = self._used_defs.get(state.instrument)
+        if definition is None or definition.range_lo is None:
+            return
+        if definition.covers(note):
+            return
+        if chan == "noise":
+            raise cur.error(
+                "noise period index %d is outside the range %d..%d that "
+                "instrument %r (%s) declares"
+                % (note, definition.range_lo, definition.range_hi,
+                   definition.id, definition.name))
+        raise cur.error(
+            "%s is outside the range %s..%s that instrument %r (%s) declares. "
+            "Either transpose the part or select an instrument voiced for this "
+            "register"
+            % (inst_mod.note_name(note), inst_mod.note_name(definition.range_lo),
+               inst_mod.note_name(definition.range_hi), definition.id,
+               definition.name))
+
+    def _use_library_instrument(self, instrument_id, cur):
+        """Embed an imported instrument in the score on first reference.
+
+        The IR name is the library id, so a compiled artifact names the
+        definition it was built from and a catalogue can be joined to it by id
+        alone.
+        """
+        if instrument_id in self._used_defs:
+            return instrument_id
+        try:
+            definition = self.library.get(instrument_id)
+        except inst_mod.InstrumentError as exc:
+            raise cur.error(str(exc))
+        self.score.instruments.append(definition.to_ir())
+        self._used_defs[instrument_id] = definition
+        return instrument_id
 
     def _instrument(self, block, lineno):
         header = block[0][1].strip().split()
@@ -332,26 +491,15 @@ class Parser:
         self.score.instruments.append(inst)
 
     def _envelope(self, value, lineno):
-        """`1 2 3 | loop 2 | release 4` -- bars separate the value list from
-        its markers. Markers are named rather than positional because a bare
-        trailing number is exactly the kind of thing both a human and an agent
-        get wrong."""
-        parts = [p.strip() for p in value.split("|")]
-        try:
-            values = [int(tok) for tok in parts[0].split()]
-        except ValueError:
-            raise MMLError("envelope values must be integers: %r" % parts[0],
-                           lineno, 1, self.source)
-        env = ir.Envelope(values=values)
-        for extra in parts[1:]:
-            if not extra:
-                continue
-            bits = extra.split()
-            if len(bits) != 2 or bits[0] not in ("loop", "release"):
-                raise MMLError("expected 'loop N' or 'release N', found %r"
-                               % extra, lineno, 1, self.source)
-            setattr(env, bits[0], int(bits[1]))
-        return env
+        """`1 2 3 | loop 2 | release 4`.
+
+        Delegated to the instrument module so that the composition language and
+        the instrument library format cannot drift apart: an envelope written
+        in an `@instrument` block and the same envelope written in a
+        `.nmtinst` file must mean exactly the same thing.
+        """
+        return inst_mod.parse_envelope(
+            value, lambda msg: MMLError(msg, lineno, 1, self.source))
 
     def _pattern(self, block, lineno):
         header = block[0][1].strip().split()
@@ -754,6 +902,7 @@ class Parser:
                             raise cur.error("noise pitch %d is outside 0..15; "
                                             "the APU noise period register has "
                                             "four bits" % pitch)
+                        self._check_note_range(state, chan, pitch, cur)
                         length = self._length(cur, state)
                         release = self._release_suffix(cur, state, length)
                         emit(_RawEvent("note", note=pitch,
@@ -854,10 +1003,16 @@ class Parser:
                             raise cur.error("@ needs an instrument name")
                         known = [i.name for i in self.score.instruments]
                         if name not in known:
-                            raise cur.error(
-                                "no @instrument named %r; declared "
-                                "instruments are %s"
-                                % (name, ", ".join(known) or "(none)"))
+                            if name in self.library:
+                                self._use_library_instrument(name, cur)
+                            else:
+                                raise cur.error(
+                                    "no instrument named %r. Declared in this "
+                                    "file: %s. Imported libraries offer: %s"
+                                    % (name, ", ".join(known) or "(none)",
+                                       ", ".join(self.library) or "(none "
+                                       "imported; use #IMPORT instruments)"))
+                        self._check_channel_fit(name, chan, cur)
                         state.instrument = name
                         emit(_RawEvent("instrument", instrument=name))
                     elif cur.peek_in("["):
@@ -895,6 +1050,42 @@ class Parser:
                             mark_name = (inner if inner in self.patterns
                                          else "rep_%d_%d" % (lineno, col))
                             marks.append(_Mark(mark_name, reps))
+                    elif cur.peek_in("{"):
+                        # A TUPLET: `{c d e}4` plays the group in the time of
+                        # one quarter note.
+                        #
+                        # The body is parsed at its NATURAL lengths and the
+                        # result is then scaled onto the requested total. Doing
+                        # it that way, rather than dividing the total by a note
+                        # count, is what makes the duration exact and the
+                        # ordering impossible to disturb: a group may mix
+                        # lengths (`{c8 d16 d16}4`), may contain rests and
+                        # commands, and may itself contain a tuplet, and all of
+                        # those fall out of the scaling without a special case.
+                        cur.take()
+                        braces = 1
+                        body_start = cur.i
+                        while not cur.eof() and braces:
+                            c = cur.take()
+                            if c == "{":
+                                braces += 1
+                            elif c == "}":
+                                braces -= 1
+                        if braces:
+                            raise cur.error("'{' was never closed with '}'")
+                        body = cur.text[body_start:cur.i - 1]
+                        total = self._length(cur, state)
+                        start_tick = state.tick
+                        start_idx = len(events)
+                        run([(lineno, col, body)], depth + 1, False)
+                        natural = state.tick - start_tick
+                        if natural <= 0:
+                            raise cur.error(
+                                "a tuplet group must contain at least one note "
+                                "or rest; {%s} occupies no time" % body.strip())
+                        self._scale_span(events, start_idx, start_tick,
+                                         natural, total, cur, body)
+                        state.tick = start_tick + total
                     elif cur.peek_in("$"):
                         cur.take()
                         if depth > 0:
@@ -919,6 +1110,90 @@ class Parser:
         events.sort(key=lambda te: te[0])
         end_tick = max((t for t, _ in events), default=0)
         return events, marks, end_tick, loop_tick
+
+    # -------------------------------------------------------------- tuplets
+    def _scale_span(self, events, start_idx, start_tick, natural, total, cur,
+                    body=""):
+        """Rescale `events[start_idx:]` from `natural` ticks onto `total`.
+
+        The map is on ABSOLUTE OFFSETS within the group:
+
+            m(o) = (o * total + natural // 2) // natural
+
+        which is monotone, fixes 0, and satisfies `m(natural) == total`
+        exactly, so the group occupies precisely the requested time and no
+        rounding escapes it. Each event's duration is then `m(end) - m(start)`
+        rather than a scaled duration, which is what makes consecutive notes
+        TILE: the end of one is the start of the next by construction, so no
+        gap or overlap can be introduced by rounding.
+        """
+        def m(offset):
+            return (offset * total + natural // 2) // natural
+
+        quantized = []
+        for idx in range(start_idx, len(events)):
+            tick, ev = events[idx]
+            offset = tick - start_tick
+            new_offset = m(offset)
+            if offset * total % natural:
+                quantized.append(offset)
+            if ev.duration_ticks:
+                new_duration = m(offset + ev.duration_ticks) - new_offset
+                if new_duration < 1:
+                    raise cur.error(
+                        "the tuplet {%s} squeezes %d tick(s) of music into %d, "
+                        "and one of its notes comes out shorter than a single "
+                        "tick. Raise #TICKS_PER_BEAT (currently %d) or write a "
+                        "longer group"
+                        % (body.strip(), natural, total,
+                           self.score.ticks_per_beat))
+                ev.duration_ticks = new_duration
+            if ev.release_ticks is not None:
+                scaled = m(offset + ev.release_ticks) - new_offset
+                ev.release_ticks = max(1, min(scaled,
+                                             max(1, ev.duration_ticks - 1)))
+            events[idx] = (start_tick + new_offset, ev)
+
+        if quantized:
+            # HMP-2 section 14 asks for timing quantization to be documented
+            # AND reported when it prevents optimal pattern reuse. A tuplet
+            # whose members do not land on whole ticks produces a different
+            # tick pattern each time the figure appears at a different offset,
+            # which is exactly what stops two repetitions sharing one phrase.
+            #
+            # The advice is COMPUTED rather than guessed. Raising
+            # #TICKS_PER_BEAT by a factor k scales every offset, the natural
+            # total and the requested total alike, so the condition
+            # `natural | offset * total` becomes `natural | k * offset * total`;
+            # the smallest k that clears every offending offset is found by
+            # trying them, which is cheap and cannot be wrong the way a
+            # closed-form guess can.
+            factor = None
+            for k in range(2, 97):
+                if all((k * o * total) % natural == 0 for o in quantized):
+                    factor = k
+                    break
+            advice = ("Raise #TICKS_PER_BEAT from %d to %d (a factor of %d) to "
+                      "remove the quantization"
+                      % (self.score.ticks_per_beat,
+                         self.score.ticks_per_beat * factor, factor)) \
+                if factor else \
+                ("No #TICKS_PER_BEAT within a factor of 96 removes the "
+                 "quantization; this grouping cannot be expressed exactly in "
+                 "ticks")
+            self.stats.setdefault("warnings", []).append(
+                "the tuplet {%s} divides %d tick(s) of music into %d, which "
+                "does not divide evenly: %d of its events were quantized to "
+                "the nearest tick. The group's TOTAL duration is still exact, "
+                "but its members are not evenly spaced and two appearances of "
+                "the figure at different offsets may not share one compiled "
+                "phrase. %s"
+                % (body.strip(), natural, total, len(quantized), advice))
+            self.stats.setdefault("tuplets", []).append({
+                "body": body.strip(), "natural_ticks": natural,
+                "total_ticks": total, "quantized_events": len(quantized),
+                "ticks_per_beat_factor": factor,
+            })
 
     # ---------------------------------------------------------------- notes
     def _length(self, cur, state):
@@ -1032,6 +1307,7 @@ class Parser:
         note, length = self._read_pitch(cur, state)
         if not (0 <= note <= 127):
             raise cur.error("note is outside MIDI 0..127; check the octave")
+        self._check_note_range(state, chan, note, cur)
         total = length
         while cur.peek_in("&"):
             cur.take()
@@ -1091,16 +1367,26 @@ def _event_signature(ev):
             ev.release_at)
 
 
-def parse_file(path):
+def _finish(parser, score):
+    parser.stats["mml_version"] = MML_VERSION
+    if parser.imported:
+        parser.stats["imports"] = parser.imported
+        parser.stats["library_instruments_used"] = sorted(parser._used_defs)
+    score.compile_stats = parser.stats
+    # The definitions behind the embedded instruments, for the catalogue and
+    # for the oracles, which need to know that a triangle volume envelope is a
+    # gate before they compare one.
+    score.instrument_defs = dict(parser._used_defs)
+    return score
+
+
+def parse_file(path, library=None):
     path = pathlib.Path(path)
-    parser = Parser(path.read_text(), source=str(path))
-    score = parser.parse()
-    score.compile_stats = parser.stats
-    return score
+    parser = Parser(path.read_text(), source=str(path), library=library)
+    return _finish(parser, parser.parse())
 
 
-def parse_string(text, source="<string>"):
-    parser = Parser(text, source=source)
-    score = parser.parse()
-    score.compile_stats = parser.stats
-    return score
+def parse_string(text, source="<string>", library=None, search_root=None):
+    parser = Parser(text, source=source, library=library,
+                    search_root=search_root)
+    return _finish(parser, parser.parse())

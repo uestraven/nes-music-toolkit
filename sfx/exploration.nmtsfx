@@ -1,0 +1,135 @@
+; ----------------------------------------------------------------------------
+; exploration.nmtsfx -- original candidate exploration sound effects.
+;
+; All material is ORIGINAL (HMP-2 section 9). Every effect is an ARTISTIC
+; CANDIDATE pending Executive approval.
+;
+; DESIGN RULE FOR THIS CATEGORY: world sounds are diegetic and frequent, so
+; they sit mostly on the NOISE channel, which this project's arrangements use
+; for percussion that a short effect can interrupt without harm. Two of them --
+; Chest Open and Interact -- are MULTI-CHANNEL, which the runtime supports
+; within one stream because an effect writes output-buffer slots and may write
+; slots belonging to more than one channel.
+;
+; The periodic noise mode (mode=1) is used where a sound should have a sense of
+; pitch: it selects the APU's 93-step sequence, which repeats fast enough to be
+; heard as a tone rather than as hiss. Wood, stone and metal all read better
+; that way than as broadband noise.
+; ----------------------------------------------------------------------------
+#SFX_FORMAT 1
+#LIBRARY "nmt.core.exploration"
+
+@effect world.footstep
+  name         = "Footstep"
+  category     = exploration
+  role         = "one step while walking"
+  description  = "Three frames of mid-range hiss at volume 6. Quiet, because it
+                  repeats roughly twice a second for as long as the player
+                  moves, and short enough that consecutive steps never overlap."
+  loudness     = soft
+  stream_class = ambient
+  tags         = movement walk
+  noise period=6 volume=6 mode=0
+  ramp noise to=0 frames=3
+  off noise
+end
+
+@effect world.door_open
+  name         = "Door Opening"
+  category     = exploration
+  role         = "a door, gate or portcullis swinging open"
+  description  = "A creak: periodic noise sliding from period 4 down to 13 over
+                  fourteen frames while the volume falls away. The periodic
+                  mode gives it the woody pitch a hiss cannot, and the slide is
+                  what makes it a movement rather than an impact."
+  loudness     = medium
+  stream_class = normal
+  tags         = door creak
+  noise period=4 volume=11 mode=1
+  glide noise to=13 frames=14
+  ramp noise to=0 frames=6
+  off noise
+end
+
+@effect world.chest_open
+  name         = "Chest Opening"
+  category     = exploration
+  role         = "a treasure chest, drawer or lid being opened"
+  description  = "A multi-channel effect: a woody noise creak and, four frames
+                  in, a bright pulse chime a twelfth above it. One effect
+                  stream writes both channels' output slots, so the two are
+                  guaranteed to stay in step -- which they would not be if the
+                  game had to fire two effects and hope."
+  loudness     = medium
+  stream_class = normal
+  tags         = chest treasure multichannel
+  noise period=5 volume=11 mode=1
+  glide noise to=11 frames=8
+  pulse1 note=g5 volume=11 duty=1
+  wait 4
+  pulse1 note=d6
+  ramp noise to=0 frames=4
+  wait 4
+  off noise
+  off pulse1
+end
+
+@effect world.item_get
+  name         = "Item Acquired"
+  category     = exploration
+  role         = "an item is added to the inventory"
+  description  = "A rising major triad -- C5, E5, G5 -- four frames each at 25%
+                  duty. A triad rather than a sweep, because an acquisition
+                  should feel resolved, and a major shape is the plainest way to
+                  say so."
+  loudness     = medium
+  stream_class = normal
+  tags         = item pickup reward
+  pulse1 note=c5 volume=11 duty=1
+  wait 4
+  pulse1 note=e5
+  wait 4
+  pulse1 note=g5
+  wait 6
+  off pulse1
+end
+
+@effect world.interact
+  name         = "Interaction"
+  category     = exploration
+  role         = "examining scenery, signs and immobile objects"
+  description  = "A soft two-channel tap: a single noise tick with a short
+                  pulse blip over it. Deliberately neutral -- it answers the
+                  player's button press without implying success or failure,
+                  which is what separates it from Confirm."
+  loudness     = soft
+  stream_class = ambient
+  tags         = examine neutral multichannel
+  noise period=3 volume=6 mode=0
+  pulse2 note=g4 volume=7 duty=1
+  wait 3
+  off noise
+  wait 2
+  off pulse2
+end
+
+@effect world.save
+  name         = "Save Confirmed"
+  category     = exploration
+  role         = "the game state has been written successfully"
+  description  = "A wide ascending arpeggio, C5 to G5 to C6, with the final
+                  note held eight frames. The widest and longest interface-like
+                  gesture in the library, because saving is the rarest and most
+                  reassuring confirmation the game gives."
+  loudness     = medium
+  stream_class = normal
+  tags         = save confirm reward
+  pulse1 note=c5 volume=11 duty=2
+  wait 4
+  pulse1 note=g5
+  wait 4
+  pulse1 note=c6
+  wait 8
+  ramp pulse1 to=0 frames=4
+  off pulse1
+end

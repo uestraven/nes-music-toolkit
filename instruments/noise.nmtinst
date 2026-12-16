@@ -1,0 +1,140 @@
+; ----------------------------------------------------------------------------
+; noise.nmtinst -- original candidate noise-channel percussion.
+;
+; All material is ORIGINAL. No effect here imitates a recognisable percussion
+; sound from any existing commercial game (HMP-2 section 9). Every instrument
+; is an ARTISTIC CANDIDATE pending Executive approval.
+;
+; HOW THE NOISE CHANNEL IS ADDRESSED HERE
+;
+;   * A noise "note" is the APU period index 0..15 written to $400E, NOT a
+;     pitch. Index 0 is the shortest period and the highest, hissiest sound;
+;     index 15 is the longest and the lowest. `range` is therefore two period
+;     indices, and the compiler checks written notes against it.
+;
+;   * `mode` is the noise mode bit, $400E bit 7. Mode 0 is the full 32,767-step
+;     sequence, which is broadband hiss. Mode 1 is the 93-step sequence, which
+;     is short enough to be periodic and therefore PITCHED -- a buzzy tone
+;     rather than a hiss. Mode 1 at a high period index is how this channel
+;     produces anything drum-like with a sense of pitch.
+;
+;     The format exposes this as `mode` because the runtime reads it from the
+;     duty envelope slot, and no author should have to know that. The four
+;     duty values the runtime's lookup table holds collapse onto mode 0, 1, 0,
+;     1, so only the low bit ever mattered.
+;
+;   * `arpeggio` moves the period index while the note sounds, and its SIGN IS
+;     INVERTED relative to pitch: the runtime adds the offset to the note-table
+;     index and then complements the low nibble, so a NEGATIVE arpeggio value
+;     raises the period index and therefore LOWERS the sound. Falling toms use
+;     negative values for that reason, and it is stated here because the sign
+;     is not guessable.
+;
+;   * Pitch envelopes do nothing at all on this channel -- the runtime's noise
+;     path never consults one -- and the format refuses them.
+; ----------------------------------------------------------------------------
+#INSTRUMENT_FORMAT 1
+#LIBRARY "nmt.core.noise"
+
+@instrument perc.kick
+  name         = "Kick"
+  role         = "low percussive downbeat; the foundation of a drum pattern"
+  description  = "Periodic mode at a high period index, which gives a short
+                  buzzy tone rather than a hiss, under a five-frame decay. The
+                  tone is what makes it read as a drum with a body instead of
+                  as a click."
+  channels     = noise
+  mode         = 1
+  volume       = 15 13 9 5 2 0 | loop 5
+  range        = 10 15
+  articulation = percussive
+  tags         = percussion kick downbeat
+end
+
+@instrument perc.snare
+  name         = "Snare"
+  role         = "backbeat accent; the answering stroke to the kick"
+  description  = "Broadband hiss with a sharp attack and an eight-frame decay.
+                  The mid period range is what separates it from the hats
+                  above and the kick below."
+  channels     = noise
+  mode         = 0
+  volume       = 15 14 11 8 6 4 2 1 0 | loop 8
+  range        = 2 8
+  articulation = percussive
+  tags         = percussion snare backbeat
+end
+
+@instrument perc.hat_closed
+  name         = "Closed Hat"
+  role         = "subdivision timekeeping; the fastest repeating percussion"
+  description  = "Three frames and gone, and deliberately quiet at volume 9 so
+                  that a stream of sixteenths does not dominate the mix. Short
+                  enough that consecutive hits never overlap."
+  channels     = noise
+  mode         = 0
+  volume       = 9 5 2 0 | loop 3
+  range        = 0 3
+  articulation = percussive
+  tags         = percussion hat timekeeping
+end
+
+@instrument perc.hat_open
+  name         = "Open Hat"
+  role         = "off-beat accent; the open answer to the closed hat"
+  description  = "The same hiss as Closed Hat held for sixteen frames with a
+                  long even decay, so an off-beat ring carries into the next
+                  down-beat."
+  channels     = noise
+  mode         = 0
+  volume       = 9 8 7 7 6 6 5 5 4 4 3 3 2 2 1 1 0 | loop 16
+  range        = 0 3
+  articulation = percussive
+  tags         = percussion hat offbeat
+end
+
+@instrument perc.cymbal
+  name         = "Cymbal"
+  role         = "structural accent marking a phrase or section boundary"
+  description  = "The longest decay in the library -- twenty-four frames, about
+                  two fifths of a second -- at the highest period range, so it
+                  washes rather than strikes. Use sparingly; it occupies the
+                  noise channel for most of a bar."
+  channels     = noise
+  mode         = 0
+  volume       = 13 12 11 11 10 10 9 9 8 8 7 7 6 6 5 5 4 4 3 3 2 2 1 1 0 | loop 24
+  range        = 0 2
+  articulation = percussive
+  tags         = percussion cymbal accent
+end
+
+@instrument perc.tom
+  name         = "Tom"
+  role         = "melodic percussion for fills and transitions"
+  description  = "Periodic mode, so it is pitched, under an arpeggio that
+                  falls three period steps across the note. The arpeggio values
+                  are negative because a negative arpeggio RAISES the period
+                  index and therefore lowers the sound, which is the inversion
+                  this channel imposes."
+  channels     = noise
+  mode         = 1
+  volume       = 14 12 10 8 6 4 2 0 | loop 7
+  arpeggio     = 0 -1 -2 -3 | loop 3
+  range        = 6 12
+  articulation = percussive
+  tags         = percussion tom fill
+end
+
+@instrument perc.tick
+  name         = "Tick"
+  role         = "soft ornamental percussion; ghost notes and light texture"
+  description  = "Two audible frames at volume 4. Quiet enough to fill the gaps
+                  in a pattern without being heard as a beat of its own, which
+                  is the whole purpose of a ghost note."
+  channels     = noise
+  mode         = 0
+  volume       = 4 2 0 | loop 2
+  range        = 0 2
+  articulation = percussive
+  tags         = percussion ghost texture
+end

@@ -1,0 +1,196 @@
+; ----------------------------------------------------------------------------
+; pulse.nmtinst -- original candidate pulse-channel instruments.
+;
+; All material is ORIGINAL. No envelope here is transcribed from a commercial
+; game soundtrack or from any extracted asset (HMP-2 section 9).
+;
+; Every instrument is an ARTISTIC CANDIDATE pending Executive approval
+; (HMP-2 section 6). Technical acceptance of HMP-2 is not artistic approval.
+;
+; Envelope frames are NTSC video frames, 60.0988 Hz, one envelope entry per
+; frame. The model is [attack][sustain loop][release tail]: `loop` opens the
+; sustain and `release` closes it, so a note held past its attack repeats
+; values[loop:release] and a released note plays values[release:].
+;
+; `duty` selects the pulse duty cycle: 0 = 12.5% (thin, nasal), 1 = 25%
+; (round), 2 = 50% (full, hollow), 3 = 75% which is the inverse of 25% and
+; sounds identical to it on this hardware -- it is used here only where a
+; phase-inverted pair would matter, and it is noted where it appears.
+;
+; `pitch` is an APU PERIOD offset, not a semitone offset. A period offset is
+; NEGATIVE for a higher pitch, because the period is a divider. Vibrato
+; written here is a pitch envelope rather than the `~` composition command, so
+; that it travels with the instrument.
+; ----------------------------------------------------------------------------
+#INSTRUMENT_FORMAT 1
+#LIBRARY "nmt.core.pulse"
+
+; ---- melodic leads ---------------------------------------------------------
+
+@instrument lead.clear
+  name         = "Clear Lead"
+  role         = "primary melodic lead; the default voice for a main theme"
+  description  = "Immediate attack, a short settle onto a strong sustain, and
+                  a clean fall when released. 50% duty keeps it full enough to
+                  carry over a busy accompaniment."
+  channels     = pulse1 pulse2
+  volume       = 15 15 14 13 12 12 10 7 4 1 0 | loop 4 | release 6
+  duty         = 2
+  range        = c3 c7
+  articulation = sustained
+  tags         = lead melody bright
+end
+
+@instrument lead.soft
+  name         = "Soft Lead"
+  role         = "secondary melodic lead; a quieter counter-melody voice"
+  description  = "Slower attack and a lower sustain than Clear Lead, at 25%
+                  duty, so the two can play together without the second one
+                  masking the first."
+  channels     = pulse1 pulse2
+  volume       = 8 10 11 11 10 10 8 5 2 0 | loop 4 | release 6
+  duty         = 1
+  range        = c3 c7
+  articulation = sustained
+  tags         = lead counter-melody warm
+end
+
+@instrument lead.flute
+  name         = "Wooden Flute"
+  role         = "airy melodic lead for village, pastoral and interior scenes"
+  description  = "A breathy swell into the note, then a slow vibrato that only
+                  begins once the note has settled -- the delay is what makes
+                  it read as a wind instrument rather than as an effect."
+  channels     = pulse1 pulse2
+  volume       = 4 7 9 11 12 12 9 6 3 0 | loop 4 | release 6
+  duty         = 2
+  pitch        = 0 0 0 0 0 0 1 2 2 1 0 -1 -2 -2 -1 0 | loop 6
+  range        = c4 c7
+  articulation = swelled
+  tags         = lead wind pastoral
+end
+
+@instrument lead.dramatic
+  name         = "Dramatic Lead"
+  role         = "loud declamatory lead for battle and confrontation themes"
+  description  = "Full volume throughout with a wide, fast vibrato after a
+                  four-frame delay. 75% duty is the phase inverse of 25% and
+                  sounds the same alone; it is used here so that this voice
+                  and Soft Lead can be stacked in unison without their
+                  waveforms simply summing."
+  channels     = pulse1 pulse2
+  volume       = 15 15 15 14 14 12 9 6 3 0 | loop 3 | release 5
+  duty         = 3
+  pitch        = 0 0 0 0 2 3 3 2 0 -2 -3 -3 -2 0 | loop 4
+  range        = c3 c6
+  articulation = sustained
+  tags         = lead battle intense
+end
+
+; ---- plucked and struck ----------------------------------------------------
+
+@instrument pluck.string
+  name         = "Plucked String"
+  role         = "plucked-string imitation for arpeggios and light accompaniment"
+  description  = "Sharp attack and a steady decay to silence with no sustain
+                  loop, so a long note dies away on its own exactly as a
+                  plucked string does. The duty thins for the first two frames,
+                  which supplies the pick transient."
+  channels     = pulse1 pulse2
+  volume       = 15 14 12 10 8 6 5 4 3 2 2 1 1 0
+  duty         = 0 0 1 | loop 2
+  range        = c3 c7
+  articulation = plucked
+  tags         = pluck arpeggio accompaniment
+end
+
+@instrument pluck.harpsichord
+  name         = "Harpsichord"
+  role         = "bright struck-string voice for courtly and formal scenes"
+  description  = "A brighter, longer-ringing relative of Plucked String: the
+                  decay holds its upper range far longer, and the duty stays
+                  thin, which is what gives it the characteristic metallic
+                  edge."
+  channels     = pulse1 pulse2
+  volume       = 15 15 12 11 10 9 9 8 8 7 7 6 6 5 5 4 4 3 2 1 0
+  duty         = 0
+  range        = c3 c7
+  articulation = plucked
+  tags         = pluck formal bright
+end
+
+@instrument bell.chime
+  name         = "Bell Chime"
+  role         = "bell-like accent for discoveries, chimes and magical events"
+  description  = "A long ringing decay under a three-frame arpeggio transient
+                  that strikes an octave above, then a fifth above, before
+                  settling on the note. That transient is what a struck bell's
+                  inharmonic partials sound like on two square waves."
+  channels     = pulse1 pulse2
+  volume       = 15 12 10 9 8 7 7 6 6 5 5 4 4 3 3 3 2 2 2 1 1 1 0
+  duty         = 0
+  arpeggio     = 12 7 0 | loop 2
+  range        = c4 c7
+  articulation = plucked
+  tags         = bell accent magical
+end
+
+; ---- sustained and supporting ----------------------------------------------
+
+@instrument pad.strings
+  name         = "String Pad"
+  role         = "sustained string-like bed under a melody"
+  description  = "A seven-frame swell to a steady sustain and a six-frame fall.
+                  Written to be held for whole bars; the slow envelope is what
+                  keeps a repeated chord from sounding re-struck."
+  channels     = pulse1 pulse2
+  volume       = 2 4 6 8 9 10 11 11 11 9 7 5 3 1 0 | loop 7 | release 9
+  duty         = 2
+  range        = c3 c6
+  articulation = swelled
+  tags         = pad sustained accompaniment
+end
+
+@instrument harmony.warm
+  name         = "Warm Harmony"
+  role         = "inner-voice harmony that sits below a lead without competing"
+  description  = "Deliberately capped at volume 9 so it cannot mask a lead at
+                  15. 25% duty, moderate attack, short release."
+  channels     = pulse1 pulse2
+  volume       = 7 9 9 8 8 6 4 2 0 | loop 3 | release 5
+  duty         = 1
+  range        = c3 c6
+  articulation = sustained
+  tags         = harmony accompaniment warm
+end
+
+@instrument brass.fanfare
+  name         = "Brass Fanfare"
+  role         = "brass-like voice for fanfares, victories and royal scenes"
+  description  = "Opens one step below full, peaks on the second frame and
+                  settles -- that two-frame overshoot is the brass bite. The
+                  duty opens at 25% and widens to 50%, which brightens the
+                  attack without a separate effect."
+  channels     = pulse1 pulse2
+  volume       = 13 15 15 14 13 13 11 8 4 0 | loop 4 | release 6
+  duty         = 1 2 2 | loop 2
+  range        = c3 c6
+  articulation = sustained
+  tags         = brass fanfare victory
+end
+
+@instrument arp.mystery
+  name         = "Mystery Arpeggio"
+  role         = "unsettled shimmering voice for dungeons and mysteries"
+  description  = "A looping diminished-seventh arpeggio -- root, minor third,
+                  tritone, major sixth -- cycled one frame at a time. The
+                  diminished shape has no tonal centre, which is what makes it
+                  read as unresolved rather than as a chord."
+  channels     = pulse1 pulse2
+  volume       = 10 11 11 10 10 8 6 4 2 0 | loop 3 | release 5
+  duty         = 1
+  arpeggio     = 0 3 6 9 | loop 0
+  range        = c3 c6
+  articulation = sustained
+  tags         = arpeggio dungeon mysterious
+end

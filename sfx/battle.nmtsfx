@@ -1,0 +1,217 @@
+; ----------------------------------------------------------------------------
+; battle.nmtsfx -- original candidate battle sound effects.
+;
+; All material is ORIGINAL (HMP-2 section 9). Every effect is an ARTISTIC
+; CANDIDATE pending Executive approval.
+;
+; DESIGN RULE FOR THIS CATEGORY: battle effects are the only ones authored
+; LOUD. They are meant to win their channel against a battle theme that is
+; itself loud, and the runtime decides that by comparing volume nibbles -- so
+; an effect that must cut through is written at 15 and one that must not is
+; not. That is the whole of the priority design, and it is the runtime's, not a
+; layer added on top of it.
+;
+; The three elemental effects are differentiated by MECHANISM and not merely by
+; pitch, because four noise bursts at different periods all sound like the same
+; event:
+;   * Fire   -- sustained broadband noise, period oscillating, slow decay.
+;   * Ice    -- thin high pulse falling, 12.5% duty, no noise at all.
+;   * Thunder-- one loud instantaneous noise burst, then a long low rumble.
+; ----------------------------------------------------------------------------
+#SFX_FORMAT 1
+#LIBRARY "nmt.core.battle"
+
+@effect battle.sword
+  name         = "Sword Swing"
+  category     = battle
+  role         = "a melee weapon swung through the air"
+  description  = "Broadband noise sweeping from a tight period 2 down to 9 over
+                  six frames, then falling away. The downward period sweep is
+                  the doppler-like whoosh of something moving past; a static
+                  burst reads as a hit instead."
+  loudness     = loud
+  stream_class = urgent
+  tags         = attack melee whoosh
+  noise period=2 volume=15 mode=0
+  glide noise to=9 frames=6
+  ramp noise to=0 frames=4
+  off noise
+end
+
+@effect battle.impact
+  name         = "Impact"
+  category     = battle
+  role         = "a blow connecting with a target"
+  description  = "A multi-channel hit: a periodic-mode noise crack at a low
+                  period with a triangle thud two octaves below it. The triangle
+                  supplies body that the noise channel cannot, and because the
+                  triangle has no volume control it is gated off after five
+                  frames rather than faded."
+  loudness     = loud
+  stream_class = urgent
+  tags         = hit damage multichannel
+  noise period=11 volume=15 mode=1
+  triangle note=c2
+  wait 5
+  off triangle
+  ramp noise to=0 frames=5
+  off noise
+end
+
+@effect battle.miss
+  name         = "Miss"
+  category     = battle
+  role         = "an attack that evades or fails to connect"
+  description  = "A thin, fast whiff: high broadband noise sweeping up in period
+                  from 0 to 6 over four frames at medium volume. Quieter and
+                  shorter than Sword Swing, and sweeping the opposite way, so a
+                  miss is immediately distinguishable from a hit."
+  loudness     = medium
+  stream_class = normal
+  tags         = evade whiff
+  noise period=0 volume=11 mode=0
+  glide noise to=6 frames=4
+  ramp noise to=0 frames=3
+  off noise
+end
+
+@effect battle.defeat
+  name         = "Enemy Defeated"
+  category     = battle
+  role         = "an enemy is destroyed"
+  description  = "A long falling pulse glide across two octaves, C5 down to C3,
+                  with a noise wash beneath it that decays over the same span.
+                  The descent is the longest in the library at eighteen frames,
+                  which is what gives a defeat its sense of collapse."
+  loudness     = loud
+  stream_class = urgent
+  tags         = defeat death multichannel
+  pulse1 note=c5 volume=15 duty=2
+  noise period=3 volume=11 mode=0
+  glide pulse1 to=c3 frames=18
+  ramp noise to=0 frames=10
+  off noise
+  ramp pulse1 to=0 frames=6
+  off pulse1
+end
+
+@effect battle.heal
+  name         = "Healing"
+  category     = battle
+  role         = "restorative magic taking effect"
+  description  = "A rising arpeggio across an octave and a half -- C5, G5, C6,
+                  E6 -- at 50% duty, each note three frames, with the last held
+                  and faded. Pure, consonant and upward, which is the opposite
+                  of every damage effect here."
+  loudness     = medium
+  stream_class = normal
+  tags         = magic restore benign
+  pulse1 note=c5 volume=11 duty=2
+  wait 3
+  pulse1 note=g5
+  wait 3
+  pulse1 note=c6
+  wait 3
+  pulse1 note=e6
+  wait 6
+  ramp pulse1 to=0 frames=6
+  off pulse1
+end
+
+@effect battle.magic
+  name         = "Magic Cast"
+  category     = battle
+  role         = "a spell being cast, before its element resolves"
+  description  = "A two-octave rising pulse glide, C4 to C6 over twelve frames,
+                  then a fade. Used as the common preamble to the elemental
+                  effects, so that casting reads as one action with three
+                  possible outcomes."
+  loudness     = medium
+  stream_class = normal
+  tags         = magic cast preamble
+  pulse1 note=c4 volume=11 duty=1
+  glide pulse1 to=c6 frames=12
+  ramp pulse1 to=0 frames=6
+  off pulse1
+end
+
+@effect battle.fire
+  name         = "Fire"
+  category     = battle
+  role         = "a fire spell resolving"
+  description  = "Sustained broadband noise whose period wanders up and then
+                  back down across twenty-four frames while the volume falls.
+                  The wandering period is what makes it roar rather than hiss --
+                  a fixed period for this long reads as static."
+  loudness     = loud
+  stream_class = urgent
+  tags         = magic elemental fire
+  noise period=1 volume=15 mode=0
+  glide noise to=5 frames=8
+  glide noise to=2 frames=8
+  glide noise to=6 frames=8
+  ramp noise to=0 frames=8
+  off noise
+end
+
+@effect battle.ice
+  name         = "Ice"
+  category     = battle
+  role         = "an ice spell resolving"
+  description  = "No noise at all: a very high 12.5% duty pulse falling from C7
+                  to G5 over ten frames. The thin duty and the high register
+                  are brittle and glassy, which is how this channel says cold --
+                  and using no noise is what keeps it from sounding like Fire."
+  loudness     = loud
+  stream_class = urgent
+  tags         = magic elemental ice
+  pulse1 note=c7 volume=15 duty=0
+  glide pulse1 to=g5 frames=10
+  ramp pulse1 to=0 frames=6
+  off pulse1
+end
+
+@effect battle.thunder
+  name         = "Lightning"
+  category     = battle
+  role         = "a lightning spell resolving"
+  description  = "One instantaneous crack at the tightest noise period and full
+                  volume, then an immediate drop to a long low rumble that
+                  decays over twenty frames. The crack and the rumble are a
+                  single gesture, and the abruptness between them is the whole
+                  effect."
+  loudness     = loud
+  stream_class = urgent
+  tags         = magic elemental thunder
+  noise period=0 volume=15 mode=0
+  wait 2
+  noise period=13 volume=13
+  ramp noise to=0 frames=20
+  off noise
+end
+
+@effect battle.status
+  name         = "Status Effect"
+  category     = battle
+  role         = "a status ailment or buff being applied"
+  description  = "An unsettled wobble: the pulse alternates between F4 and
+                  F#4 -- a semitone apart, which beats rather than reads as a
+                  melody -- four times at 25% duty. Neither rising nor falling,
+                  because a status change is neither good nor bad until the
+                  player reads what it was."
+  loudness     = medium
+  stream_class = normal
+  tags         = status ailment buff
+  pulse2 note=f4 volume=11 duty=1
+  wait 3
+  pulse2 note=f#4
+  wait 3
+  pulse2 note=f4
+  wait 3
+  pulse2 note=f#4
+  wait 3
+  pulse2 note=f4
+  wait 4
+  ramp pulse2 to=0 frames=4
+  off pulse2
+end

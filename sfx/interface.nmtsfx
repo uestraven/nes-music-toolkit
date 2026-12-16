@@ -1,0 +1,116 @@
+; ----------------------------------------------------------------------------
+; interface.nmtsfx -- original candidate interface sound effects.
+;
+; All material is ORIGINAL. No effect here recreates a recognisable sound from
+; any existing commercial game (HMP-2 section 9). Every effect is an ARTISTIC
+; CANDIDATE pending Executive approval.
+;
+; DESIGN RULE FOR THIS CATEGORY: interface sounds happen constantly and must
+; never fight the music. They are authored SOFT or MEDIUM and placed on
+; PULSE 2, which in this project's arrangements carries harmony rather than
+; melody. The runtime arbitrates by volume -- an effect wins a channel only
+; while its volume nibble is at least the music's -- so a soft interface blip
+; ducks under a loud passage by construction and needs no priority mechanism.
+;
+; Menu open and menu close are deliberately mirror images of one another, and
+; confirm and cancel likewise, so that the interface reads as one vocabulary
+; rather than as six unrelated noises.
+; ----------------------------------------------------------------------------
+#SFX_FORMAT 1
+#LIBRARY "nmt.core.interface"
+
+@effect ui.cursor
+  name         = "Cursor Move"
+  category     = interface
+  role         = "moves the selection between menu entries"
+  description  = "Two frames at volume 7. The shortest and quietest effect in
+                  the library, because it fires on every single press of the
+                  d-pad and anything longer becomes a stutter when the player
+                  holds a direction."
+  loudness     = soft
+  stream_class = ambient
+  tags         = menu cursor
+  pulse2 note=c5 volume=7 duty=1
+  wait 2
+  off pulse2
+end
+
+@effect ui.confirm
+  name         = "Confirm"
+  category     = interface
+  role         = "accepts a menu selection"
+  description  = "A rising perfect fifth, A4 to E5, four frames each. Rising
+                  reads as acceptance; Cancel is the same interval falling."
+  loudness     = medium
+  stream_class = normal
+  tags         = menu accept
+  pulse2 note=a4 volume=11 duty=2
+  wait 4
+  pulse2 note=e5
+  wait 4
+  off pulse2
+end
+
+@effect ui.cancel
+  name         = "Cancel"
+  category     = interface
+  role         = "backs out of a menu or declines a prompt"
+  description  = "The exact inverse of Confirm: E5 falling to A4. Pairing the
+                  two by interval rather than by timbre is what makes the
+                  relationship audible."
+  loudness     = medium
+  stream_class = normal
+  tags         = menu decline
+  pulse2 note=e5 volume=11 duty=2
+  wait 4
+  pulse2 note=a4
+  wait 4
+  off pulse2
+end
+
+@effect ui.invalid
+  name         = "Invalid Selection"
+  category     = interface
+  role         = "rejects an impossible action"
+  description  = "A low buzz at 12.5% duty that falls a minor second over six
+                  frames. The narrow duty is thin and unpleasant on purpose,
+                  and the downward semitone is the smallest interval that still
+                  reads as wrong rather than as a note."
+  loudness     = medium
+  stream_class = urgent
+  tags         = menu error
+  pulse2 note=f3 volume=11 duty=0
+  glide pulse2 to=e3 frames=6
+  wait 2
+  off pulse2
+end
+
+@effect ui.menu_open
+  name         = "Menu Open"
+  category     = interface
+  role         = "opens a menu or window"
+  description  = "A rising octave sweep, C5 to C6 over six frames, at 25%
+                  duty. Swept rather than stepped so that it reads as a panel
+                  moving rather than as two notes."
+  loudness     = soft
+  stream_class = normal
+  tags         = menu open
+  pulse2 note=c5 volume=7 duty=1
+  glide pulse2 to=c6 frames=6
+  off pulse2
+end
+
+@effect ui.menu_close
+  name         = "Menu Close"
+  category     = interface
+  role         = "closes a menu or window"
+  description  = "Menu Open reversed: C6 falling to C5 over six frames. The
+                  mirror is exact, which is what makes open and close feel like
+                  one gesture in two directions."
+  loudness     = soft
+  stream_class = normal
+  tags         = menu close
+  pulse2 note=c6 volume=7 duty=1
+  glide pulse2 to=c5 frames=6
+  off pulse2
+end

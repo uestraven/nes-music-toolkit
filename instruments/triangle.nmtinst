@@ -1,0 +1,99 @@
+; ----------------------------------------------------------------------------
+; triangle.nmtinst -- original candidate triangle-channel instruments.
+;
+; All material is ORIGINAL. Every instrument is an ARTISTIC CANDIDATE pending
+; Executive approval (HMP-2 section 6).
+;
+; THE TRIANGLE HAS NO VOLUME CONTROL, and these definitions say so.
+;
+; The runtime writes the volume envelope's value into $4008, the linear counter
+; load register, with the control/halt bit SET. The APU then plays the triangle
+; at its one fixed amplitude whenever that reload is nonzero and silences it
+; when the reload is zero. Nothing between 1 and 15 is audible.
+;
+; So a triangle volume envelope is a GATE, written with 0 and 15 only, and the
+; format rejects anything else rather than letting a definition promise a decay
+; the hardware cannot produce (HMP-2 section 6: "Do not imply arbitrary
+; hardware volume control"). What these instruments vary is therefore DURATION
+; and ARTICULATION -- how long the gate stays open -- and, where a thump is
+; wanted, the pitch envelope.
+;
+; Duty is inert on this channel and the format refuses it.
+;
+; The triangle sounds ONE OCTAVE BELOW the pulse channels for the same note
+; table entry, because its period divider is 32 rather than 16. The compiler
+; handles that: a note written here sounds at the pitch it names.
+; ----------------------------------------------------------------------------
+#INSTRUMENT_FORMAT 1
+#LIBRARY "nmt.core.triangle"
+
+@instrument bass.sustained
+  name         = "Sustained Bass"
+  role         = "held bass line; the default low voice under sustained harmony"
+  description  = "The gate opens and stays open, so the note lasts exactly as
+                  long as the composition says. Use where the bass should feel
+                  continuous and where successive notes change pitch -- a
+                  repeated pitch will not re-articulate, because an unchanging
+                  gate and an unchanging period write no register at all."
+  channels     = triangle
+  volume       = 15 | loop 0
+  range        = c1 c4
+  articulation = sustained
+  tags         = bass sustained foundation
+end
+
+@instrument bass.short
+  name         = "Short Bass"
+  role         = "staccato bass for march-like and driving passages"
+  description  = "Eight frames of sound and then silence, whatever the written
+                  note length. That fixed gate is what makes repeated eighths
+                  articulate as separate notes instead of merging."
+  channels     = triangle
+  volume       = 15 15 15 15 15 15 15 15 0 | loop 8
+  range        = c1 c4
+  articulation = gated
+  tags         = bass staccato driving
+end
+
+@instrument bass.walking
+  name         = "Walking Bass"
+  role         = "moving bass line for travel, overworld and tavern scenes"
+  description  = "Twelve frames of sound, then a gap. Longer than Short Bass,
+                  so a quarter-note walk sounds connected, but still gated, so
+                  the next step is heard as a new note."
+  channels     = triangle
+  volume       = 15 15 15 15 15 15 15 15 15 15 15 15 0 | loop 12
+  range        = c1 c4
+  articulation = gated
+  tags         = bass walking overworld
+end
+
+@instrument bass.melodic
+  name         = "Low Melody"
+  role         = "low melodic accompaniment; a counter-line rather than a root"
+  description  = "Sustains until released and then stops at once. Sits an
+                  octave above the bass instruments so it can carry a tune in
+                  the low register without colliding with the root."
+  channels     = triangle
+  volume       = 15 15 0 | loop 1 | release 2
+  range        = c2 c5
+  articulation = sustained
+  tags         = bass melody counter-line
+end
+
+@instrument bass.percussive
+  name         = "Percussive Bass"
+  role         = "accented bass articulation; doubles as a low drum"
+  description  = "A five-frame gate under a pitch envelope that starts well
+                  above the written note and falls onto it over four frames.
+                  The offset is NEGATIVE because it is a period offset and a
+                  shorter period is a higher pitch. The result is the thump a
+                  struck low string makes, and on a short note it reads as a
+                  drum rather than as a pitch."
+  channels     = triangle
+  volume       = 15 15 15 15 15 0 | loop 5
+  pitch        = -24 -12 -5 -2 0 | loop 4
+  range        = c1 c3
+  articulation = percussive
+  tags         = bass accent percussive
+end
