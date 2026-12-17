@@ -188,13 +188,45 @@ def build(out_name="build/review", require_all=False):
              "manifests/benchmarks.json", "report",
              note="produced by `make oracles`")
 
+    # ---- 8. FamiStudio interoperability evidence ---------------------------
+    # HMP-4 section 19. Everything here is FORMAT-VERIFIED: the application has
+    # never been executed, and nothing below may be read as application-level
+    # qualification.
+    pkg.copy(ROOT / "docs/FAMISTUDIO_COMPATIBILITY.md",
+             "06_interoperability/FAMISTUDIO_COMPATIBILITY.md", "document",
+             note="the interchange matrix, with the four categories")
+    pkg.copy(ROOT / "docs/FAMISTUDIO_SFX_INTEROP.md",
+             "06_interoperability/FAMISTUDIO_SFX_INTEROP.md", "document",
+             note="sound effects: unsupported both directions, and why")
+    pkg.copy(ROOT / "docs/HMP4_R1_CLOSURE.md",
+             "06_interoperability/HMP4_R1_CLOSURE.md", "document",
+             note="the milestone report -- read this first")
+    pkg.copy(ROOT / "docs/evidence/hmp4/WP_A_BLOCKED.json",
+             "06_interoperability/WP_A_BLOCKED.json", "report",
+             note="why the application cannot be executed here")
+    pkg.copy(ROOT / "build/gen/roundtrip.json",
+             "manifests/roundtrip.json", "report",
+             note="produced by `make roundtrip`")
+    pkg.copy(ROOT / "build/gen/interop_controls.json",
+             "manifests/interop_controls.json", "report",
+             note="produced by `make interop-controls`")
+    pkg.copy(ROOT / "build/gen/imported_qualification.json",
+             "manifests/imported_qualification.json", "report",
+             note="produced by `make qualify-imported`")
+    pkg.copy_tree(ROOT / "build/interchange",
+                  "06_interoperability/interchange", "interchange", "*.txt")
+    # The package the Executive is actually asked to act on.
+    # copy_tree recurses, so this takes interchange/, sources/ and tools/ too.
+    pkg.copy_tree(ROOT / "build/external_qualification",
+                  "07_external_qualification", "external", "*")
+
     # ---- the index --------------------------------------------------------
     cpu = _load_json(ROOT / "build/gen/cpu_demos.json")
     readme = _readme(inst_catalog, sfx_catalog, cpu, pkg)
     (out / "README.md").write_text(readme)
 
     manifest = {
-        "package": "HMP-2 Executive review package",
+        "package": "HMP-2 + HMP-4 Executive review package",
         "source_revision": _git_revision(),
         "status": CANDIDATE_NOTICE,
         "audio_qualification_gap": AUDIO_GAP,
@@ -231,7 +263,7 @@ def _load_json(path):
 
 def _readme(inst_catalog, sfx_catalog, cpu, pkg):
     lines = [
-        "# HMP-2 Executive review package",
+        "# HMP-2 + HMP-4 Executive review package",
         "",
         "> %s" % CANDIDATE_NOTICE,
         "",
