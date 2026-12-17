@@ -95,6 +95,44 @@ class Driver:
     def snapshot(self):
         return tuple(self.machine.apu_regs[r] for r in WATCHED)
 
+    def audible(self):
+        """What can actually be HEARD, rather than every register value.
+
+        A silent channel's period registers keep whatever the last thing to
+        touch them left there, and nothing clears them: the effect buffer is
+        replaced but `$4002`/`$4003` are not. So a raw register comparison
+        reports a difference that no listener could detect.
+
+        Measured: playing `battle.impact` over `battle.defeat` on one stream
+        left pulse 1's period registers holding defeat's last glide value while
+        pulse 1 sat at volume 0. The replacement check called that a failure,
+        and it was the check that was wrong. Comparing audible state is the
+        same rule `oracle.Observation.sounding` applies to music.
+        """
+        regs = self.machine.apu_regs
+        state = {}
+        for chan, vol_reg in CHANNEL_VOL.items():
+            if chan == "triangle":
+                gate = regs[0x08] & 0x7F
+                period = regs[0x0A] | ((regs[0x0B] & 0x07) << 8)
+                sounding = gate != 0 and period >= 2
+                state[chan] = ("gate" if sounding else "silent",
+                               period if sounding else None)
+            elif chan == "noise":
+                volume = regs[0x0C] & 0x0F
+                state[chan] = (volume,
+                               (regs[0x0E] & 0x8F) if volume else None)
+            else:
+                base = vol_reg
+                volume = regs[base] & 0x0F
+                period = regs[base + 2] | ((regs[base + 3] & 0x07) << 8)
+                # A pulse below timer 8 is silenced by hardware.
+                sounding = volume > 0 and period >= 8
+                state[chan] = (volume if sounding else 0,
+                               period if sounding else None,
+                               (regs[base] >> 6) if sounding else None)
+        return state
+
 
 def _primary_channel(entry):
     """The channel an effect is mostly about, for reading its envelope back."""
@@ -188,7 +226,7 @@ def check_replacement(rom, mapfile, catalog):
     replaced.run(4)
     replaced.play(second["index"])
     replaced.run(3)
-    after_replacement = replaced.snapshot()
+    after_replacement = replaced.audible()
 
     only_second = Driver(rom, mapfile)
     only_second.set_music(False)
@@ -196,7 +234,7 @@ def check_replacement(rom, mapfile, catalog):
     only_second.run(4)
     only_second.play(second["index"])
     only_second.run(3)
-    second_alone = only_second.snapshot()
+    second_alone = only_second.audible()
 
     only_first = Driver(rom, mapfile)
     only_first.set_music(False)
@@ -204,7 +242,7 @@ def check_replacement(rom, mapfile, catalog):
     only_first.play(first["index"])
     only_first.run(4)
     only_first.run(3)
-    first_alone = only_first.snapshot()
+    first_alone = only_first.audible()
 
     if after_replacement == first_alone:
         raise SfxOracleFailure(
@@ -212,12 +250,14 @@ def check_replacement(rom, mapfile, catalog):
             "registers are identical to playing %r alone"
             % (second["id"], first["id"], first["id"]))
     if after_replacement != second_alone:
+        differing = {chan: (after_replacement[chan], second_alone[chan])
+                     for chan in after_replacement
+                     if after_replacement[chan] != second_alone[chan]}
         raise SfxOracleFailure(
-            "playing %r over %r on one stream left the registers in a state "
-            "that matches neither effect alone. After replacement %s, %r "
-            "alone %s"
-            % (second["id"], first["id"], after_replacement, second["id"],
-               second_alone))
+            "playing %r over %r on one stream left the AUDIBLE state matching "
+            "neither effect alone. Channels that differ from %r played alone: "
+            "%s"
+            % (second["id"], first["id"], second["id"], differing))
     return {"first": first["id"], "second": second["id"],
             "replaced_matches_second_alone": True,
             "differs_from_first_alone": True}
@@ -255,17 +295,31 @@ def check_concurrent(rom, mapfile, catalog):
             "noise_volume": noise_vol, "pulse1_volume": pulse_vol}
 
 
-def _differential(rom, mapfile, setup, action, frames):
-    """Two machines, byte-identical input except `action`, compared register
-    for register. Returns (differing_values, registers_changed)."""
+def _differential(rom, mapfile, setup, trigger, compare_frames,
+                  settle_frames=0):
+    """Two machines, byte-identical input except one trigger.
+
+    BOTH MACHINES ADVANCE TOGETHER, ALWAYS. `trigger` only pokes the mailbox
+    and must not run frames: a first version let the trigger advance the loud
+    machine by the effect's length, which left the two at different positions
+    in the song, so every later difference was the MUSIC being out of step
+    rather than anything to do with the effect. It reported that the triangle
+    channel -- which `battle.defeat` never touches -- had failed to restore.
+
+    `settle_frames` advances both machines after the trigger, for checking what
+    the state looks like once an effect has finished.
+    """
     quiet = Driver(rom, mapfile)
     loud = Driver(rom, mapfile)
     for drv in (quiet, loud):
         setup(drv)
-    action(loud)
+    trigger(loud)
+    for _ in range(settle_frames):
+        quiet.run(1)
+        loud.run(1)
     differing = 0
     changed = set()
-    for _ in range(frames):
+    for _ in range(compare_frames):
         quiet.run(1)
         loud.run(1)
         for reg in WATCHED:
@@ -298,23 +352,26 @@ def check_music_interruption_and_restoration(rom, mapfile, catalog):
         drv.play(effect["index"])
 
     during, changed = _differential(rom, mapfile, setup, action,
-                                   max(4, effect["frames"] - 2))
+                                   compare_frames=max(4,
+                                                      effect["frames"] - 2))
     if during == 0:
         raise SfxOracleFailure(
             "effect %r is authored loud and changed NOTHING while the music "
             "played: the music was never interrupted" % effect["id"])
 
-    # After the effect has finished, the two runs must converge again.
-    after, after_changed = _differential(
-        rom, mapfile,
-        lambda d: (d.set_music(True), d.run(20)),
-        lambda d: (d.play(effect["index"]), d.run(effect["frames"] + 12)),
-        24)
+    # After the effect has finished, the two runs must converge again. Both
+    # machines settle for the effect's own length plus a margin, so the music
+    # is at an identical position in both and any remaining difference is
+    # genuinely a failure to restore.
+    settle = effect["frames"] + 12
+    after, after_changed = _differential(rom, mapfile, setup, action,
+                                        compare_frames=24,
+                                        settle_frames=settle)
     if after != 0:
         raise SfxOracleFailure(
-            "effect %r ended %d frames ago and the registers still differ from "
-            "a run that never played it (%d values, registers %s): the music "
-            "was not restored"
+            "effect %r finished %d frames before the comparison window and the "
+            "registers still differ from a run that never played it (%d "
+            "values, registers %s): the music was not restored"
             % (effect["id"], 12, after,
                ", ".join("$40%02X" % r for r in sorted(after_changed))))
     return {"effect": effect["id"],
@@ -339,7 +396,8 @@ def check_invalid_identifier(rom, mapfile, catalog):
         drv.run(20)
 
     differing, changed = _differential(rom, mapfile, setup,
-                                       lambda d: d.play(bad_index), 30)
+                                       lambda d: d.play(bad_index),
+                                       compare_frames=30)
     observed = {"index_tried": bad_index, "effects_defined": catalog["count"],
                 "values_differing": differing,
                 "registers_changed": ["$40%02X" % r for r in sorted(changed)]}

@@ -377,7 +377,7 @@ class FamiStudioEmitter:
                  use_vibrato=True, use_arpeggio=True, use_slide=True,
                  use_volume_slides=True, dpcm_support=False,
                  data_budget_bytes=None, prefix="fsd", envelope_pool=None,
-                 song_index=0):
+                 song_index=0, inline_at_loop=True):
         self.score = score.validate()
         self.name = name or _asm_name(score.asset_id or score.title or "song")
         # `prefix` namespaces every generated label and `envelope_pool` lets a
@@ -388,6 +388,17 @@ class FamiStudioEmitter:
         # have changed any already-qualified artifact.
         self.prefix = prefix
         self.song_index = song_index
+        # Inlining the first repetition at the loop point moves cost off the
+        # loop seam at the price of one phrase's bytes per channel. It is ON by
+        # default because it is LOAD-BEARING, measured both ways:
+        #
+        #   with it on   demo_battle 3,443 cycles, demo_village 3,380  (pass)
+        #   with it off  demo_battle 3,671 cycles, demo_village 3,542  (FAIL)
+        #
+        # and with it off the peak returns to the loop seam in both. The flag
+        # exists so that the trade can be measured again rather than assumed,
+        # and so the cost in bytes is visible.
+        self.inline_at_loop = inline_at_loop
         self.use_volume_track = use_volume_track
         self.use_release_notes = use_release_notes
         self.use_duty_effect = use_duty_effect
@@ -717,7 +728,8 @@ class FamiStudioEmitter:
                 # back for the cost of one phrase's bytes per channel. The
                 # phrase is still shared by every other call site; if there are
                 # none left, `song_body` drops it entirely.
-                if (self.score.loop_frame is not None
+                if (self.inline_at_loop
+                        and self.score.loop_frame is not None
                         and at == self.score.loop_frame and repeats >= 1):
                     phrase = self.score.phrases[key]
                     _r, inline_stream = self._encode_events(

@@ -113,6 +113,110 @@ def _patch_duty():
     emit_famistudio.FamiStudioEmitter._instrument_envelopes = broken
 
 
+def _patch_envelope_loop_point():
+    """Move every envelope's loop point to its LAST value.
+
+    The envelope then holds its final value for ever instead of repeating its
+    sustain. The attack is untouched, so every check that only looks at the
+    first frames after an attack still passes -- which is exactly the blind
+    spot `check_envelope_loop` was added to cover. A sustained instrument
+    whose loop point is wrong sounds like one that decays and stops, and
+    nothing in the HMP-1 suite could see it.
+    """
+    original = emit_famistudio.FamiStudioEmitter._instrument_envelopes
+
+    def broken(self, inst):
+        def last_loop(env):
+            # With a release point the sustain loop runs from `loop` to
+            # `release - 1`, so collapsing it to a single frame is the
+            # equivalent defect; without one, the loop moves to the last value
+            # and the envelope holds it for ever. An earlier version skipped
+            # released envelopes entirely, which meant it changed nothing at
+            # all on bench2 -- where every instrument has a release -- and the
+            # control was not a control.
+            if env is None or env.loop is None or len(env.values) < 2:
+                return env
+            if env.release is not None:
+                if env.release - 1 <= env.loop:
+                    return env
+                return ir.Envelope(values=list(env.values),
+                                   loop=env.release - 1, release=env.release)
+            return ir.Envelope(values=list(env.values),
+                               loop=len(env.values) - 1, release=None)
+        moved = ir.Instrument(name=inst.name, wave=inst.wave,
+                              volume=last_loop(inst.volume), duty=inst.duty,
+                              arpeggio=inst.arpeggio, pitch=inst.pitch,
+                              pitch_relative=inst.pitch_relative)
+        return original(self, moved)
+    emit_famistudio.FamiStudioEmitter._instrument_envelopes = broken
+
+
+def _patch_no_retrigger():
+    """Suppress the note byte on every re-attack of the SAME pitch.
+
+    The channel then holds the first note instead of re-articulating, so a
+    repeated note gets quieter and quieter under a decaying envelope rather
+    than being struck again. The first attack of each pitch is untouched, so
+    this is invisible to every check anchored on a first attack.
+    """
+    original = emit_famistudio.FamiStudioEmitter._encode_events
+
+    def broken(self, chan, events, frames, already_selected=None):
+        seen = {}
+        filtered = []
+        for ev in events:
+            if ev.kind == "note" and seen.get(chan) == ev.note:
+                continue
+            if ev.kind == "note":
+                seen[chan] = ev.note
+            filtered.append(ev)
+        return original(self, chan, filtered, frames,
+                        already_selected=already_selected)
+    emit_famistudio.FamiStudioEmitter._encode_events = broken
+
+
+def _patch_pitch_envelope_flat():
+    """Flatten every pitch envelope to a single zero.
+
+    An instrument voiced with a pitch envelope -- a delayed vibrato, a falling
+    thump -- then plays dead straight. It is still in tune at the attack, so
+    the pitch oracle passes; what is lost is all the movement, which is what
+    the instrument was for.
+    """
+    original = emit_famistudio.FamiStudioEmitter._instrument_envelopes
+
+    def broken(self, inst):
+        flat = ir.Instrument(name=inst.name, wave=inst.wave,
+                             volume=inst.volume, duty=inst.duty,
+                             arpeggio=inst.arpeggio,
+                             pitch=(ir.Envelope(values=[0], loop=0)
+                                    if inst.pitch is not None else None),
+                             pitch_relative=inst.pitch_relative)
+        return original(self, flat)
+    emit_famistudio.FamiStudioEmitter._instrument_envelopes = broken
+
+
+def _patch_duty_envelope_first_only():
+    """Replace every duty envelope with its FIRST value held for ever.
+
+    The attack is therefore correct and `check_duty_envelope`'s comparison of
+    the first frames still passes; what never happens is the rest of the
+    envelope, so an instrument whose timbre was meant to open or thin stays
+    put. This is the case `check_duty_transitions` was added for.
+    """
+    original = emit_famistudio.FamiStudioEmitter._instrument_envelopes
+
+    def broken(self, inst):
+        pinned = ir.Instrument(
+            name=inst.name, wave=inst.wave, volume=inst.volume,
+            duty=(ir.Envelope(values=[inst.duty.values[0]], loop=0)
+                  if inst.duty is not None else None),
+            arpeggio=inst.arpeggio, pitch=inst.pitch,
+            pitch_relative=inst.pitch_relative)
+        return original(self, pinned)
+    emit_famistudio.FamiStudioEmitter._instrument_envelopes = broken
+
+
 def _patch_release():
     """Never emit the release opcode."""
     emit_famistudio.OP_RELEASE_NOTE = emit_famistudio.OP_DISABLE_ATTACK
@@ -258,6 +362,53 @@ CONTROLS = {
         "must_fail": ["pitches"],
         "must_pass": ["note_onsets", "rests"],
     },
+    # ---- HMP-2: one control per oracle check added at section 12 ----------
+    # Each breaks something that is invisible to every HMP-1 check, which is
+    # why the corresponding oracle check was added in the first place.
+    "envelope_loop_point_moved": {
+        "why": "every envelope's loop point is moved to its last value, so a "
+               "sustained instrument holds its final value for ever instead "
+               "of repeating its sustain. The attack is untouched, so the "
+               "HMP-1 envelope checks all still pass",
+        "patch": _patch_envelope_loop_point,
+        "score": ENVELOPES,
+        "must_fail": ["envelope_loop"],
+        "must_pass": ["note_onsets", "pitches"],
+    },
+    "same_pitch_reattack_suppressed": {
+        "why": "a re-attack of the same pitch emits no note byte, so a "
+               "repeated note is held rather than struck again and decays "
+               "away under its envelope instead of re-articulating",
+        "patch": _patch_no_retrigger,
+        "score": ENVELOPES,
+        "must_fail": ["retrigger"],
+        "must_pass": ["pitches"],
+    },
+    "pitch_envelope_flattened": {
+        "why": "every pitch envelope becomes a single zero, so a delayed "
+               "vibrato or a falling thump plays dead straight. It is in tune "
+               "at the attack, so the pitch oracle passes",
+        "patch": _patch_pitch_envelope_flat,
+        # demo_village plays `lead.flute`, whose definition carries a sixteen
+        # frame pitch envelope. bench4_vibrato was the obvious choice and is
+        # the wrong one: its movement comes from `~` commands, which the
+        # emitter turns into envelopes of its own, so flattening the
+        # INSTRUMENT's pitch envelope changed nothing there.
+        "score": "music/demo_village.nmt",
+        "must_fail": ["pitch_envelope"],
+        "must_pass": ["note_onsets", "pitches"],
+    },
+    "duty_envelope_pinned_to_its_first_value": {
+        "why": "every duty envelope is replaced by its first value held for "
+               "ever, so the attack is correct and the rest of the envelope "
+               "never happens -- an instrument meant to brighten or thin "
+               "stays put",
+        "patch": _patch_duty_envelope_first_only,
+        "score": SCORE,
+        "must_fail": ["duty_transitions"],
+        "must_pass": ["duty_envelope", "note_onsets"],
+    },
+
     "note_index_off_by_one": {
         "why": "every note index is shifted a semitone",
         "patch": _patch_note_offset,

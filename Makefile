@@ -10,10 +10,17 @@
 #   make check          seconds.  Host-only: parses, validates and compiles
 #                       every source, runs the host test classes. No assembler,
 #                       no emulator. This is what to run while editing.
-#   make qualify        ~30 min.  The full milestone gate: clean tree, build
+#   make qualify        ~65 min.  The full milestone gate: clean tree, build
 #                       every ROM, run every oracle, every negative control,
-#                       the CPU budget, the laboratory verification and the
-#                       whole regression suite, SERIALLY.
+#                       the CPU budget, the laboratory verification, the sound
+#                       effect qualification, every audio preview, the artifact
+#                       sets, the Executive review package and the whole
+#                       regression suite, SERIALLY.
+#
+#                       Previews are produced INSIDE the gate because it begins
+#                       with `clean`: assembling the review package against
+#                       previews the gate had just deleted would produce a
+#                       package with a quiet hole in it.
 #
 # EVERY TARGET THAT TOUCHES build/ TAKES A LOCK.
 #
@@ -184,6 +191,7 @@ qualify: clean
 	@$(LOCK) "qualify: cpu budget" -- $(PY) tools/cpu_budget.py $(DEMOS) \
 	  --json-out build/gen/cpu_demos.json
 	@$(LOCK) "qualify: artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
+	@$(LOCK) "qualify: audio previews" -- $(PY) tools/make_previews.py $(DEMOS)
 	@$(LOCK) "qualify: review package" -- $(PY) tools/make_review.py
 	@$(LOCK) "qualify: regression suite" -- $(PY) tests/run_tests.py
 	@echo ""

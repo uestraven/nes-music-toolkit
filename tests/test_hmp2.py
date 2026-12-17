@@ -614,12 +614,19 @@ class HostEmitterStability(unittest.TestCase):
         start = next(i for i, line in enumerate(lines)
                      if line.startswith("fsd_song0_noise_silent:"))
         total = 0
+        done = False
         for line in lines[start + 1:]:
-            if line.startswith("\t.word"):
+            if done or line.startswith("\t.word"):
                 break
             for token in line.replace("\t.byte", "").split(","):
                 value = int(token.strip().lstrip("$"), 16)
-                self.assertTrue(value & 0x80, "expected an empty-run byte")
+                if not value & 0x80:
+                    # The loop opcode, which `_format_stream` packs onto the
+                    # same `.byte` line as the empty runs. Everything before it
+                    # is the run; everything from it on is the terminator.
+                    self.assertEqual(value, emit_famistudio.OP_LOOP)
+                    done = True
+                    break
                 total += ((value & 0x7F) >> 1) + 1
         self.assertEqual(total, period,
                          "the silent stream covers %d frames and the song's "
@@ -732,10 +739,24 @@ class HostOriginality(unittest.TestCase):
             self.assertIn("ORIGINAL", text, path.name)
 
     def test_every_demonstration_declares_candidate_status(self):
+        """Every demonstration must say it is original and not yet approved.
+
+        The wording is not pinned to one phrase: the HMP-1 demonstration says
+        "ORIGINAL MUSIC, written for this project" and the HMP-2 ones say
+        "ORIGINAL COMPOSITION". What matters is that both claims are present,
+        not which sentence carries them.
+        """
         for path in sorted((ROOT / "music").glob("demo_*.nmt")):
             text = path.read_text()
-            self.assertIn("ORIGINAL COMPOSITION", text, path.name)
-            self.assertIn("candidate", text.lower(), path.name)
+            lowered = text.lower()
+            self.assertTrue("original music" in lowered
+                            or "original composition" in lowered,
+                            "%s does not declare originality" % path.name)
+            self.assertTrue("candidate" in lowered
+                            or "not an approved" in lowered
+                            or "not approved" in lowered,
+                            "%s does not declare that it is unapproved"
+                            % path.name)
 
     def test_no_extracted_asset_formats_are_present(self):
         for suffix in (".nsfe", ".vgm", ".spc", ".gbs"):

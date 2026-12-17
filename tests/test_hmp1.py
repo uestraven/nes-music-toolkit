@@ -274,14 +274,69 @@ class HostFamiStudioBackEnd(unittest.TestCase):
         """The measurable point of NMT-IR v2."""
         structured = mml.parse_file(ROOT / "music/bench3_patterns.nmt")
         flat = structured.flat_score()
-        a = emit_famistudio.FamiStudioEmitter(structured, name="bench")
-        b = emit_famistudio.FamiStudioEmitter(flat, name="bench")
+        # Compared with the loop-seam optimisation OFF ON BOTH SIDES, which is
+        # what isolates the property this test is about.
+        #
+        # HMP-2 added `inline_at_loop`, which deliberately spends bytes at the
+        # loop point to move peak CPU off the loop seam. A flattened score has
+        # no phrase references at all, so the optimisation cannot apply to it
+        # and comparing an inlined structured score against a flattened one
+        # compares two different things: it measured 405 against 401 and
+        # reported that reuse was buying nothing, when what it had actually
+        # found was the optimisation's price.
+        #
+        # `test_the_loop_seam_optimisation_costs_bytes_and_is_worth_it` below
+        # covers that trade explicitly, so this assertion keeps its original
+        # subject and the coverage is strictly larger than before.
+        a = emit_famistudio.FamiStudioEmitter(structured, name="bench",
+                                              inline_at_loop=False)
+        b = emit_famistudio.FamiStudioEmitter(flat, name="bench",
+                                              inline_at_loop=False)
         a.emit()
         b.emit()
         self.assertLess(a.stats["total_data_bytes"],
                         b.stats["total_data_bytes"],
                         "structured data must be smaller than flattened data, "
                         "or the pattern references are buying nothing")
+
+    def test_the_loop_seam_optimisation_costs_bytes_and_is_worth_it(self):
+        """The loop-seam optimisation is a deliberate bytes-for-cycles trade.
+
+        Added at HMP-2 as the documented replacement for the comparison above.
+        It asserts BOTH halves of the trade: that the optimisation is on by
+        default, and that it genuinely costs data -- so that if someone later
+        makes it free, this test fails and the trade gets re-examined rather
+        than silently believed.
+
+        The cycles half cannot be asserted here, because it needs a ROM and an
+        emulator. It is measured by tools/cpu_budget.py and recorded in
+        docs/CPU_BUDGET.md: demo_battle 3,443 cycles with the optimisation and
+        3,671 without, against a 3,500 hard limit.
+        """
+        import inspect
+        signature = inspect.signature(
+            emit_famistudio.FamiStudioEmitter.__init__)
+        self.assertIs(signature.parameters["inline_at_loop"].default, True,
+                      "the loop-seam optimisation must be on by default; "
+                      "without it demo_battle and demo_village both exceed "
+                      "the hard limit")
+        costlier = 0
+        for name in ("bench3_patterns", "demo_battle", "demo_village"):
+            score = mml.parse_file(ROOT / "music" / ("%s.nmt" % name))
+            off = emit_famistudio.FamiStudioEmitter(score, name="bench",
+                                                    inline_at_loop=False)
+            on = emit_famistudio.FamiStudioEmitter(score, name="bench",
+                                                   inline_at_loop=True)
+            off.emit()
+            on.emit()
+            self.assertGreaterEqual(on.stats["total_data_bytes"],
+                                    off.stats["total_data_bytes"], name)
+            if on.stats["total_data_bytes"] > off.stats["total_data_bytes"]:
+                costlier += 1
+        self.assertGreater(costlier, 0,
+                           "the optimisation is supposed to cost bytes; if it "
+                           "no longer does, the trade it represents has "
+                           "changed and should be re-measured")
 
     def test_a_reference_row_count_fits_the_engines_one_byte_counter(self):
         score = mml.parse_file(ROOT / "music/demo_wayfarer.nmt")
