@@ -24,7 +24,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from nmt import (compare, emit_fstext, import_fstext, ir, mml)   # noqa: E402
+from nmt import (compare, emit_famistudio, emit_fstext, import_fstext, ir,
+                 mml)                                            # noqa: E402
 
 DEMOS = ["music/demo_village.nmt", "music/demo_overworld.nmt",
          "music/demo_battle.nmt", "music/demo_character.nmt",
@@ -46,6 +47,13 @@ def reader_rejects(text):
         if not match or ATTR_RE.sub("", match.group(2)).strip():
             bad.append((n, line))
     return bad
+
+
+def _total_data_bytes(score):
+    """Assembled-size accounting for a score, via the production emitter."""
+    emitter = emit_famistudio.FamiStudioEmitter(score)
+    emitter.emit()
+    return emitter.stats["total_data_bytes"]
 
 
 def round_trip(source):
@@ -213,6 +221,29 @@ class HostRoundTripEquivalence(unittest.TestCase):
         self.assertNotEqual(report["equivalence"], compare.PLAYBACK)
         self.assertFalse(report["application_verified"])
 
+    def test_the_flattening_storage_cost_is_paid_once(self):
+        """WP H: the round trip costs storage, but only on the first trip.
+
+        The exporter flattens each channel to one item, so phrase reuse is
+        lost and the imported form is larger. That is structural. What must
+        not happen is the cost compounding over repeated trips -- which would
+        make the editing workflow progressively more expensive every time a
+        composition went through FamiStudio.
+        """
+        for source in ("music/demo_character.nmt", "music/bench6_stress.nmt"):
+            score = mml.parse_file(ROOT / source)
+            sizes = [_total_data_bytes(score)]
+            current = score
+            for _ in range(3):
+                text = emit_fstext.emit(current)
+                current = import_fstext.import_text(
+                    text, source="trip.txt").score
+                sizes.append(_total_data_bytes(current))
+            self.assertGreater(sizes[1], sizes[0],
+                               "%s: flattening should cost something" % source)
+            self.assertEqual(sizes[1:], [sizes[1]] * 3,
+                             "%s: cost compounded: %s" % (source, sizes))
+
     def test_conversion_is_deterministic(self):
         for source in DEMOS[:3]:
             a = emit_fstext.emit(mml.parse_file(ROOT / source))
@@ -251,6 +282,27 @@ class HostQualificationClassification(unittest.TestCase):
                 offenders.append(path.name)
         self.assertEqual(offenders, [],
                          "these claim APPLICATION-VERIFIED: %s" % offenders)
+
+    def test_the_compatibility_matrix_keeps_the_distinction(self):
+        """WP J: the matrix is a deliverable, and it must not drift."""
+        path = ROOT / "docs/FAMISTUDIO_COMPATIBILITY.md"
+        self.assertTrue(path.exists(), "WP J matrix is missing")
+        text = path.read_text()
+        for category in ("FORMAT-VERIFIED", "APPLICATION-VERIFIED",
+                         "UNSUPPORTED", "BLOCKED"):
+            self.assertIn(category, text, category)
+        # It must state plainly that nothing is application-verified. If a row
+        # is ever promoted, this fails and the promotion has to be justified.
+        self.assertIn("Nothing in this matrix carries this status", text)
+        self.assertIn("has never been run", text)
+
+    def test_the_sfx_assessment_is_recorded_as_unsupported(self):
+        """WP I: a bounded assessment, not an open investigation."""
+        path = ROOT / "docs/FAMISTUDIO_SFX_INTEROP.md"
+        self.assertTrue(path.exists(), "WP I assessment is missing")
+        text = path.read_text()
+        self.assertIn("UNSUPPORTED for bidirectional interchange", text)
+        self.assertIn("NMT-SFX is retained", text)
 
     def test_the_blocker_evidence_is_preserved(self):
         path = ROOT / "docs/evidence/hmp4/WP_A_BLOCKED.json"

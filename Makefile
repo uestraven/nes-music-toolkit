@@ -60,7 +60,8 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
 
 .PHONY: help check env music instruments sfx collection lab preview \
         artifacts cpu cpu-demos oracles controls test qualify clean \
-        clean-artifacts capacity sfxqual review
+        clean-artifacts capacity sfxqual review \
+        roundtrip interop-controls qualify-imported external-package interop
 
 # -----------------------------------------------------------------------------
 help:
@@ -86,8 +87,15 @@ help:
 	@echo "  make test          the whole regression suite"
 	@echo "  make review        assemble the Executive review package"
 	@echo ""
+	@echo "FAMISTUDIO INTEROPERABILITY (format level only):"
+	@echo "  make roundtrip         export, reimport, compare semantically"
+	@echo "  make interop-controls  thirteen interchange negative controls"
+	@echo "  make external-package  package for external application testing"
+	@echo "  make qualify-imported  imported music vs the production gate (~8 min)"
+	@echo "  make interop           all of the above except qualify-imported"
+	@echo ""
 	@echo "GATE:"
-	@echo "  make qualify       clean tree, everything, serially (~30 min)"
+	@echo "  make qualify       clean tree, everything, serially (~70 min)"
 	@echo ""
 	@echo "  make clean         remove build/ entirely"
 
@@ -146,6 +154,37 @@ boundary:
 	@$(LOCK) "collection boundary" -- $(PY) tools/verify_collection_boundary.py \
 	  --json-out build/gen/collection_boundary.json
 
+# -----------------------------------------------------------------------------
+# HMP-4 FamiStudio interoperability. Everything here is FORMAT-VERIFIED at
+# best: the application has never been executed (docs/evidence/hmp4/
+# WP_A_BLOCKED.json), so no target below may be read as application-level
+# qualification.
+
+# Fast, host only: export every composition, read it back, compare semantically.
+roundtrip:
+	@$(LOCK) "interop round trip" -- $(PY) tools/roundtrip.py $(DEMOS) \
+	  --json-out build/gen/roundtrip.json
+
+# Fast, host only: thirteen negative controls, each with a named detector.
+interop-controls:
+	@$(LOCK) "interop negative controls" -- $(PY) tools/interop_controls.py \
+	  --json-out build/gen/interop_controls.json
+
+# Builds and measures two ROMs on the emulator -- roughly eight minutes. It is
+# the only way to show that imported music faces the same production gate as
+# authored music, including being REJECTED by it (HMP-4 section 12).
+qualify-imported:
+	@$(LOCK) "imported music qualification" -- $(PY) tools/qualify_imported.py \
+	  --json-out build/gen/imported_qualification.json
+
+# The package the Executive needs to close the blocked application gate.
+external-package: roundtrip
+	@$(LOCK) "external qualification package" -- \
+	  $(PY) tools/make_external_package.py
+
+# Everything host-only, for iteration. Excludes qualify-imported on purpose.
+interop: roundtrip interop-controls external-package
+
 check: music instruments sfx collection
 	@$(PY) tests/run_tests.py --fast
 
@@ -189,7 +228,7 @@ review:
 # prerequisites, and the whole point is that these run one at a time, from a
 # clean tree, in this order.
 qualify: clean
-	@echo "=== HMP-2 QUALIFICATION: clean tree, serial, locked ==="
+	@echo "=== HMP-2 + HMP-4 QUALIFICATION: clean tree, serial, locked ==="
 	@$(MAKE) --no-print-directory env
 	@$(LOCK) "qualify: host compile" -- $(MAKE) --no-print-directory \
 	  music instruments sfx collection capacity
@@ -208,12 +247,24 @@ qualify: clean
 	  --json-out build/gen/collection_boundary.json
 	@$(LOCK) "qualify: cpu budget" -- $(PY) tools/cpu_budget.py $(DEMOS) \
 	  --json-out build/gen/cpu_demos.json
+	@$(LOCK) "qualify: interop round trip" -- $(PY) tools/roundtrip.py $(DEMOS) \
+	  --json-out build/gen/roundtrip.json
+	@$(LOCK) "qualify: interop negative controls" -- \
+	  $(PY) tools/interop_controls.py \
+	  --json-out build/gen/interop_controls.json
+	@$(LOCK) "qualify: imported music qualification" -- \
+	  $(PY) tools/qualify_imported.py \
+	  --json-out build/gen/imported_qualification.json
+	@$(LOCK) "qualify: external qualification package" -- \
+	  $(PY) tools/make_external_package.py
 	@$(LOCK) "qualify: artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
 	@$(LOCK) "qualify: audio previews" -- $(PY) tools/make_previews.py $(DEMOS)
 	@$(LOCK) "qualify: review package" -- $(PY) tools/make_review.py
 	@$(LOCK) "qualify: regression suite" -- $(PY) tests/run_tests.py
 	@echo ""
-	@echo "=== HMP-2 QUALIFICATION COMPLETE ==="
+	@echo "=== QUALIFICATION COMPLETE ==="
+	@echo "FamiStudio interoperability is FORMAT-VERIFIED only: the application"
+	@echo "has not been executed. See docs/evidence/hmp4/WP_A_BLOCKED.json."
 	@echo "No skipped test may be accepted: check the suite's own skip report."
 
 # -----------------------------------------------------------------------------

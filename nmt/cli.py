@@ -12,7 +12,7 @@ import json
 import pathlib
 import sys
 
-from . import ir, mml, emit_famistudio, emit_fstext
+from . import ir, mml, emit_famistudio, emit_fstext, import_fstext, compare
 
 
 def _load(path):
@@ -49,7 +49,30 @@ def main(argv=None):
     r = sub.add_parser("report")
     r.add_argument("source")
 
+    i = sub.add_parser("import-fstext",
+                       help="FamiStudio Text -> canonical IR (strict)")
+    i.add_argument("source")
+    i.add_argument("-o", "--out", required=True)
+    i.add_argument("--allow-lossy", action="store_true",
+                   help="record unsupported features as losses instead of "
+                        "refusing; must be asked for deliberately")
+    i.add_argument("--max-timing-error", type=int, default=0,
+                   help="frames of groove quantization to tolerate")
+    i.add_argument("--json-out", help="write the conversion diagnostics report")
+
+    d = sub.add_parser("compare",
+                       help="semantic comparison of two canonical scores")
+    d.add_argument("left")
+    d.add_argument("right")
+    d.add_argument("--frame-tolerance", type=int, default=0)
+    d.add_argument("--json-out")
+
     args = ap.parse_args(argv)
+
+    if args.cmd == "import-fstext":
+        return _import_fstext(args)
+    if args.cmd == "compare":
+        return _compare(args)
 
     try:
         score = _load(args.source)
@@ -87,6 +110,73 @@ def main(argv=None):
     elif args.cmd == "report":
         _report(score)
     return 0
+
+
+def _import_fstext(args):
+    """Import FamiStudio Text, strict by default (HMP-4 section 7)."""
+    try:
+        result = import_fstext.import_file(
+            args.source, lossy=args.allow_lossy,
+            max_timing_error_frames=args.max_timing_error)
+    except import_fstext.ImportRefused as exc:
+        sys.stderr.write("REFUSED: %s\n" % exc.diagnostic)
+        sys.stderr.write(
+            "This is the strict production import mode. Re-run with "
+            "--allow-lossy to record the loss and continue, which is a "
+            "deliberate choice and is reported.\n")
+        return 2
+    except (import_fstext.ImportError_, ir.IRError) as exc:
+        sys.stderr.write("error: %s\n" % exc)
+        return 2
+    pathlib.Path(args.out).write_text(result.score.to_json())
+    print("%s: %s, %d frames, %d instrument(s), channels %s"
+          % (args.out, result.classification, result.score.length_frames,
+             len(result.score.instruments),
+             ",".join(sorted(result.score.channels))))
+    print("  APPLICATION QUALIFICATION: BLOCKED -- the FamiStudio application "
+          "could not be executed. This conversion is FORMAT-VERIFIED only.")
+    if result.losses:
+        print("  %d recorded loss(es) under --allow-lossy:" % len(result.losses))
+        for loss in result.losses:
+            print("    %s" % loss)
+    if result.stats.get("groove_uniform") is False:
+        print("  groove %s is uneven; maximum timing error %d frame(s)"
+              % (result.stats.get("groove"),
+                 result.stats.get("max_timing_error_frames", 0)))
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(result.report(), indent=2, sort_keys=True))
+        print("  wrote %s" % args.json_out)
+    return 0
+
+
+def _compare(args):
+    """Semantic comparison; exit 1 on a material difference."""
+    try:
+        left, right = _load(args.left), _load(args.right)
+    except (mml.MMLError, ir.IRError) as exc:
+        sys.stderr.write("error: %s\n" % exc)
+        return 2
+    if right.channels and left.phrases:
+        left = left.flat_score()
+    report = compare.compare(left, right,
+                             frame_tolerance=args.frame_tolerance)
+    print("equivalence: %s" % report["equivalence"])
+    print("  %s" % report["summary"])
+    for group, label in (("material_differences", "MATERIAL"),
+                         ("tolerated_differences", "tolerated"),
+                         ("cosmetic_differences", "cosmetic")):
+        for d in report[group][:12]:
+            print("  %-10s %-9s @%-6s %s.%s: %r vs %r"
+                  % (label, d["channel"] or "-", d["frame"], d["kind"],
+                     d["field"], d["left"], d["right"]))
+    print("  PLAYBACK equivalence is not established here: it requires "
+          "comparing register traffic from two built ROMs.")
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(report, indent=2, sort_keys=True))
+        print("  wrote %s" % args.json_out)
+    return 1 if report["material_differences"] else 0
 
 
 def _report(score):

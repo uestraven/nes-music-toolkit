@@ -3,6 +3,16 @@
 **Work Package D.** The recommended strategy is stated first; the evidence and
 the limitations follow.
 
+> **Superseded in part by HMP-4.** This document was written during HMP-2,
+> when nothing could read FamiStudio Text back. The import direction now
+> exists (`nmt/import_fstext.py`), the round trip is measured
+> (`nmt/compare.py`), and the per-feature statuses have moved to
+> **`docs/FAMISTUDIO_COMPATIBILITY.md`**, which is the authoritative matrix.
+> Read that for current status; read this for the reasoning behind the policy,
+> which has not changed. Statements below about the import direction not
+> existing are **historical**, and §3.2's central warning stands: the
+> application has still never been executed.
+
 ---
 
 ## 1. The policy
@@ -22,7 +32,7 @@ a named supported subset.
 | Direction | Purpose | Status |
 |---|---|---|
 | NMT-IR → FamiStudio Text | open a composition in FamiStudio to edit it visually or audition it | **implemented**, `nmt/emit_fstext.py` |
-| FamiStudio Text → NMT-IR | bring a visually edited revision back | **not implemented. HMP-4** |
+| FamiStudio Text → NMT-IR | bring a visually edited revision back | **implemented in HMP-4**, `nmt/import_fstext.py` |
 | NMT-IR → FamiStudio Sound Engine data | **the production path** | **implemented and measured**, `nmt/emit_famistudio.py` |
 | FamiStudio binary `.fms` | — | **not implemented, not recommended** |
 | FamiStudio CLI in the build | — | **not required** |
@@ -89,6 +99,15 @@ FamiStudio accepts the file, and the two must not be conflated.
 FamiStudio and compared.** That needs authorisation to run a third-party
 application in a controlled environment, which is authorisation requirement 5
 in the feasibility report.
+
+**HMP-4 update.** The application still cannot be executed — the blocker is
+recorded with evidence in `docs/evidence/hmp4/WP_A_BLOCKED.json` and
+HMP-4-R1 authorised continuing without it. Reading the reader line by line
+then found a defect that proves this section's point exactly: the exporter
+emitted `Copyright=""`, which FamiStudio's `AttributeRegex` cannot match, so
+the application would have discarded the `Project` line and **not recognised
+any file this exporter had ever produced as FamiStudio Text**. Shape-level
+evidence found it; only the application could have found it sooner.
 
 ---
 

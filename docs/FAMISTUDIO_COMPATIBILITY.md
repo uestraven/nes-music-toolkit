@@ -1,0 +1,171 @@
+# FamiStudio interchange compatibility matrix — v1
+
+Implementation: `nmt/emit_fstext.py` (export), `nmt/import_fstext.py` (import),
+`nmt/compare.py` (equivalence). Evidence: `docs/evidence/hmp4/`.
+
+## Read this first
+
+| Category | Meaning |
+|---|---|
+| **FORMAT-VERIFIED** | Checked against FamiStudio's own documented reader, `FamistudioTextFile.cs` at `5695ff65d22acbc40f862c5142a643e5ccb8c9bc`, line by line, and exercised by the toolkit's own tests and negative controls. |
+| **APPLICATION-VERIFIED** | The actual FamiStudio application performed the operation. **Nothing in this matrix carries this status.** |
+| **UNSUPPORTED** | Refused with a diagnostic, or classified as unavailable. |
+| **BLOCKED** | Cannot be determined in the engineering environment. |
+
+**The application has never been run.** Its Linux build requires GLIBC 2.33 and
+2.34 against a host at 2.26, the .NET 8 runtime is absent, and installing one
+requires root — see `docs/evidence/hmp4/WP_A_BLOCKED.json`. Every row below is
+therefore **FORMAT-VERIFIED at best**, and a format-level round trip is not
+application-level qualification (HMP-4 §22).
+
+The sharpest illustration is in this repository's own history: until HMP-4 the
+exporter emitted `Copyright=""`, which FamiStudio's reader cannot parse, so it
+would have discarded the `Project` line and **not recognised the file as
+FamiStudio Text at all**. Every file produced before that fix was not merely
+unverified — it was unopenable. Reading the source found it; only running the
+application could have found it sooner.
+
+## 1. Musical features
+
+| Feature | Toolkit authoring | Export | Import | Round trip | Runtime | Status |
+|---|---|---|---|---|---|---|
+| Notes, pulse 1 / 2 | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Notes, triangle | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Notes, noise (period index) | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Note durations | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Rests / stop notes | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Note release | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Instruments, multiple | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Volume envelopes | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Duty-cycle envelopes | yes | yes | yes | equivalent | pulse only | FORMAT-VERIFIED |
+| Arpeggio envelopes | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Pitch envelopes | yes | yes | yes | equivalent | not on noise | FORMAT-VERIFIED |
+| Envelope loop points | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Envelope release points | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Channel volume track | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Volume slides | yes | yes | partial | **one-way** | yes | SUPPORTED UNDER CONDITIONS |
+| Vibrato | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Pitch slides | yes | yes | yes | equivalent | melodic only | FORMAT-VERIFIED |
+| Loop point | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
+| Tempo (frame grid) | yes | **lossy** | yes | see §3 | yes | EXPLICITLY LOSSY |
+| Pattern references | yes | **flattened** | one item per channel | see §3 | yes | EXPLICITLY LOSSY |
+| Tuplets | yes | as frames | as frames | equivalent | yes | FORMAT-VERIFIED |
+| Multiple songs | collections | one song per file | **refused** | — | 18-song ceiling | ONE-WAY |
+| DPCM | no | no | **refused** | — | not authorised | UNSUPPORTED |
+| Expansion audio | no | no | **refused** | — | not authorised | UNSUPPORTED |
+| FamiTracker tempo | no | no | **refused** | — | not compiled | UNSUPPORTED |
+| Per-pattern tempo settings | no | no | **refused** | — | — | UNSUPPORTED |
+| Attackless notes | no | no | **refused** | — | available but unused | UNSUPPORTED |
+| Fine pitch, note/cut delay, phase reset, delta counter, envelope period | no | no | **refused by name** | — | disabled or absent | UNSUPPORTED |
+
+## 2. Instrument interchange (WP E)
+
+The five runtime capability findings from HMP-2 all survive translation,
+because the importer reconstructs an instrument's **wave from the channel that
+plays it** — the format does not state it, and FamiStudio infers it the same
+way. Getting this wrong made every imported instrument a pulse instrument,
+which the canonical validator accepts and which changes what all of them sound
+like.
+
+| HMP-2 finding | How it translates | Status |
+|---|---|---|
+| Triangle volume is a **gate**, not amplitude | Exported as a volume envelope; FamiStudio shows it as a level. On reimport the instrument is a triangle instrument again and `nmt/instrument.py`'s gate rule applies when it is written back to the library | SUPPORTED UNDER CONDITIONS |
+| Duty is **inert on triangle** | Not exported for triangle instruments; refused if imported onto one | FORMAT-VERIFIED |
+| Noise duty is the **mode bit** | Exported as a duty envelope, which is where the runtime reads it; the `mode` spelling is a toolkit-side presentation | FORMAT-VERIFIED |
+| Pitch envelopes are **inert on noise** | Refused on import for a noise instrument | FORMAT-VERIFIED |
+| Noise arpeggio **sign is inverted** | Carried as the raw envelope the runtime consumes, so the inversion is preserved rather than re-derived | FORMAT-VERIFIED |
+
+**An approved instrument must not silently change sound** (§9). The semantic
+comparison treats any envelope value, loop point or release point difference as
+**material**, and a renamed instrument with identical envelopes as cosmetic —
+so a round trip that altered an envelope would be reported, and one that merely
+renamed it would not be confused for an alteration.
+
+## 3. Timing and tempo (WP F)
+
+| Model | Toolkit | FamiStudio | Reconciliation |
+|---|---|---|---|
+| Resolution | exact NTSC frame | row grid of `NoteLength` frames plus a `Groove` | export writes `NoteLength="1"`, so a row **is** a frame |
+| Tempo | BPM, optionally realised on a whole-frame grid | `NoteLength` + `Groove` + `BeatLength` | **lossy in one direction**: what is heard is preserved exactly; the editor's displayed BPM and note length are not |
+| Uneven timing | `#FRAME_GRID`, tuplets | `Groove` with padding | a **uniform** groove converts exactly; an uneven one is measured and bounded |
+| Pattern length | items of any length | fixed rows per pattern | export pads to whole patterns; trailing silence is not a musical difference |
+
+**The groove rule is enforced as the reader enforces it**: `min(Groove)` must
+equal `NoteLength`, and a file violating it is refused with the same reasoning
+the application would give.
+
+**Quantization is measured, not waved through.** An uneven groove means a note's
+internal index does not land on the frame an even grid would give it. The
+importer computes that error per note, reports the maximum, and **refuses** a
+conversion exceeding the policy, which defaults to **zero frames**.
+`--max-timing-error` raises it deliberately and the figure is recorded.
+
+Two unit traps in this format, both of which would silently retime everything:
+
+- `PatternLength` and `BeatLength` are written **divided by `NoteLength`** — in
+  rows;
+- `Note Time` is the raw internal index — in **frames**.
+
+**The silent-channel loop-period correction from HMP-2 is preserved.** Nothing
+in the interchange path reintroduces an independent silent-channel cycle; the
+exporter flattens to one item per channel and the production compiler applies
+the corrected silent stream as before.
+
+## 4. Round-trip equivalence
+
+| Composition | Events compared | Material differences | Equivalence |
+|---|--:|--:|---|
+| The Wayfarer's Road | 188 | **0** | SEMANTIC |
+| Hearthlight | 120 | **0** | SEMANTIC |
+| The Long Road | 194 | **0** | SEMANTIC |
+| Clash of Banners | 263 | **0** | SEMANTIC |
+| What the River Took | 103 | **0** | SEMANTIC |
+| Beneath the Vaults | 75 | **0** | SEMANTIC |
+
+Established event by event, **not** by note count — §8 forbids inferring
+equivalence from counts, and doing so here concealed six real defects.
+
+Four differences are classified as inaudible, each argued from the engine:
+
+1. an instrument **selection** before any note sounds, wherever it sits;
+2. **re-selecting** an instrument already in force — the engine keeps it in RAM;
+3. an instrument **no note selects** — it makes no sound;
+4. a **trailing rest** — silence to the end, however long the format says.
+
+`PLAYBACK` equivalence requires comparing register traffic from two built ROMs
+and is **never** claimed from the canonical representation alone.
+
+## 5. Source authority (WP J)
+
+| Asset | Authoritative source | Reproducible output |
+|---|---|---|
+| Toolkit-authored composition | the `.nmt` NMT-MML source | IR, FamiStudio Text, assembly, ROM |
+| FamiStudio-authored composition | the FamiStudio project or its exported interchange file | IR, assembly, ROM |
+| Instrument | the `.nmtinst` definition | embedded instrument records |
+| Sound effect | the `.nmtsfx` definition | effect streams |
+| Canonical representation | **never** authoritative — it is the validated compilation representation | — |
+| Generated assembly and binaries | **never** edited by hand | — |
+
+**A material edit in FamiStudio transfers authority.** If a composition is
+materially edited in the application, the exported interchange file becomes the
+authoritative source and the `.nmt` is retired to history — it does not remain a
+competing authority. The transition is deliberate: the toolkit will not silently
+hold two authoritative versions of one asset. Provenance is recorded in the
+imported score's `notes`, which name the importer and its classification.
+
+## 6. Sound effects (WP I)
+
+See `docs/FAMISTUDIO_SFX_INTEROP.md`. Summary: **UNSUPPORTED for bidirectional
+interchange.** FamiStudio's text format has no sound-effect construct; effects
+are exported from the application as engine-ready assembly or as NSF, neither of
+which is an interchange format this toolkit can read back into NMT-SFX without
+inventing one — which §13 forbids. The existing NMT-SFX workflow is retained.
+
+## 7. What would change these rows
+
+Only running the application. Every row says FORMAT-VERIFIED because the
+evidence is FamiStudio's own parser, read carefully; none says
+APPLICATION-VERIFIED because the application has not accepted, interpreted or
+produced any of it. `build/external_qualification/` exists to close exactly
+that gap, and its README is a twenty-minute checklist needing no source
+reading.
