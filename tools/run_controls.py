@@ -114,35 +114,33 @@ def _patch_duty():
 
 
 def _patch_envelope_loop_point():
-    """Move every envelope's loop point to its LAST value.
+    """Move every envelope's loop point to ZERO, so the sustain restarts from
+    the attack instead of holding.
 
-    The envelope then holds its final value for ever instead of repeating its
-    sustain. The attack is untouched, so every check that only looks at the
-    first frames after an attack still passes -- which is exactly the blind
-    spot `check_envelope_loop` was added to cover. A sustained instrument
-    whose loop point is wrong sounds like one that decays and stops, and
-    nothing in the HMP-1 suite could see it.
+    A sustained instrument then pulses -- it replays its whole attack every
+    cycle rather than sitting on its sustain value. The first frames after an
+    attack are identical, so every check anchored there still passes, which is
+    the blind spot `check_envelope_loop` exists to cover.
+
+    Moving the loop to the LAST value was tried first and is not a defect at
+    all on this material: the shared library's sustain loops are deliberately
+    CONSTANT, so relocating the loop point inside a run of equal values changes
+    nothing that can be heard or observed, and the control was correctly
+    reported as not discriminating. Zero is outside every sustain and is a
+    realistic driver bug.
     """
     original = emit_famistudio.FamiStudioEmitter._instrument_envelopes
 
     def broken(self, inst):
         def last_loop(env):
-            # With a release point the sustain loop runs from `loop` to
-            # `release - 1`, so collapsing it to a single frame is the
-            # equivalent defect; without one, the loop moves to the last value
-            # and the envelope holds it for ever. An earlier version skipped
-            # released envelopes entirely, which meant it changed nothing at
-            # all on bench2 -- where every instrument has a release -- and the
-            # control was not a control.
-            if env is None or env.loop is None or len(env.values) < 2:
+            if env is None or env.loop is None or env.loop == 0 \
+                    or len(env.values) < 2:
                 return env
-            if env.release is not None:
-                if env.release - 1 <= env.loop:
-                    return env
-                return ir.Envelope(values=list(env.values),
-                                   loop=env.release - 1, release=env.release)
-            return ir.Envelope(values=list(env.values),
-                               loop=len(env.values) - 1, release=None)
+            # Zero is before every sustain, so the envelope replays its attack
+            # on every cycle. `release` stays where it is and remains greater
+            # than the loop, which the encoder requires.
+            return ir.Envelope(values=list(env.values), loop=0,
+                               release=env.release)
         moved = ir.Instrument(name=inst.name, wave=inst.wave,
                               volume=last_loop(inst.volume), duty=inst.duty,
                               arpeggio=inst.arpeggio, pitch=inst.pitch,
@@ -366,10 +364,10 @@ CONTROLS = {
     # Each breaks something that is invisible to every HMP-1 check, which is
     # why the corresponding oracle check was added in the first place.
     "envelope_loop_point_moved": {
-        "why": "every envelope's loop point is moved to its last value, so a "
-               "sustained instrument holds its final value for ever instead "
-               "of repeating its sustain. The attack is untouched, so the "
-               "HMP-1 envelope checks all still pass",
+        "why": "every envelope's loop point is moved to zero, so a sustained "
+               "instrument replays its whole attack on every cycle instead of "
+               "holding its sustain. The first frames after an attack are "
+               "untouched, so a check anchored there still passes",
         "patch": _patch_envelope_loop_point,
         "score": ENVELOPES,
         # `volume_envelope` fails too, and that is a fact about the MATERIAL
