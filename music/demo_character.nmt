@@ -54,13 +54,13 @@ PULSE1:
 
 ; ---- inner voice -------------------------------------------------------------
 @pattern river_inner_a
-  o4 e8 b8 e8 b8 e8 b8 e8 b8 |
-  a8 e8 a8 e8 g8 d8 g8 d8 |
+  o4 r8 b8 e8 b8 e8 b8 e8 b8 |
+  r8 e8 a8 e8 g8 d8 g8 d8 |
 end
 
 @pattern river_inner_b
-  o4 d8 a8 d8 a8 f8 c8 f8 c8 |
-  g8 d8 g8 d8 e8 b8 e8 b8 |
+  o4 r8 a8 d8 a8 f8 c8 f8 c8 |
+  r8 d8 g8 d8 e8 b8 e8 b8 |
 end
 
 PULSE2:

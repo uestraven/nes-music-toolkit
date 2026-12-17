@@ -54,18 +54,24 @@ PULSE1:
 
 ; ---- harmony ---------------------------------------------------------------
 @pattern harm_a
-  o4 f2 a2 |
-  o5 c2 o4 a2 |
+  o4 f1 |
+  o5 c1 |
 end
 
 @pattern harm_b
-  o4 d2 f2 |
-  a2 g2 |
+  o4 d1 |
+  a1 |
+end
+
+; See demo_battle.nmt: wrapping two identical bars in one double-length
+; pattern halves how often this channel starts a phrase reference.
+@pattern harm_aa
+  harm_a harm_a
 end
 
 PULSE2:
   @harmony.warm
-  harm_a harm_a
+  harm_aa
   harm_b
   harm_a
 
@@ -94,7 +100,14 @@ TRIANGLE:
   r4 n2%48 r4 n2%48 |
 end
 
+; The whole percussion part is one pattern rather than eight references. Each
+; reference start costs the runtime a dispatch, and every one of these landed
+; on a bar line where the other three channels were also starting a reference.
+@pattern tick_all
+  tick_bar tick_bar tick_bar tick_bar
+  tick_bar tick_bar tick_bar tick_bar
+end
+
 NOISE:
   @perc.tick
-  tick_bar tick_bar tick_bar tick_bar
-  tick_bar tick_bar tick_bar tick_bar
+  tick_all

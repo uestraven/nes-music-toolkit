@@ -39,39 +39,51 @@ end
   f4 c8 d8 c4 b4 |
 end
 
+; Two identical bars are wrapped in one double-length pattern so that this
+; channel starts a phrase reference half as often. The music is unchanged; what
+; changes is how many channels begin a reference on the same frame, which HMP-2
+; measured as the dominant term in the peak audio-service cost.
+@pattern clash_aa
+  clash_a clash_a
+end
+
 PULSE1:
   @lead.dramatic
   $
-  clash_a clash_a
+  clash_aa
   clash_b
   clash_a
 
 ; ---- harmony ---------------------------------------------------------------
 @pattern clash_harm_a
-  o4 a4 a4 e4 e4 |
-  a4 a4 e4 e4 |
+  o4 r4 a4 r4 e4 |
+  r4 a4 r4 e4 |
 end
 
 @pattern clash_harm_b
-  o4 f4 f4 c4 c4 |
-  f4 f4 g4 g4 |
+  o4 r4 f4 r4 c4 |
+  r4 f4 r4 g4 |
+end
+
+@pattern clash_harm_aa
+  clash_harm_a clash_harm_a
 end
 
 PULSE2:
   @harmony.warm
-  clash_harm_a clash_harm_a
+  clash_harm_aa
   clash_harm_b
   clash_harm_a
 
 ; ---- bass -------------------------------------------------------------------
 @pattern clash_bass_a
-  o2 a8 a8 a8 a8 e8 e8 e8 e8 |
-  a8 a8 a8 a8 e8 e8 e8 e8 |
+  o2 a4 a8 a8 e4 e8 e8 |
+  a4 a8 a8 e4 e8 e8 |
 end
 
 @pattern clash_bass_b
-  o2 f8 f8 f8 f8 c8 c8 c8 c8 |
-  f8 f8 f8 f8 g8 g8 g8 g8 |
+  o2 f4 f8 f8 c4 c8 c8 |
+  f4 f8 f8 g4 g8 g8 |
 end
 
 TRIANGLE:
@@ -88,6 +100,11 @@ TRIANGLE:
   @perc.snare n4%24 @perc.hat_closed n1%24 |
 end
 
+; See demo_village.nmt: one pattern rather than eight references.
+@pattern clash_kit_all
+  clash_kit clash_kit clash_kit clash_kit
+  clash_kit clash_kit clash_kit clash_kit
+end
+
 NOISE:
-  clash_kit clash_kit clash_kit clash_kit
-  clash_kit clash_kit clash_kit clash_kit
+  clash_kit_all
