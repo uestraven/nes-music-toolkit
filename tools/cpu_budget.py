@@ -109,11 +109,16 @@ CALLER_JSR_CYCLES = 6
 # an effect lands at a different phase of the music in each pass.
 SFX_PERIODS = (17, 23, 31)
 
-# How many loop passes the qualifier measures. Three is the minimum that can
-# establish periodicity at all (pass 1 may still be settling); more are taken
-# so that a series which is NOT periodic can still be characterised by whether
-# its maximum is stable across independent passes.
-PASSES_COMPARED = 5
+# How many loop passes the qualifier measures.
+#
+# THREE, because three is sufficient and more is waste. Periodicity is
+# established by pass 2 being identical to pass 3, and three passes also give
+# the three independent maxima STABLE_MAXIMUM compares. This was set to five
+# for a while, which inflated every measurement by about 40% and changed no
+# verdict; the one case that genuinely needed more passes -- establishing that
+# bench7_expression never settles -- was measured with nine by
+# tools/investigate_bound.py, which is where a deeper analysis belongs.
+PASSES_COMPARED = 3
 
 # The bound classes that may carry an UNCONDITIONAL production qualification.
 # Named as a constant rather than written inline so that it is one editable

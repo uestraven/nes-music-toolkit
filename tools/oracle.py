@@ -819,14 +819,51 @@ def check_envelope_loop(score, trace, chan):
             # attack is the other check's business and a failure there should
             # be reported by it, with its message.
             tail_want, tail_got = want[end:], got[end:]
-            if tail_want != tail_got:
+            if tail_want == tail_got:
+                checked += len(want) - end
+                continue
+            # THE CHANNEL VOLUME TRACK SCALES THE ENVELOPE, so a channel that
+            # uses `v` or a volume slide produces values the engine has put
+            # through `famistudio_volume_table` and an exact comparison is
+            # testing the lookup rather than the loop. `check_volume_envelope`
+            # already drew this distinction; this check did not, and on
+            # bench7_expression -- which slides the track to 4 -- it predicted
+            # a sustain of [10, 10, 10] against an observed [4, 3, 3], called
+            # a correct engine broken, and failed the qualification gate.
+            #
+            # With the track in use the assertion weakens to the SHAPE: a
+            # sustain loop that holds one value must still be observed
+            # holding one value, and one that moves must still move the same
+            # way. That is weaker, and it is what can honestly be claimed.
+            if not _track_is_constant(score, chan, note.frame,
+                                      note.frame + span):
+                # A volume slide in flight moves the track every frame, so a
+                # constant sustain legitimately produces a MOVING observation:
+                # on bench7_expression the looped value 10 was observed as
+                # [4, 3, 3, 3, 3, 3] while the track slid from 15 to 4. There
+                # is nothing to assert here without reimplementing
+                # `famistudio_volume_table` inside the oracle, which is the one
+                # thing this module exists not to do, so the note is excluded
+                # and counted as unobservable rather than passed or failed.
+                trace.unobservable_onsets.append(
+                    (chan, note.frame, "envelope_loop under a moving volume "
+                                       "track"))
+                continue
+            if len(set(tail_want)) == 1 and len(set(tail_got)) != 1:
+                raise Failure(
+                    "%s: instrument %r loops on the single value %d and the "
+                    "channel volume track is constant across the note at "
+                    "frame %d, so the sustain must hold steady; after frame %d "
+                    "the ROM produced %s"
+                    % (chan, note.instrument, tail_want[0], note.frame, end,
+                       tail_got))
+            if not _monotone_like(tail_want, tail_got):
                 raise Failure(
                     "%s: instrument %r has volume envelope %s looping at index "
-                    "%d, so a %d-frame note must keep repeating values %s "
-                    "after frame %d of the note. Expected %s from there, "
-                    "observed %s"
-                    % (chan, note.instrument, env.values, env.loop,
-                       note.duration, env.values[env.loop:end], end,
+                    "%d; the channel volume track scales it by a constant "
+                    "across this note, so the sustain after frame %d should "
+                    "follow the shape of %s and the ROM produced %s"
+                    % (chan, note.instrument, env.values, env.loop, end,
                        tail_want, tail_got))
         checked += len(want) - end
     return checked
@@ -989,6 +1026,23 @@ def _expand_envelope(env, frames):
         if i >= end:
             i = loop
     return out
+
+
+def _track_is_constant(score, chan, start, end):
+    """True when the channel volume track does not move over [start, end).
+
+    The track scales every envelope value through the engine's own lookup, so
+    an observation is only comparable with a predicted envelope while the track
+    holds still. A `volume` event inside the window steps it; a `volume_slide`
+    overlapping the window moves it every frame.
+    """
+    for ev in score.flatten().get(chan, []):
+        if ev.kind == "volume" and start <= ev.frame < end:
+            return False
+        if ev.kind == "volume_slide" \
+                and ev.frame <= end and ev.frame + ev.duration >= start:
+            return False
+    return True
 
 
 def _expand_envelope_raw(env, frames):

@@ -164,7 +164,14 @@ def build(source, frames=None):
         record(mp3_path, "mp3")
 
     # ---- the CPU qualification report ------------------------------------
-    report = cpu_budget.qualify(source, verbose=False)
+    # REUSED, not recomputed. `cpu_budget.qualify` builds four ROMs and
+    # emulates the song plus several loop passes, which takes minutes; the
+    # qualification gate runs it for every track in its own step and writes the
+    # reports to build/gen/cpu_demos.json. Calling it again here measured
+    # exactly the same thing a second time and added about twenty-two minutes
+    # to every gate run for no new information.
+    report = _existing_report(score.asset_id, source) \
+        or cpu_budget.qualify(source, verbose=False)
     report_path = out / ("%s_cpu_qualification.json" % stem)
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True))
     record(report_path, "report")
@@ -217,6 +224,30 @@ def build(source, frames=None):
     for a in artifacts:
         print("  %-44s %s" % (pathlib.Path(a["path"]).name, a["sha256"]))
     return manifest
+
+
+def _existing_report(asset_id, source):
+    """A CPU qualification report already produced for this composition.
+
+    Matched on `asset_id` first and on the source path second, so a report
+    written by `make cpu` is reused rather than recomputed. Returns None when
+    there is none, in which case the caller measures it properly -- an artifact
+    set must never carry a verdict nobody produced.
+    """
+    path = ROOT / "build/gen/cpu_demos.json"
+    if not path.exists():
+        return None
+    try:
+        reports = json.loads(path.read_text())
+    except ValueError:
+        return None
+    wanted_source = pathlib.Path(source).as_posix()
+    for report in reports:
+        if asset_id and report.get("asset_id") == asset_id:
+            return report
+        if pathlib.Path(report.get("source", "")).as_posix() == wanted_source:
+            return report
+    return None
 
 
 def _git_revision():
