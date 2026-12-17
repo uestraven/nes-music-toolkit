@@ -49,9 +49,32 @@ of the bound it obtained:
     tool can obtain and it is still not a proof about the engine's entire
     internal state space; it is a measured periodicity, and it is labelled as
     one.
-  * **SAMPLED** -- the two passes differed, so something is not periodic and
-    the figure is a sample. Reported, and a production verdict on a SAMPLED
-    bound is explicitly provisional.
+  * **STABLE_MAXIMUM** -- the cost series is NOT periodic over the loop, but
+    the maximum of every one of several independent passes is the same figure.
+    The bound is therefore well supported and is still not exhaustive, and it
+    is deliberately a SEPARATE and weaker class rather than being folded into
+    either of the others. `production_qualified` stays false for it and the
+    limitation is retained, exactly as HMP-2 section 13 requires: "A
+    composition with insufficient coverage must not receive an unconditional
+    production qualification verdict solely because sampled measurements remain
+    below the limit."
+  * **SAMPLED** -- neither periodic nor stable across passes, so the figure is
+    a sample. Reported, and a production verdict on it is explicitly
+    provisional.
+
+WHY A SONG CAN FAIL TO BE PERIODIC FOR A REASON THAT IS NOT ITS FAULT
+=====================================================================
+
+HMP-2 section 13 asked for the outstanding `bench7_expression` finding to be
+resolved. It was, and the cause was in the COMPILER rather than in the music:
+the stream emitted for an unused channel looped on a 64-frame cycle of its own,
+incommensurate with any song whose loop length is not a multiple of 64. See
+`nmt/emit_famistudio.FamiStudioEmitter._silent_stream` for the measurement and
+the fix. Fixing it moved several compositions from SAMPLED to PERIODIC; it did
+not fix bench7, whose residual non-periodicity is smaller, is not caused by its
+volume slides, its tempo change or its note releases -- each ablated in turn
+with no effect at all -- and leaves a maximum that is identical across nine
+independent passes. That is what STABLE_MAXIMUM exists to describe honestly.
 
 Sound-effect interaction is covered by re-running with effects triggered at
 several different periods, so an effect lands at different phases of the music.
@@ -85,6 +108,20 @@ CALLER_JSR_CYCLES = 6
 # Sound-effect trigger periods, chosen to be coprime with common bar lengths so
 # an effect lands at a different phase of the music in each pass.
 SFX_PERIODS = (17, 23, 31)
+
+# How many loop passes the qualifier measures. Three is the minimum that can
+# establish periodicity at all (pass 1 may still be settling); more are taken
+# so that a series which is NOT periodic can still be characterised by whether
+# its maximum is stable across independent passes.
+PASSES_COMPARED = 5
+
+# The bound classes that may carry an UNCONDITIONAL production qualification.
+# Named as a constant rather than written inline so that it is one editable
+# thing with one test against it: HMP-2 section 13 requires that a composition
+# with insufficient coverage must not receive an unconditional verdict merely
+# because its sampled measurements are below the limit, and the way that rule
+# gets broken is someone adding a class to an inline tuple.
+PRODUCTION_BOUNDS = ("PERIODIC", "COMPLETE_SINGLE_PASS")
 
 
 class BudgetError(Exception):
@@ -180,11 +217,15 @@ def qualify(source, name=None, profile="production", sfx=True, verbose=True):
     looping = score.loop_frame is not None
     loop_len = (length - score.loop_frame) if looping else length
 
-    # The whole song, then two further passes through the loop. Three passes
-    # are needed, not two: comparing pass 2 against pass 3 is what establishes
-    # periodicity, and pass 1 may differ legitimately because the envelopes
-    # were still settling.
-    frames = length + 2 * loop_len + 8 if looping else length + 8
+    # The whole song, then PASSES_COMPARED further passes through the loop.
+    # Three passes would be the minimum -- comparing pass 2 against pass 3 is
+    # what establishes periodicity, and pass 1 may differ legitimately because
+    # the envelopes were still settling -- but more are measured so that a
+    # non-periodic series can still be characterised: a maximum that is
+    # identical across several independent passes is much better evidence than
+    # a single sample, and the two must not be reported as the same thing.
+    frames = length + PASSES_COMPARED * loop_len + 8 if looping \
+        else length + 8
 
     rom, mapfile = build_rom("budget-%s" % name, data_s)
     costs, machine = measure_service(rom, mapfile, frames)
@@ -263,8 +304,14 @@ def qualify(source, name=None, profile="production", sfx=True, verbose=True):
                 "looping": looping, "loop_frames": loop_len}
     bound = "SAMPLED"
     if looping and len(steady) >= length + 2 * loop_len:
-        pass2 = steady[length:length + loop_len]
-        pass3 = steady[length + loop_len:length + 2 * loop_len]
+        passes = []
+        for n in range(PASSES_COMPARED):
+            lo = length + n * loop_len
+            if lo + loop_len <= len(steady):
+                passes.append(steady[lo:lo + loop_len])
+        pass2, pass3 = passes[0], passes[1]
+        coverage["passes_compared"] = len(passes)
+        coverage["pass_maxima"] = [max(p) for p in passes]
         if pass2 == pass3 and loop_len > 0:
             bound = "PERIODIC"
             coverage["periodicity"] = (
@@ -274,11 +321,28 @@ def qualify(source, name=None, profile="production", sfx=True, verbose=True):
                 % loop_len)
         else:
             diffs = [i for i, (a, b) in enumerate(zip(pass2, pass3)) if a != b]
-            coverage["periodicity"] = (
-                "loop passes 2 and 3 differ at %d of %d frames (first at "
-                "frame %s), so the bound is a sample"
-                % (len(diffs), loop_len,
-                   diffs[0] if diffs else "n/a"))
+            maxima = set(coverage["pass_maxima"])
+            if len(passes) >= 3 and len(maxima) == 1:
+                # Not periodic, but every pass peaks at the same figure. That
+                # is strictly weaker than periodicity and strictly stronger
+                # than one sample, so it gets its own class and stays
+                # unqualified for production.
+                bound = "STABLE_MAXIMUM"
+                coverage["periodicity"] = (
+                    "loop passes 2 and 3 differ at %d of %d frames (first at "
+                    "frame %s), so the series is NOT periodic over the loop. "
+                    "The maximum is %d in every one of the %d passes measured, "
+                    "so the figure is well supported but is not an exhaustive "
+                    "bound"
+                    % (len(diffs), loop_len, diffs[0] if diffs else "n/a",
+                       coverage["pass_maxima"][0], len(passes)))
+            else:
+                coverage["periodicity"] = (
+                    "loop passes 2 and 3 differ at %d of %d frames (first at "
+                    "frame %s) and the per-pass maxima are %s, so the bound is "
+                    "a sample"
+                    % (len(diffs), loop_len, diffs[0] if diffs else "n/a",
+                       ", ".join(str(m) for m in coverage["pass_maxima"])))
     else:
         coverage["periodicity"] = (
             "the score does not loop, so the whole song was measured once; "
@@ -333,8 +397,7 @@ def qualify(source, name=None, profile="production", sfx=True, verbose=True):
     report["verdict"] = verdict
     report["reason"] = reason
     report["production_qualified"] = (verdict != "REJECTED"
-                                      and bound in ("PERIODIC",
-                                                    "COMPLETE_SINGLE_PASS"))
+                                      and bound in PRODUCTION_BOUNDS)
     if not report["production_qualified"] and verdict != "REJECTED":
         report["limitation"] = (
             "the verdict is based on a %s bound, so it is PROVISIONAL and the "

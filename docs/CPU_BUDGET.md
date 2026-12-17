@@ -145,6 +145,99 @@ provisional.
 
 ---
 
+## 4a. HMP-2: the two structural findings
+
+Both were found by measurement, both are about the COMPILER rather than about
+any composition, and both change what a composer may write.
+
+### Finding 1 — a silent channel's loop must be commensurate with the song's
+
+**Resolved HMP-2 §13.** The stream emitted for an unused channel used to be one
+maximal 64-frame empty run looping on itself, whatever the song. An unused
+channel therefore read bytes on a 64-frame cycle **of its own**, unrelated to
+the song's loop.
+
+When the song's loop length is not a multiple of 64 the two are
+incommensurate: the silent channel's phase shifts every pass and the per-frame
+cost series only repeats after `lcm(loop, 64)` frames.
+
+Measured on `bench7_expression` — a 433-frame loop with noise and DPCM idle.
+`433 mod 64 = 49`, so **21 of 433 frames differed between every pair of
+consecutive loop passes, for ever**: the true period is
+`lcm(433, 64) = 27,712` frames, about 7.7 minutes. The qualifier correctly
+reported SAMPLED, and the composition could never have been qualified PERIODIC
+whatever was written in it.
+
+That it was not the music was established by ablation: removing the volume
+slides, the tempo change and the note releases each changed the result **not at
+all** — same 21 frames, same 346-cycle maximum delta.
+
+The silent stream now occupies exactly the song's loop period before looping.
+Cost: one byte per 64 frames of loop instead of one byte total. Effect: **all
+six demonstration compositions now measure PERIODIC**, where before only the
+HMP-1 demonstration did.
+
+A residual non-periodicity remains in `bench7` — 12 to 16 frames of 433, maximum
+delta 201 cycles, not caused by its slides, tempo change or releases — with a
+maximum identical across **nine** independent passes. That is what the
+`STABLE_MAXIMUM` class exists to describe, and it is deliberately excluded from
+`PRODUCTION_BOUNDS`.
+
+### Finding 2 — pattern reuse moves cost onto the loop seam
+
+The loop seam is the dearest frame in a looping song: every channel takes its
+jump and reads its first row in the same update. When the loop target is a
+phrase **reference**, the channel does three opcode dispatches there — the loop
+jump, then `set_reference`, then the phrase's first row — because
+`@opcode_set_reference` falls through to `@read_byte` rather than ending the
+row.
+
+The five HMP-2 arrangements were written to reach **100% phrase reuse on all
+four channels**, which was presented as a virtue. For data size it is. For peak
+CPU it is the opposite, and nothing in HMP-1 surfaced it because HMP-1 had one
+looping demonstration and its loop point happened to land on inline events.
+
+Measured, music only, before the fix:
+
+| Track | Peak | Peak frame |
+|---|--:|---|
+| village | 3,436 | the loop seam |
+| overworld | 3,532 | the loop seam |
+| battle | 3,833 | the loop seam |
+| character | 3,438 | the loop seam |
+| dungeon | 3,116 | the loop seam |
+| wayfarer (HMP-1, inline at the seam) | 2,582 | mid-song |
+
+…against medians near 1,650. Four of the five exceeded the 3,500-cycle hard
+limit once sound effects were mixed in.
+
+The emitter now **inlines the first repetition at the loop point**, so the jump
+lands on note data. The phrase is still shared by every other call site, and a
+phrase left with no references at all is dropped entirely. On `battle` this
+moved the peak off the seam and from 3,833 to 3,533 music-only.
+
+It cost data: the five-song collection grew from 1,538 B to 1,898 B, about
++23%. That is free in practice — bank capacity is limited by the 18-song index
+ceiling rather than by size at every track length measured — and peak CPU is
+the binding constraint for production qualification while data size is not.
+
+### What remains, stated plainly
+
+Inlining at the seam was **not sufficient**. `battle` without any drum channel
+at all still peaks at 3,137 music-only, from three simultaneous note attacks at
+a phrase boundary. So the binding constraint is **coincident note attacks
+across channels**, and it is a constraint on ARRANGEMENT rather than on the
+compiler:
+
+> A frame on which three or four channels each attack a note, and one of them
+> also changes instrument, costs roughly twice the median frame and approaches
+> the hard limit on its own.
+
+That is a budget a Music Director has to compose against, and it is the most
+useful single thing HMP-2 measured.
+
+---
+
 ## 5. Two findings worth carrying forward
 
 ### 5.1 The loop seam is normally the dearest frame in a looping song

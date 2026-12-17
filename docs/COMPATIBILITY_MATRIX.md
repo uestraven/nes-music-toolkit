@@ -15,6 +15,42 @@ Legend:
 
 ---
 
+## 0. Per-channel hardware truth (HMP-2)
+
+Added at HMP-2 because several of these were being assumed rather than checked,
+and three of them are now enforced by the instrument format. Every row was read
+out of `third_party/famistudio/famistudio_ca65.s` — the
+`famistudio_update_channel_sound` macro and the tables it indexes — not from
+documentation about the APU.
+
+| Property | Pulse 1 / 2 | Triangle | Noise |
+|---|---|---|---|
+| Volume envelope | 4-bit level, 0–15 | **gate only** — written to `$4008` with the halt bit set, so nonzero sounds at full amplitude and only zero is silence | 4-bit level, 0–15 |
+| Duty / mode envelope | duty 0–3 | **inert — refused** | **the mode bit**: the lookup's four values collapse to mode 0,1,0,1; exposed as `mode` 0–1 |
+| Arpeggio envelope | semitones | semitones | period index, **sign inverted** by the `eor #$0f` |
+| Pitch envelope | period offset | period offset | **inert — refused** (the `idx = 3` branch never calls `famistudio_get_note_pitch`) |
+| Pitch slide | yes | yes | not enabled (`FAMISTUDIO_USE_NOISE_SLIDE_NOTES = 0`) |
+| Lowest playable note | A1 (MIDI 33) | A0 (MIDI 21) | n/a — period index 0–15 |
+| Highest table entry | B8 (MIDI 119) | B7 (MIDI 107) | n/a |
+| Period MSB write | **only when changed** (`cmp famistudio_pulse1_prev / beq`) | every frame | n/a |
+| Sweep unit reachable from an effect | **no** — the output buffer has no `$4001`/`$4005` slot | n/a | n/a |
+
+The three "refused" cells are compile-time errors in `nmt/instrument.py`, each
+with a message naming the register or the routine. A format that merely
+documented these would not have enforced them; HMP-2 §5 requires that a property
+not be exposed as supported when the runtime cannot reproduce it.
+
+### Sound effect arbitration
+
+| Channel | How the runtime decides |
+|---|---|
+| Pulse 1, pulse 2, noise | the effect wins when its volume nibble is **≥** the music's — `bcc` branches away only when strictly quieter, so **ties go to the effect** |
+| Triangle | **no comparison at all**: any nonzero triangle slot wins, because there is no volume to compare |
+| Between streams | mixed CH0, CH1, … against the **running** buffer, so a higher-numbered stream beats a lower-numbered one on a tie |
+| Restoration | automatic: the music rewrites the whole output buffer every frame before any effect is mixed in |
+
+---
+
 ## 1. Musical features
 
 | Feature | NMT-MML | NMT-IR v2 | FamiStudio back end | NMT-C back end | Oracle |

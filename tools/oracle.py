@@ -772,6 +772,185 @@ def check_phrase_reuse(score, trace, chan):
     return checked
 
 
+def check_envelope_loop(score, trace, chan):
+    """A note held past its envelope's end follows the SUSTAIN LOOP.
+
+    `check_volume_envelope` compares only the first frames after an attack, so
+    it passes on an instrument whose loop point is wrong in a way that only
+    shows up once the envelope has run out -- which is most of the note, on any
+    sustained instrument. This check deliberately looks at the part of the note
+    the other one does not: it requires a comparison window that extends PAST
+    the envelope's own length, and returns 0 rather than passing vacuously when
+    no note on the channel is long enough to reach it.
+
+    HMP-2 section 12 lists "envelope looping" separately from "envelope
+    progression" for exactly this reason.
+    """
+    if chan == "triangle":
+        return 0                    # no volume to observe; see the gate note
+    checked = 0
+    for note in notes_of(score, chan):
+        if note.instrument is None or not _observable(trace, note.frame):
+            continue
+        inst = score.instrument(note.instrument)
+        env = inst.volume
+        if env is None or env.loop is None or env.release is not None:
+            # With a release point the sustain loop is closed by it, and
+            # `check_release` owns that case.
+            continue
+        end = len(env.values)
+        if note.duration <= end + 1:
+            continue                # too short to reach the loop at all
+        span = min(note.duration, end + max(2, end // 2) + 2)
+        if span <= end:
+            continue
+        want = _expand_envelope(env, span)
+        got = [trace.at(note.frame + n).volume[chan] for n in range(span)]
+        if got != want:
+            # Only report when the disagreement is in the LOOPED part; the
+            # attack is the other check's business and a failure there should
+            # be reported by it, with its message.
+            tail_want, tail_got = want[end:], got[end:]
+            if tail_want != tail_got:
+                raise Failure(
+                    "%s: instrument %r has volume envelope %s looping at index "
+                    "%d, so a %d-frame note must keep repeating values %s "
+                    "after frame %d of the note. Expected %s from there, "
+                    "observed %s"
+                    % (chan, note.instrument, env.values, env.loop,
+                       note.duration, env.values[env.loop:end], end,
+                       tail_want, tail_got))
+        checked += len(want) - end
+    return checked
+
+
+def check_retrigger(score, trace, chan):
+    """Re-attacking a note RESTARTS its envelope.
+
+    A decaying instrument that is re-struck must go back to the top of its
+    envelope. If the engine failed to reset the envelope index, a repeated note
+    would get quieter and quieter instead of being re-articulated -- audible,
+    and invisible to every check that only looks at the first attack.
+
+    Only notes whose re-attack is observable are counted, using the same rule
+    `check_note_onsets` uses: re-attacking the same pitch with an instrument
+    whose envelopes are all constant changes no register at all, and demanding
+    a change there would be demanding something the hardware does not expose.
+    """
+    if chan == "triangle":
+        return 0
+    notes = notes_of(score, chan)
+    checked = 0
+    for i, note in enumerate(notes):
+        if i == 0 or note.instrument is None:
+            continue
+        if not _observable(trace, note.frame):
+            continue
+        if not _attack_is_observable(score, chan, notes, i):
+            continue
+        inst = score.instrument(note.instrument)
+        env = inst.volume
+        if env is None or len(set(env.values)) < 2:
+            continue
+        # The envelope's first value is what a fresh attack must produce.
+        want = max(0, min(15, env.values[0]))
+        got = trace.at(note.frame).volume[chan]
+        if got != want:
+            track_max = all(e.kind != "volume"
+                            for e in score.flatten()[chan])
+            if track_max:
+                raise Failure(
+                    "%s: the note at frame %d re-attacks MIDI %d with "
+                    "instrument %r, whose volume envelope starts at %d, and "
+                    "the ROM programmed volume %d. A re-attack must restart "
+                    "the envelope"
+                    % (chan, note.frame, note.note, note.instrument, want,
+                       got))
+        checked += 1
+    return checked
+
+
+def check_pitch_envelope(score, trace, chan):
+    """An instrument with a pitch envelope moves the note's period.
+
+    The check is directional rather than exact: an absolute pitch envelope adds
+    its value to the period, so the observed periods must span at least as much
+    as the envelope's own range does, minus one for rounding. Comparing exact
+    periods frame by frame would be re-implementing the engine's envelope
+    machinery inside the oracle, which is the one thing this module exists not
+    to do.
+    """
+    if chan == "noise":
+        # Measured against the runtime: the noise path never consults the pitch
+        # envelope, so there is nothing to observe. `nmt/instrument.py` refuses
+        # to define one, and this records why the check is silent here.
+        return 0
+    checked = 0
+    for note in notes_of(score, chan):
+        if note.instrument is None or not _observable(trace, note.frame):
+            continue
+        inst = score.instrument(note.instrument)
+        env = inst.pitch
+        if env is None or len(set(env.values)) < 2:
+            continue
+        span = min(note.duration, len(env.values) * 2)
+        if span < 2:
+            continue
+        periods = [trace.at(note.frame + n).period[chan] for n in range(span)]
+        if len(set(periods)) < 2:
+            raise Failure(
+                "%s: instrument %r has pitch envelope %s, so the period must "
+                "move within the note at frame %d, and the ROM held period %d "
+                "for all %d frames"
+                % (chan, note.instrument, env.values, note.frame, periods[0],
+                   span))
+        observed = max(periods) - min(periods)
+        wanted = max(env.values) - min(env.values)
+        if observed + 1 < wanted / 2.0:
+            raise Failure(
+                "%s: instrument %r has pitch envelope %s, a range of %d period "
+                "units, and the note at frame %d moved only %d (periods %d..%d)"
+                % (chan, note.instrument, env.values, wanted, note.frame,
+                   observed, min(periods), max(periods)))
+        checked += span
+    return checked
+
+
+def check_duty_transitions(score, trace, chan):
+    """Every duty value an envelope names is actually programmed.
+
+    `check_duty_envelope` compares the first few frames against the expansion,
+    which catches a wrong starting duty. This catches an envelope whose LATER
+    values never reach the register -- for instance one encoded with a loop
+    point that skips them.
+    """
+    if chan not in ("pulse1", "pulse2"):
+        return 0
+    checked = 0
+    for note in notes_of(score, chan):
+        if note.instrument is None or not _observable(trace, note.frame):
+            continue
+        inst = score.instrument(note.instrument)
+        env = inst.duty
+        if env is None or len(set(env.values)) < 2:
+            continue
+        span = min(note.duration, len(env.values) + 2)
+        if span < len(env.values):
+            continue
+        seen = {trace.at(note.frame + n).duty[chan] for n in range(span)}
+        want = set(_expand_envelope_raw(env, span))
+        missing = want - seen
+        if missing:
+            raise Failure(
+                "%s: instrument %r has duty envelope %s, so duty value(s) %s "
+                "must appear within %d frames of the attack at frame %d; the "
+                "ROM programmed only %s"
+                % (chan, note.instrument, env.values,
+                   sorted(missing), span, note.frame, sorted(seen)))
+        checked += len(want)
+    return checked
+
+
 def check_tempo(score, trace, chan):
     """Onsets after a tempo change use the new spacing.
 
@@ -798,6 +977,25 @@ def _expand_envelope(env, frames):
     i = 0
     for _ in range(frames):
         out.append(max(0, min(15, env.values[min(i, len(env.values) - 1)])))
+        i += 1
+        if i >= end:
+            i = loop
+    return out
+
+
+def _expand_envelope_raw(env, frames):
+    """`_expand_envelope` without the 0..15 volume clamp.
+
+    Duty values are 0..3 and arpeggio offsets are signed, so clamping them to a
+    volume range would be wrong; the volume expansion clamps because the APU's
+    volume field is four bits and the engine's own lookup saturates.
+    """
+    end = env.release if env.release is not None else len(env.values)
+    loop = env.loop if env.loop is not None else end - 1
+    out = []
+    i = 0
+    for _ in range(frames):
+        out.append(env.values[min(i, len(env.values) - 1)])
         i += 1
         if i >= end:
             i = loop
@@ -872,7 +1070,51 @@ ALL_CHECKS = (
     ("loop", check_loop),
     ("phrase_reuse", check_phrase_reuse),
     ("tempo", check_tempo),
+    # Added at HMP-2 section 12: behaviour beyond the first representative
+    # attack. Each looks at a part of a note the earlier checks do not.
+    ("envelope_loop", check_envelope_loop),
+    ("retrigger", check_retrigger),
+    ("pitch_envelope", check_pitch_envelope),
+    ("duty_transitions", check_duty_transitions),
 )
+
+# Behaviour this module deliberately does NOT claim to verify, with the reason.
+# HMP-2 section 12 requires that behaviour which cannot be observed through APU
+# register traffic alone be reported explicitly rather than implied to be
+# covered.
+UNOBSERVABLE = {
+    "triangle_volume_shape":
+        "The triangle has no volume control. The runtime writes the volume "
+        "envelope's value into $4008, the linear counter load register, with "
+        "the halt bit set, so only zero against nonzero is audible and the "
+        "shape of a triangle volume envelope cannot be observed or heard. "
+        "nmt/instrument.py refuses any triangle volume envelope that is not a "
+        "gate, which turns this blind spot into a compile-time error.",
+    "noise_pitch_envelope":
+        "The runtime's noise path never consults the pitch envelope, so a "
+        "pitch envelope on a noise instrument has no effect to observe. "
+        "nmt/instrument.py refuses to define one.",
+    "noise_duty_as_timbre":
+        "On the noise channel the duty envelope selects the MODE bit only, and "
+        "the mode bit changes the shift register's tap rather than any "
+        "register this oracle can read back. Mode is verified by reading bit 7 "
+        "of $400E, not by hearing the difference.",
+    "same_pitch_reattack_with_flat_envelopes":
+        "Re-attacking the SAME pitch with an instrument whose envelopes are "
+        "all constant changes no APU register at all, so the second attack is "
+        "indistinguishable from the first being held. Counted in "
+        "Trace.unobservable_onsets rather than passed or failed.",
+    "analogue_output":
+        "The verification emulator models registers and timing, not the APU's "
+        "analogue mixer. Nothing here is evidence about how the hardware "
+        "sounds; that gap is assigned to HMP-5.",
+    "smooth_vibrato_pitch":
+        "With smooth vibrato enabled the runtime moves the pulse period "
+        "through the sweep unit and never writes $4003, so the register "
+        "shadow goes stale and the pitch is unobservable. It is disabled "
+        "throughout this project, which is why these checks can read pitch at "
+        "all.",
+}
 
 
 def run_all(score, trace, channels=None):

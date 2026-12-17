@@ -1,0 +1,199 @@
+# =============================================================================
+# NES Music Toolkit -- the unified build entry point.
+#
+# HMP-2 section 15 asks for one documented entry point, for fast development
+# checks to be separated from comprehensive qualification, and for concurrent
+# builds to be prevented from corrupting shared output directories.
+#
+# TWO SPEEDS, and the distinction is load-bearing:
+#
+#   make check          seconds.  Host-only: parses, validates and compiles
+#                       every source, runs the host test classes. No assembler,
+#                       no emulator. This is what to run while editing.
+#   make qualify        ~30 min.  The full milestone gate: clean tree, build
+#                       every ROM, run every oracle, every negative control,
+#                       the CPU budget, the laboratory verification and the
+#                       whole regression suite, SERIALLY.
+#
+# EVERY TARGET THAT TOUCHES build/ TAKES A LOCK.
+#
+# `tools/with_lock.py` holds an exclusive lock on build/.lock for the duration
+# of the child process. This is not defensive programming for its own sake: a
+# verification run during HMP-1 reported OK while a second sequence was
+# rewriting the ROMs underneath it, and that OK had to be withdrawn. A
+# misleading pass is worse than a failure. A second invocation WAITS and says
+# who holds the lock rather than failing, so a script that calls two targets
+# still works.
+#
+# ISOLATED OUTPUTS. Each ROM is built into its own directory under build/bench/
+# and each artifact set into its own under build/artifacts/, so two targets that
+# do run cannot write the same file even if the lock were bypassed.
+#
+# NOT AUTHORISED by any target here: engine modification, production
+# integration, remote publication (HMP-2 section 22). There is deliberately no
+# `push`, `publish` or `deploy` target.
+# =============================================================================
+
+PY      := python3 -I
+LOCK    := $(PY) tools/with_lock.py --label
+CA65    ?= $(HOME)/.local/cc65-2.19/bin/ca65
+LD65    ?= $(HOME)/.local/cc65-2.19/bin/ld65
+
+MUSIC       := $(wildcard music/*.nmt)
+DEMOS       := music/demo_village.nmt music/demo_overworld.nmt \
+               music/demo_battle.nmt music/demo_character.nmt \
+               music/demo_dungeon.nmt
+INSTRUMENTS := $(wildcard instruments/*.nmtinst)
+EFFECTS     := $(wildcard sfx/*.nmtsfx)
+
+.PHONY: help check env music instruments sfx collection lab preview \
+        artifacts cpu cpu-demos oracles controls test qualify clean \
+        clean-artifacts capacity sfxqual review
+
+# -----------------------------------------------------------------------------
+help:
+	@echo "NES Music Toolkit"
+	@echo ""
+	@echo "FAST (host only, no assembler or emulator):"
+	@echo "  make check         parse and compile everything, host tests"
+	@echo "  make env           verify the toolchain and report versions"
+	@echo "  make music         compile every composition to canonical IR"
+	@echo "  make instruments   validate the instrument library, write catalogues"
+	@echo "  make sfx           compile the sound effect library"
+	@echo "  make collection    compile the five demonstrations into one blob"
+	@echo "  make capacity      measured soundtrack capacity model"
+	@echo ""
+	@echo "BUILDS AND MEASUREMENT (locked, minutes):"
+	@echo "  make lab           build and verify the audio laboratory ROM"
+	@echo "  make preview       render audio previews for the demonstrations"
+	@echo "  make artifacts     full artifact sets with hashed manifests"
+	@echo "  make cpu           CPU qualification for the demonstrations"
+	@echo "  make oracles       playback oracles over every composition"
+	@echo "  make controls      negative controls"
+	@echo "  make sfxqual       sound effect behaviour qualification"
+	@echo "  make test          the whole regression suite"
+	@echo "  make review        assemble the Executive review package"
+	@echo ""
+	@echo "GATE:"
+	@echo "  make qualify       clean tree, everything, serially (~30 min)"
+	@echo ""
+	@echo "  make clean         remove build/ entirely"
+
+# -----------------------------------------------------------------------------
+# Environment verification. Reports what it found rather than only succeeding,
+# because "the build works on my machine" is a claim about the toolchain and
+# the toolchain's version is part of every artifact's provenance.
+env:
+	@echo "== host =="
+	@$(PY) -c "import sys; print('python', sys.version.split()[0])"
+	@echo "== assembler =="
+	@test -x "$(CA65)" || { echo "MISSING: $(CA65)"; exit 1; }
+	@test -x "$(LD65)" || { echo "MISSING: $(LD65)"; exit 1; }
+	@"$(CA65)" --version 2>&1 | head -1
+	@"$(LD65)" --version 2>&1 | head -1
+	@echo "  (cc65 2.19 built from a pinned source tarball; the binaries"
+	@echo "   self-report V2.18, which is upstream's own version string)"
+	@echo "== vendored runtime =="
+	@$(PY) -c "import hashlib,pathlib; p=pathlib.Path('third_party/famistudio/famistudio_ca65.s'); print(hashlib.sha256(p.read_bytes()).hexdigest(), p)"
+	@echo "== optional =="
+	@command -v ffmpeg >/dev/null && ffmpeg -version 2>/dev/null | head -1 \
+	  || echo "  ffmpeg not found: MP3 review copies will be skipped (WAV is the artifact)"
+
+# -----------------------------------------------------------------------------
+# Host-only compilation. No lock needed: nothing here writes build/bench.
+music:
+	@mkdir -p build/gen
+	@for f in $(MUSIC); do \
+	  $(PY) nmt-cli.py compile $$f -o build/gen/`basename $$f .nmt`.json \
+	    --asset-id `basename $$f .nmt` >/dev/null || exit 1; \
+	done
+	@echo "compiled $(words $(MUSIC)) composition(s) to build/gen/"
+
+instruments:
+	@mkdir -p build/gen
+	@$(PY) tools/catalog.py --instruments --out build/gen/instrument_catalog.json
+
+sfx:
+	@mkdir -p build/gen
+	@$(PY) tools/catalog.py --effects --out build/gen/sfx_catalog.json
+
+collection:
+	@mkdir -p build/gen
+	@$(PY) tools/make_collection.py --name soundtrack \
+	  --out build/gen/soundtrack.s --json-out build/gen/soundtrack.json $(DEMOS)
+
+capacity:
+	@mkdir -p build/gen
+	@$(PY) tools/capacity.py --json-out build/gen/capacity.json
+
+check: music instruments sfx collection
+	@$(PY) tests/run_tests.py --fast
+
+# -----------------------------------------------------------------------------
+# Builds and measurement. Every one takes the lock.
+lab:
+	@$(LOCK) "lab ROM" -- $(PY) tools/make_lab.py
+	@$(LOCK) "lab verification" -- $(PY) tools/verify_lab.py \
+	  --json-out build/bench/lab/lab_verification.json
+
+preview:
+	@$(LOCK) "audio previews" -- $(PY) tools/make_previews.py $(DEMOS)
+
+artifacts:
+	@$(LOCK) "artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
+
+cpu:
+	@$(LOCK) "cpu qualification" -- $(PY) tools/cpu_budget.py $(DEMOS) \
+	  --json-out build/gen/cpu_demos.json
+
+oracles:
+	@$(LOCK) "playback oracles" -- $(PY) tools/run_benchmarks.py
+
+controls:
+	@$(LOCK) "negative controls" -- $(PY) tools/run_controls.py
+
+sfxqual:
+	@$(LOCK) "sfx qualification" -- $(PY) tools/make_sfxtest.py
+	@$(LOCK) "sfx oracle" -- $(PY) tools/sfx_oracle.py \
+	  --json-out build/gen/sfx_qualification.json
+
+test:
+	@$(LOCK) "regression suite" -- $(PY) tests/run_tests.py
+
+review:
+	@$(LOCK) "review package" -- $(PY) tools/make_review.py
+
+# -----------------------------------------------------------------------------
+# The milestone gate. Deliberately one recipe of sequential commands rather
+# than prerequisites: make would be free to reorder or parallelise
+# prerequisites, and the whole point is that these run one at a time, from a
+# clean tree, in this order.
+qualify: clean
+	@echo "=== HMP-2 QUALIFICATION: clean tree, serial, locked ==="
+	@$(MAKE) --no-print-directory env
+	@$(LOCK) "qualify: host compile" -- $(MAKE) --no-print-directory \
+	  music instruments sfx collection capacity
+	@$(LOCK) "qualify: benchmarks and oracles" -- $(PY) tools/run_benchmarks.py
+	@$(LOCK) "qualify: negative controls" -- $(PY) tools/run_controls.py
+	@$(LOCK) "qualify: laboratory ROM" -- $(PY) tools/make_lab.py
+	@$(LOCK) "qualify: laboratory verification" -- $(PY) tools/verify_lab.py \
+	  --json-out build/bench/lab/lab_verification.json
+	@$(LOCK) "qualify: sfx harness" -- $(PY) tools/make_sfxtest.py
+	@$(LOCK) "qualify: sfx qualification" -- $(PY) tools/sfx_oracle.py \
+	  --json-out build/gen/sfx_qualification.json
+	@$(LOCK) "qualify: cpu budget" -- $(PY) tools/cpu_budget.py $(DEMOS) \
+	  --json-out build/gen/cpu_demos.json
+	@$(LOCK) "qualify: artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
+	@$(LOCK) "qualify: review package" -- $(PY) tools/make_review.py
+	@$(LOCK) "qualify: regression suite" -- $(PY) tests/run_tests.py
+	@echo ""
+	@echo "=== HMP-2 QUALIFICATION COMPLETE ==="
+	@echo "No skipped test may be accepted: check the suite's own skip report."
+
+# -----------------------------------------------------------------------------
+clean:
+	rm -rf build
+	@mkdir -p build
+
+clean-artifacts:
+	rm -rf build/artifacts build/review

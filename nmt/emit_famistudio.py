@@ -400,6 +400,7 @@ class FamiStudioEmitter:
         if envelope_pool is None:
             envelope_pool = ([], {})
         self._envelopes, self._env_index = envelope_pool
+        self._referenced = set()
         self.stats = {"phrase_bytes": 0, "channel_bytes": 0,
                       "envelope_bytes": 0, "references": 0, "phrases": 0}
 
@@ -459,8 +460,11 @@ class FamiStudioEmitter:
         songs' bodies in one blob behind one shared instrument and envelope
         table, without a second implementation of the encoding.
         """
-        # Phrases first: a channel stream references them by label, so they
-        # must all be encoded before a channel can be.
+        # Phrases are encoded first because a channel stream references them by
+        # label and needs their ROW COUNTS. Which of them are actually EMITTED
+        # is decided after the channels are encoded: inlining at the loop point
+        # can leave a phrase with no references at all, and a phrase nothing
+        # refers to is dead bytes.
         phrase_streams = {}
         for key in sorted(self.score.phrases):
             phrase = self.score.phrases[key]
@@ -472,9 +476,8 @@ class FamiStudioEmitter:
                     "row counter is one byte (maximum %d). Split the phrase"
                     % (phrase.name, rows, MAX_REFERENCE_ROWS))
             phrase_streams[key] = (rows, stream)
-            self.stats["phrase_bytes"] += _stream_bytes(stream)
-            self.stats["phrases"] += 1
 
+        self._referenced = set()
         channel_streams = {}
         for chan in CHANNEL_ORDER:
             channel_streams[chan] = self._encode_channel(chan, phrase_streams)
@@ -483,6 +486,10 @@ class FamiStudioEmitter:
         lines = []
         add = lines.append
         for key in sorted(self.score.phrases):
+            if key not in self._referenced:
+                self.stats["phrases_dropped"] = \
+                    self.stats.get("phrases_dropped", 0) + 1
+                continue
             phrase = self.score.phrases[key]
             add("; phrase %s on %s: %d frames, %d rows"
                 % (phrase.name, phrase.channel, phrase.length_frames,
@@ -492,6 +499,8 @@ class FamiStudioEmitter:
             if body:
                 add(body)
             add("")
+            self.stats["phrase_bytes"] += _stream_bytes(phrase_streams[key][1])
+            self.stats["phrases"] += 1
         for chan in CHANNEL_ORDER:
             add("%s:" % self._song_label(chan))
             add(_format_stream(channel_streams[chan]))
@@ -597,7 +606,7 @@ class FamiStudioEmitter:
 
     # ----------------------------------------------------------- channels
     def _silent_stream(self, chan):
-        """A silent, SELF-LOOPING stream.
+        """A silent, SELF-LOOPING stream, COMMENSURATE with the song's loop.
 
         Not a bare end-of-song opcode: `@opcode_end_song` sets the pause flag
         and then falls through to `@read_byte`, so it consumes one more byte
@@ -605,10 +614,48 @@ class FamiStudioEmitter:
         is whatever the linker put next, and the engine executed it. Measured:
         a DPCM build died on `undocumented opcode $FF at $6000`, which is
         PRG-RAM.
+
+        THE LOOP PERIOD MATTERS, and getting it wrong cost HMP-1 a
+        qualification result rather than a wrong sound.
+
+        This stream used to be one maximal 64-frame empty run looping on
+        itself, for any song. An unused channel therefore read two bytes once
+        every 64 frames -- cheap, but on a 64-frame cycle of its OWN that has
+        nothing to do with the song's. When the song's loop length is not a
+        multiple of 64 the two are incommensurate: the phase of the silent
+        channel's cycle shifts every pass and the per-frame cost series only
+        repeats after lcm(loop, 64) frames.
+
+        Measured on `bench7_expression`: a 433-frame loop with the noise and
+        DPCM channels unused. 433 mod 64 = 49, so 21 of 433 frames differed
+        between every pair of consecutive loop passes, for ever -- the true
+        period is lcm(433, 64) = 27,712 frames, about 7.7 minutes. The
+        qualifier correctly reported SAMPLED and the composition could never
+        have been qualified PERIODIC whatever was written in it: ablating the
+        volume slides, the tempo change and the note releases in turn changed
+        nothing at all, because none of them was the cause.
+
+        So the silent stream is now built to occupy EXACTLY the song's loop
+        period before looping, which makes it commensurate by construction. It
+        costs a handful of extra bytes on a long loop -- one byte per 64 frames
+        instead of one byte total -- and it is what lets a looping song obtain
+        a periodic bound at all.
         """
         label = self._song_label(chan, "_silent")
-        return [("label", label), ("b", 0x80 | (63 << 1) | 1),
-                ("b", OP_LOOP), ("word", label)]
+        period = None
+        if self.score.loop_frame is not None:
+            period = self.score.length_frames - self.score.loop_frame
+        if not period or period < 1:
+            # A song that does not loop has no period to be commensurate with,
+            # and its silent channels are never compared pass to pass.
+            return [("label", label), ("b", 0x80 | (63 << 1) | 1),
+                    ("b", OP_LOOP), ("word", label)]
+        out = [("label", label)]
+        for byte in _empty_run_bytes(period):
+            out.append(("b", byte))
+        out.append(("b", OP_LOOP))
+        out.append(("word", label))
+        return out
 
     def _encode_channel(self, chan, phrase_streams):
         items = self.score.channels.get(chan, [])
@@ -646,15 +693,50 @@ class FamiStudioEmitter:
             if item.kind == "call":
                 key = "%s@%s" % (item.phrase, chan)
                 rows, _stream = phrase_streams[key]
+                repeats = item.repeat
+                # AT THE LOOP POINT, INLINE THE FIRST REPETITION.
+                #
+                # The loop seam is the dearest frame in a looping song: every
+                # channel takes its jump and reads its first row in the same
+                # update. When the loop target is a phrase REFERENCE the
+                # channel does three opcode dispatches there -- the loop jump,
+                # then `set_reference`, then the phrase's first row -- because
+                # `@opcode_set_reference` falls through to `@read_byte` rather
+                # than ending the row.
+                #
+                # Measured on the HMP-2 demonstration arrangements, which reach
+                # 100% phrase reuse on all four channels: every one of them
+                # peaked at the seam, at 3,436 to 3,833 cycles against a median
+                # near 1,650, and four of the five therefore exceeded the
+                # 3,500-cycle hard limit once sound effects were mixed in. The
+                # HMP-1 demonstration, whose loop point lands on inline events,
+                # peaked mid-song at 2,582.
+                #
+                # So pattern reuse trades data size for peak CPU on exactly one
+                # frame, and inlining just the first repetition buys the peak
+                # back for the cost of one phrase's bytes per channel. The
+                # phrase is still shared by every other call site; if there are
+                # none left, `song_body` drops it entirely.
+                if (self.score.loop_frame is not None
+                        and at == self.score.loop_frame and repeats >= 1):
+                    phrase = self.score.phrases[key]
+                    _r, inline_stream = self._encode_events(
+                        chan, phrase.events, phrase.length_frames,
+                        already_selected=hoist_instrument)
+                    out.extend(inline_stream)
+                    repeats -= 1
+                    self.stats["loop_inlined"] = \
+                        self.stats.get("loop_inlined", 0) + 1
                 # The engine has no repeat count for a reference, so a repeated
                 # call is `repeat` four-byte references. Four bytes against the
                 # phrase inlined again is still a large saving for anything
                 # longer than two rows.
-                for _ in range(item.repeat):
+                for _ in range(repeats):
                     out.append(("b", OP_SET_REFERENCE))
                     out.append(("b", rows))
                     out.append(("word", self._phrase_label(key)))
                     self.stats["references"] += 1
+                    self._referenced.add(key)
             else:
                 _rows, stream = self._encode_events(
                     chan, item.events, item.length_frames,

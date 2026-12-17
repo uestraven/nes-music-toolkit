@@ -1,4 +1,77 @@
-# NMT-MML v2 — the composition language
+# NMT-MML v3 — the composition language
+
+## What v3 added (HMP-2)
+
+Every v1 and v2 construct still parses and means the same thing; `#FORMAT 1`,
+`2` and `3` are all accepted and record what the author wrote against.
+
+- **Shared instrument libraries.** `#IMPORT instruments` makes an NMT-INST
+  library available and `@lead.clear` references an instrument by its stable
+  id. Only instruments a composition actually plays are embedded in its
+  compiled data, so importing a twenty-three instrument library costs nothing
+  for the twenty it does not use. See `docs/INSTRUMENT_FORMAT.md`.
+- **Tuplets.** `{c d e}4` plays three notes in the time of one quarter note.
+- **Declared instrument ranges are enforced.** A note outside the range its
+  instrument declares is an error naming both.
+- **Channel compatibility is enforced.** A library instrument may only be
+  selected on a channel it declares.
+
+### Imports
+
+```
+#IMPORT instruments                     ; a directory of .nmtinst files
+#IMPORT instruments/pulse.nmtinst       ; or one file
+```
+
+Resolved against the composition's own directory first, then its parent, then
+the working directory. A failure names every path tried, because "file not
+found" without them is the least useful diagnostic a build can emit.
+
+An instrument declared in the composition with `@instrument` still wins over an
+imported one of the same name, so a composition can override a library voice
+locally without editing the library.
+
+### Tuplets
+
+```
+{c d e}4            three notes in the time of a quarter
+{c8 d16 d16}4       mixed written lengths, still totalling a quarter
+{c {d e}8 f}4       nested
+```
+
+The group is parsed at its **natural** lengths and the result is then scaled
+onto the requested total by
+
+```
+m(offset) = (offset * total + natural // 2) // natural
+```
+
+which is monotone, fixes 0, and satisfies `m(natural) == total` exactly. Each
+event's duration is `m(end) - m(start)` rather than a scaled duration, which is
+what makes consecutive notes **tile**: the end of one is the start of the next
+by construction, so rounding can introduce neither a gap nor an overlap. The
+group therefore occupies precisely the time it was asked for, and ordering
+cannot change.
+
+Doing it by scaling, rather than by dividing the total by a note count, is what
+lets a group mix lengths, contain rests and commands, and nest — all of those
+fall out without a special case.
+
+**Quantization is reported.** When a group's members do not land on whole
+ticks, the compiler warns, says how many events were quantized, and computes
+the exact `#TICKS_PER_BEAT` factor that would remove it. The total duration is
+still exact; what quantization costs is *pattern reuse*, because a figure
+appearing at two different offsets then compiles to two different tick
+patterns. A test follows the computed advice and asserts the warning goes away —
+an advisory that does not work is worse than none.
+
+A group too tight for the tick grid — one whose notes would come out shorter
+than a single tick — is an error naming `#TICKS_PER_BEAT`, not a silent
+collapse.
+
+---
+
+## What v2 added (HMP-1)
 
 **Status: versioned specification, implemented and exercised.** Every construct
 below is implemented in `nmt/mml.py` and used by at least one score in
@@ -10,7 +83,6 @@ below is implemented in `nmt/mml.py` and used by at least one score in
 | Canonical representation | NMT-IR v2, `docs/CANONICAL_REPRESENTATION.md` |
 | Feature support per target | `docs/COMPATIBILITY_MATRIX.md` |
 
-## What v2 added
 
 | Addition | Syntax | Why |
 |---|---|---|
