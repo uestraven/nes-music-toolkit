@@ -192,6 +192,35 @@ classification, the same assembled-size accounting.
 
 ---
 
+## 6.2 The comprehensive gate
+
+`make qualify` from a clean tree, serially, 2026-12-17, **exit 0**:
+
+| Check | Result |
+|---|---|
+| Regression suite | **252 tests, OK, zero skips** (218 from HMP-2 untouched) |
+| Oracle negative controls | 18, **0 not discriminating** |
+| Interchange negative controls | 13, **0 not discriminating** |
+| Laboratory ROM verification | **28 checks, all passed** |
+| Sound effect qualification | 22 effects timed, **0 skipped with a reason** |
+| Resource accounting vs `ld65` | 9 songs + 2 collections **agree to the byte** |
+| Collection boundary | **18-song ceiling qualified**, 9/9 checks, nineteenth refused |
+| CPU, six arrangements | all **PERIODIC**, worst 2,861 / 3,000 preferred |
+| Round trip | 6 compositions, **0 material differences**, all SEMANTIC |
+| Imported music | ACCEPTED and REJECTED **both as expected** |
+| Audio previews | 51 previews, 102 files |
+| Review package | **183 files**, 33.3 MB, nothing missing |
+
+Evidence with SHA-256 identities: `docs/evidence/hmp4/`.
+
+One figure worth disambiguating, because two correct numbers look like a
+contradiction: the capacity document reports the **five**-arrangement
+collection saving 201 bytes (8.4%), while `make collection` reports the
+**six**-demonstration soundtrack saving 229 (8.0%). Both are measured, neither
+supersedes the other, and `docs/SOUNDTRACK_CAPACITY.md` now says so.
+
+---
+
 ## 7. What Headquarters is being asked to do
 
 `build/external_qualification/` is the package that closes the blocked gate. It

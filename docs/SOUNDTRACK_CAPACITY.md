@@ -60,6 +60,15 @@ the first.
 | Instrument table, separate | 176 |
 | Instrument table, shared | 144 |
 
+These figures are for the **five-arrangement** collection, which is what
+`tools/verify_accounting.py` checks against `ld65` (reported 2188, assembled
+2188). `make collection` builds a different one — the **six**-demonstration
+soundtrack, 2651 bytes, saving 229 of 2880 (8.0 per cent). The two are not in
+conflict and neither supersedes the other. The percentage falls slightly
+because the sixth arrangement benefits less from sharing than the first five
+do: built alone it is 491 bytes, and joining the collection adds 463 of them,
+so it saves 28 where the first five average 40 each.
+
 ## The planning baseline
 
 The runtime and its music data share one **switchable** bank, entered once per

@@ -1,0 +1,26 @@
+{
+  "milestone": "HMP-4-R1",
+  "status": "IMPLEMENTATION COMPLETE -- APPLICATION QUALIFICATION PENDING",
+  "classification": "FORMAT-VERIFIED",
+  "application_verified": false,
+  "note": "Produced by the gate run of 2026-12-17 (make qualify, exit 0, 252 tests, zero skips). FamiStudio has never been executed; nothing here is application-level qualification.",
+  "source_revision": "5e44caae50d70c9972643008737c024cfe8e133d",
+  "artifacts": {
+    "WP_A_BLOCKED.json": {
+      "bytes": 4165,
+      "sha256": "7a7a3d75f50508fa856f403355a9e013864e964acbd8d1bb948590b352f5ba32"
+    },
+    "imported_qualification.json": {
+      "bytes": 11893,
+      "sha256": "5af3bd90e6dfdbf9c546030eae5403b1fc2d13ecb8755cf474c65816c781f67e"
+    },
+    "interop_controls.json": {
+      "bytes": 6838,
+      "sha256": "272bca84cb6a7737bac0a25bb09c59c6e1b61a01b72da95c05a1eaeb07308d09"
+    },
+    "roundtrip.json": {
+      "bytes": 3854,
+      "sha256": "b6a27c68bcae57788da10d50a1c358413fdbbaf46305af0f997bd35d75e64cd0"
+    }
+  }
+}

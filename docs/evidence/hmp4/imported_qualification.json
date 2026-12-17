@@ -1,0 +1,415 @@
+{
+  "application_verified": false,
+  "cases": [
+    {
+      "application_verified": false,
+      "classification": "FORMAT-VERIFIED",
+      "cpu": {
+        "bound_class": "PERIODIC",
+        "hard_limit": 3500,
+        "production_qualified": true,
+        "verdict": "ACCEPTED",
+        "worst_cycles": 2948
+      },
+      "density": {
+        "asset_id": "",
+        "attack_histogram": {
+          "1": 40,
+          "2": 20,
+          "3": 4
+        },
+        "channels_used": [
+          "pulse1",
+          "pulse2",
+          "triangle"
+        ],
+        "dearest_frames": [
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 3,
+            "frame": 288,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 3
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 3,
+            "frame": 672,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 3
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 3,
+            "frame": 1056,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 3
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 3,
+            "frame": 1440,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 3
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "triangle"
+            ],
+            "attacks": 2,
+            "frame": 0,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": true,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 2
+          },
+          {
+            "attack_channels": [
+              "pulse2"
+            ],
+            "attacks": 1,
+            "frame": 24,
+            "instrument_change_channels": [
+              "pulse2"
+            ],
+            "instrument_changes": 1,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 2
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "attacks": 2,
+            "frame": 48,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 2
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "attacks": 2,
+            "frame": 96,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 2
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "triangle"
+            ],
+            "attacks": 2,
+            "frame": 192,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 2
+          },
+          {
+            "attack_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "attacks": 2,
+            "frame": 240,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 2
+          }
+        ],
+        "frames_at_peak_attacks": 4,
+        "length_frames": 1536,
+        "loop_frame": 0,
+        "note": "A WORK COUNT, not a cycle figure. The authoritative CPU measurement is tools/cpu_budget.py, which builds and runs the ROM. See the module docstring for why no cycle estimate is offered.",
+        "peak_coincident_attacks": 3,
+        "peak_work_items": 3,
+        "source": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/build/gen/imported/demo_character.imported.json",
+        "title": "What the River Took"
+      },
+      "expected": "ACCEPTED",
+      "imported_ir": "build/gen/imported/demo_character.imported.json",
+      "peak_coincident_attacks": 3,
+      "peak_work_items": 3,
+      "source": "music/demo_character.nmt",
+      "status": "AS EXPECTED",
+      "storage": {
+        "instrument_table_bytes": 24,
+        "stream_bytes": 361,
+        "total_data_bytes": 411
+      }
+    },
+    {
+      "application_verified": false,
+      "classification": "FORMAT-VERIFIED",
+      "cpu": {
+        "bound_class": "PERIODIC",
+        "hard_limit": 3500,
+        "production_qualified": false,
+        "verdict": "REJECTED",
+        "worst_cycles": 4216
+      },
+      "density": {
+        "asset_id": "",
+        "attack_histogram": {
+          "3": 32,
+          "4": 32
+        },
+        "channels_used": [
+          "noise",
+          "pulse1",
+          "pulse2",
+          "triangle"
+        ],
+        "dearest_frames": [
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 0,
+            "instrument_change_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "instrument_changes": 2,
+            "is_loop_seam": true,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 6
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 96,
+            "instrument_change_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "instrument_changes": 2,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 6
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 192,
+            "instrument_change_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "instrument_changes": 2,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 6
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 288,
+            "instrument_change_channels": [
+              "pulse1",
+              "pulse2"
+            ],
+            "instrument_changes": 2,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 6
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 12,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 4
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 24,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 4
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 36,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 4
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 48,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 4
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 60,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 4
+          },
+          {
+            "attack_channels": [
+              "noise",
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "attacks": 4,
+            "frame": 72,
+            "instrument_change_channels": [],
+            "instrument_changes": 0,
+            "is_loop_seam": false,
+            "phrase_start_channels": [],
+            "phrase_starts": 0,
+            "work_items": 4
+          }
+        ],
+        "frames_at_peak_attacks": 32,
+        "length_frames": 385,
+        "loop_frame": 0,
+        "note": "A WORK COUNT, not a cycle figure. The authoritative CPU measurement is tools/cpu_budget.py, which builds and runs the ROM. See the module docstring for why no cycle estimate is offered.",
+        "peak_coincident_attacks": 4,
+        "peak_work_items": 6,
+        "source": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/build/gen/imported/bench6_stress.imported.json",
+        "title": "Diagnostic 6: Stress"
+      },
+      "expected": "REJECTED",
+      "imported_ir": "build/gen/imported/bench6_stress.imported.json",
+      "peak_coincident_attacks": 4,
+      "peak_work_items": 6,
+      "source": "music/bench6_stress.nmt",
+      "status": "AS EXPECTED",
+      "storage": {
+        "instrument_table_bytes": 32,
+        "stream_bytes": 677,
+        "total_data_bytes": 735
+      }
+    }
+  ],
+  "classification": "FORMAT-VERIFIED",
+  "note": "Imported material faces the same production gates as toolkit-authored material. The import itself is FORMAT-VERIFIED; the CPU measurement is a real measurement on a built ROM.",
+  "unexpected": 0
+}

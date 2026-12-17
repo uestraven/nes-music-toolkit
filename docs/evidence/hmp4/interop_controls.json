@@ -1,0 +1,137 @@
+{
+  "application_verified": false,
+  "classification": "FORMAT-VERIFIED",
+  "controls": [
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "51 material difference(s); first: - @None instrument.wave 'triangle' vs 'pulse'",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "channel_assignment_altered",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "the triangle part is moved onto pulse 2, which sounds an octave out and takes a channel the harmony needs"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "1 material difference(s); first: - @None envelope.volume.loop 4 vs 0",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "envelope_loop_point_changed",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "an envelope's loop point moves to zero, so the instrument replays its attack instead of sustaining"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "line 1 [UNSUPPORTED]: expansion audio 'Vrc6' -- the qualified runtime configuration is 2A03 only; no expansion audio is authorised. re-export the project with expansion audio disabled, or keep it outs",
+      "detected_by": "importer",
+      "detector": "importer",
+      "name": "expansion_audio_declared",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "the project declares VRC6 expansion audio, which the qualified 2A03-only runtime cannot play at all"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "line 1 [UNSUPPORTED]: FamiTracker tempo mode -- this toolkit compiles in FamiStudio tempo mode only; FamiTracker tempo uses a speed/tempo row model the canonical representation has no equivalent for. ",
+      "detected_by": "importer",
+      "detector": "importer",
+      "name": "famitracker_tempo_mode",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "the project uses FamiTracker tempo, whose speed/tempo row model the canonical representation has no equivalent for"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "4 material difference(s); first: - @None envelope.volume 'present' vs 'absent'",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "instrument_envelope_missing",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "an instrument loses its volume envelope, so it plays at a default level instead of its voiced shape"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "broken.txt: the imported material does not form a valid canonical score: the loop point is at frame 256, which is not an item boundary on channel noise (boundaries: 0, 1280). Both target engines imple",
+      "detected_by": "validator",
+      "detector": "either",
+      "name": "loop_boundary_shifted",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "the song's loop point moves by one pattern, so the music repeats from the wrong place"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "broken.txt:1: not a FamiStudio Text line: 'Project Version=\"4.5.5\" TempoMode=\"FamiStudio\" Name=\"Hearthl'. The reader requires `Type Key=\"Value\"` and rejects anything else",
+      "detected_by": "reader-grammar",
+      "detector": "reader-grammar",
+      "name": "malformed_empty_attribute",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "the Project line carries Copyright=\"\". The reader's AttributeRegex requires at least one character in a value, so the attribute never matches, SplitLine finds residue and discards the whole line, and LooksLikeFamiStudioText -- which tests SplitLine(lines[0]) == \"Project\" -- returns false. This is the defect every previously generated file carried"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "16 material difference(s); first: noise @40 note.note 2 vs 14",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "noise_translation_wrong",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "every noise pitch is shifted an octave, which is the class of error the importer made when it wrapped the index modulo 16 instead of subtracting the exporter's 24-semitone base"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "1 material difference(s); first: pulse1 @0 note.duration 40 vs 47",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "note_duration_changed",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "one note is seven frames longer; the note count is identical"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "1 material difference(s); first: pulse1 @0 note.note 77 vs 89",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "note_pitch_changed",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "one note is transposed a semitone; nothing about the file's structure changes"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "4 material difference(s); first: - @None envelope.volume.release 8 vs None",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "note_release_dropped",
+      "source": "music/demo_wayfarer.nmt",
+      "status": "DISCRIMINATING",
+      "why": "every Release attribute is removed. This is exactly what the exporter used to do: it never wrote one, so every note release was silently lost"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "1 material difference(s); first: pulse1 @832 slide.present 'yes' vs 'missing'",
+      "detected_by": "comparison",
+      "detector": "comparison",
+      "name": "pitch_slide_dropped",
+      "source": "music/demo_wayfarer.nmt",
+      "status": "DISCRIMINATING",
+      "why": "every SlideTarget is removed, so a slide becomes a plain note -- the fifth importer defect, where a valueless slide line was silently discarded"
+    },
+    {
+      "classification": "FORMAT-VERIFIED",
+      "detail": "broken.txt:14: Song 'Hearthlight' has Groove [1] and NoteLength 2; the reader requires min(Groove) == NoteLength and reports 'Invalid tempo settings' otherwise",
+      "detected_by": "reader-grammar",
+      "detector": "either",
+      "name": "tempo_changed",
+      "source": "music/demo_village.nmt",
+      "status": "DISCRIMINATING",
+      "why": "the song's NoteLength changes, which is its tempo in this format; every note then lands on a different frame"
+    }
+  ],
+  "failing": 0
+}
