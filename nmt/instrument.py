@@ -725,12 +725,33 @@ class Library:
         return self
 
     def add(self, definition):
+        """Add one definition, refusing a CONFLICTING redefinition.
+
+        Adding the IDENTICAL definition again is a no-op, not an error. That
+        distinction is load-bearing: a composition compiled against a
+        pre-loaded library still runs its own `#IMPORT`, so the same file is
+        legitimately read twice and every instrument arrives twice. Treating
+        that as a duplicate reported `instrument id 'arp.mystery' is defined
+        twice: pulse.nmtinst line 182 and pulse.nmtinst line 182` -- the same
+        file, the same line -- which is a self-contradiction and told the
+        author nothing about what to do.
+
+        A definition that DIFFERS under an id already present is still an
+        error, because that is the case where one of the two compositions
+        importing it would silently sound different. `InstrumentDef` is a
+        dataclass, so equality compares every field including the source path
+        and line, which is exactly the right test: the same definition from the
+        same place is the same instrument.
+        """
         existing = self.instruments.get(definition.id)
         if existing is not None:
+            if existing == definition:
+                return self                 # the same file read twice
             raise InstrumentError(
-                "instrument id %r is defined twice: %s line %d and %s line %d. "
-                "Two definitions of one id would silently change what every "
-                "composition importing it sounds like"
+                "instrument id %r is defined twice with DIFFERENT "
+                "definitions: %s line %d and %s line %d. Two definitions of "
+                "one id would silently change what every composition "
+                "importing it sounds like"
                 % (definition.id, existing.source, existing.line,
                    definition.source, definition.line))
         self.instruments[definition.id] = definition

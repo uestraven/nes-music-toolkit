@@ -98,6 +98,37 @@ class HostInstrumentFormat(unittest.TestCase):
         self.assertIn("first.nmtinst", str(ctx.exception))
         self.assertIn("second.nmtinst", str(ctx.exception))
 
+    def test_loading_one_library_twice_is_not_a_conflict(self):
+        """A composition compiled against a pre-loaded library still runs its
+        own #IMPORT, so the same file is legitimately read twice.
+
+        Regression: this reported `defined twice: pulse.nmtinst line 182 and
+        pulse.nmtinst line 182` -- the same file and the same line -- and broke
+        the whole qualification gate at the collection step. Only a CONFLICTING
+        redefinition is an error.
+        """
+        lib = library()
+        again = inst_mod.Library.load(ROOT / "instruments")
+        for key in again:
+            lib.add(again.get(key))
+        self.assertEqual(len(lib), len(again))
+
+    def test_a_conflicting_redefinition_is_still_refused(self):
+        lib = inst_mod.Library()
+        base = '@instrument a.x\n name="X"\n role="r"\n channels=pulse1\n'
+        lib.add(inst_mod.parse_string(base + " volume = 12\nend\n",
+                                      source="one.nmtinst")[0])
+        with self.assertRaises(inst_mod.InstrumentError) as ctx:
+            lib.add(inst_mod.parse_string(base + " volume = 9\nend\n",
+                                          source="two.nmtinst")[0])
+        self.assertIn("DIFFERENT", str(ctx.exception))
+
+    def test_a_composition_compiles_against_a_preloaded_library(self):
+        """The exact path the gate exercises and the unit tests did not."""
+        lib = library()
+        score = mml.parse_file(ROOT / "music/demo_village.nmt", library=lib)
+        self.assertGreater(len(score.instruments), 0)
+
     def test_an_unknown_id_suggests_near_misses(self):
         lib = library()
         with self.assertRaises(inst_mod.InstrumentError) as ctx:
