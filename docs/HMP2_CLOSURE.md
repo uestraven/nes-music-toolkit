@@ -110,9 +110,16 @@ All five peaked at the loop seam, 3,116–3,833 cycles against medians near 1,65
 and four exceeded the 3,500 hard limit once effects were mixed in.
 
 The emitter now inlines the first repetition at the loop point and drops any
-phrase left unreferenced. That was **not sufficient**, and the full
-investigation produced the most useful single result of the milestone — the
-ordering of what actually costs cycles:
+phrase left unreferenced. It costs bytes — enough that for two scores the
+structured data exceeds the same score flattened — and on that evidence it was
+switched off again, until measuring both ways showed it to be load-bearing:
+with it off, `demo_battle` returns to 3,671 cycles and `demo_village` to 3,542,
+both failing, with the peak back at the seam. It is on by default and both
+halves of the trade are asserted by test.
+
+Inlining alone was **not sufficient**, and the full investigation produced the
+most useful single result of the milestone — the ordering of what actually
+costs cycles:
 
 1. **Phrase-reference starts at section boundaries** — the largest term, and
    the one not suspected at the outset.
