@@ -617,10 +617,29 @@ class Importer:
                     name = note["raw"].get("Instrument")
                     if name and name not in used:
                         used.append(name)
+        # An instrument's WAVE is not stated in this format: FamiStudio infers
+        # it from the channel the instrument is played on, and so must this.
+        # Defaulting every instrument to `pulse` made a triangle bass and a
+        # noise drum import as pulse instruments -- which the IR validator
+        # accepts, and which changes what every one of them sounds like. The
+        # semantic comparison caught it; a note-count check could not.
+        wave_for_channel = {"pulse1": "pulse", "pulse2": "pulse",
+                            "triangle": "triangle", "noise": "noise"}
+        wave_of = {}
+        for channel in song["channels"]:
+            if channel["channel"] is None:
+                continue
+            wave = wave_for_channel[channel["channel"]]
+            for notes in channel["patterns"].values():
+                for note in notes:
+                    name = note["raw"].get("Instrument")
+                    if name and name not in wave_of:
+                        wave_of[name] = wave
         for name in used:
             score.instruments.append(
                 self._instrument(name, envelopes_for.get(name, {}),
-                                 instruments[name]["line"]))
+                                 instruments[name]["line"],
+                                 wave_of.get(name, "pulse")))
 
         rows = song["pattern_rows"]
         frames_per_pattern = groove.frames_for_rows(rows)
@@ -629,7 +648,11 @@ class Importer:
         for channel in song["channels"]:
             if channel["channel"] is None:
                 continue
-            events = []
+            # Absolute frames for EVERY note on the channel first. A rest's
+            # duration is the gap to the next event anywhere on the channel;
+            # computing it within one pattern clamped a 24-frame rest that
+            # spanned a pattern boundary to the 16 frames left in its own.
+            placed = []
             for time, pattern_name, line in sorted(channel["instances"]):
                 if pattern_name not in channel["patterns"]:
                     raise ImportError_(
@@ -637,12 +660,25 @@ class Importer:
                         "channel does not define"
                         % (self.source, line, pattern_name))
                 base = time * frames_per_pattern
-                for note in sorted(channel["patterns"][pattern_name],
-                                   key=lambda x: x["time"]):
+                for note in channel["patterns"][pattern_name]:
                     frame = base + groove.frame_of_index(note["time"])
-                    error = groove.timing_error_frames(note["time"])
-                    max_error = max(max_error, abs(error))
-                    events.extend(self._events(note, frame, channel))
+                    max_error = max(
+                        max_error,
+                        abs(groove.timing_error_frames(note["time"])))
+                    placed.append((frame, note))
+            placed.sort(key=lambda x: x[0])
+            # The LAST event runs to the end of the last pattern instance, not
+            # for one frame: a trailing rest closes the channel and giving it a
+            # single frame left the song reporting 39 frames of music it did
+            # not have.
+            channel_end = frames_per_pattern * (
+                max((time for time, _p, _l in channel["instances"]),
+                    default=0) + 1)
+            events = []
+            for n, (frame, note) in enumerate(placed):
+                nxt = placed[n + 1][0] if n + 1 < len(placed) else channel_end
+                events.extend(self._events(note, frame, channel,
+                                           gap=max(1, nxt - frame)))
             if events:
                 events.sort(key=lambda e: e.frame)
                 extent = max(e.frame + e.duration for e in events)
@@ -676,8 +712,8 @@ class Importer:
         self.stats["frames_per_pattern"] = frames_per_pattern
         return score.validate()
 
-    def _instrument(self, name, envelopes, line):
-        inst = ir.Instrument(name=name, wave="pulse")
+    def _instrument(self, name, envelopes, line, wave="pulse"):
+        inst = ir.Instrument(name=name, wave=wave)
         for field, env in envelopes.items():
             values = env["values"]
             if not values:
@@ -696,14 +732,20 @@ class Importer:
             setattr(inst, field, envelope)
         return inst
 
-    def _events(self, note, frame, channel):
+    def _events(self, note, frame, channel, gap=1):
         out = []
         raw = note["raw"]
         chan = channel["channel"]
         instrument = raw.get("Instrument")
-        if instrument:
+        # Only on a CHANGE. This format names the instrument on every note; the
+        # canonical representation carries a selection event where the
+        # selection changes, and emitting one per note produced hundreds of
+        # redundant events the semantic comparison correctly called material
+        # differences.
+        if instrument and channel.get("_last_instrument") != instrument:
             out.append(ir.Event(frame=frame, kind="instrument",
                                 instrument=instrument))
+            channel["_last_instrument"] = instrument
         if "Volume" in raw and chan != "triangle":
             out.append(ir.Event(frame=frame, kind="volume",
                                 value=int(raw["Volume"])))
@@ -723,7 +765,11 @@ class Importer:
                 # A noise "note" in NMT-IR is the APU period index 0..15. The
                 # exporter maps index to a pitch by the inverse rule, so the
                 # import applies that inverse exactly: see emit_fstext.
-                midi = max(0, min(15, midi % 16))
+                # The exporter writes `friendly_name(24 + (index & 0x0F))`, so
+                # the exact inverse is `midi - 24`. `midi % 16` was wrong and
+                # turned index 2 into 10 -- caught by the semantic comparison
+                # and invisible to a note count.
+                midi = max(0, min(15, midi - 24))
             if "SlideTarget" in raw and chan != "noise":
                 target = parse_note_name(raw["SlideTarget"])
                 out.append(ir.Event(frame=frame, kind="note", note=midi,
@@ -740,9 +786,18 @@ class Importer:
                                                  max(1, duration)))
                 out.append(event)
         elif note["kind"] == "stop":
-            out.append(ir.Event(frame=frame, kind="rest", duration=1))
+            out.append(ir.Event(frame=frame, kind="rest", duration=gap))
         elif note["kind"] == "release":
             out.append(ir.Event(frame=frame, kind="release"))
+        elif note["kind"] == "effect" and "SlideTarget" in raw \
+                and chan != "noise":
+            # A Note line carrying a slide target and no value: the exporter
+            # keys its attributes by frame, so a slide at a frame of its own
+            # becomes a valueless line. Dropping it lost the slide entirely.
+            target = parse_note_name(raw["SlideTarget"])
+            if target is not None:
+                out.append(ir.Event(frame=frame, kind="slide", note=target,
+                                    duration=max(1, gap)))
         return out
 
 

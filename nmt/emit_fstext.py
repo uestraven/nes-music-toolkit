@@ -197,6 +197,15 @@ def emit(score):
                     else:
                         slot["Value"] = friendly_name(ev.note)
                     slot["Duration"] = ev.duration
+                    if ev.release_at is not None:
+                        # The reader accepts `Release="N"` on a musical note:
+                        # `if (note.IsMusical && parameters.TryGetValue(
+                        # "Release", ...)) note.Release = int.Parse(...)`.
+                        # It was not being written at all, so every note
+                        # release was silently dropped on export -- and "note
+                        # releases" is a feature HMP-4 section 6 requires to be
+                        # qualified.
+                        slot["Release"] = ev.release_at
                     if ev.instrument or current_instrument:
                         slot["Instrument"] = ev.instrument or current_instrument
                     continue
@@ -219,9 +228,9 @@ def emit(score):
                     continue
             for t in sorted(pending):
                 line = '\t\t\t\tNote%s' % _attr("Time", t)
-                for key in ("Value", "Duration", "Instrument", "SlideTarget",
-                            "Volume", "VibratoDepth", "VibratoSpeed",
-                            "DutyCycle"):
+                for key in ("Value", "Duration", "Release", "Instrument",
+                            "SlideTarget", "Volume", "VibratoDepth",
+                            "VibratoSpeed", "DutyCycle"):
                     if key in pending[t]:
                         line += _attr(key, pending[t][key])
                 add(line)
