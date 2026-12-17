@@ -372,7 +372,14 @@ CONTROLS = {
                "HMP-1 envelope checks all still pass",
         "patch": _patch_envelope_loop_point,
         "score": ENVELOPES,
-        "must_fail": ["envelope_loop"],
+        # `volume_envelope` fails too, and that is a fact about the MATERIAL
+        # rather than bluntness in the control: every volume envelope in the
+        # repository is at most about a dozen frames long, so a moved loop
+        # point shows up inside the twelve-frame window `volume_envelope`
+        # compares. A longer envelope -- one whose loop sits past frame twelve
+        # -- would be visible only to `envelope_loop`, which is the case that
+        # check exists for and which no current composition exercises.
+        "must_fail": ["envelope_loop", "volume_envelope"],
         "must_pass": ["note_onsets", "pitches"],
     },
     "same_pitch_reattack_suppressed": {
@@ -404,9 +411,18 @@ CONTROLS = {
                "never happens -- an instrument meant to brighten or thin "
                "stays put",
         "patch": _patch_duty_envelope_first_only,
-        "score": SCORE,
-        "must_fail": ["duty_transitions"],
-        "must_pass": ["duty_envelope", "note_onsets"],
+        # bench1_quartet has no multi-value duty envelope at all, so this
+        # control changed output but the check it targets returned zero: it was
+        # not a control. bench2_envelopes voices two pulse instruments with
+        # duty envelopes that move.
+        "score": ENVELOPES,
+        # `duty_envelope` fails too, for the same reason as the envelope-loop
+        # control above: no duty envelope in the repository is longer than four
+        # frames, so pinning one is visible inside the eight-frame window
+        # `duty_envelope` compares. `duty_transitions` is the only check that
+        # would see a defect in frames nine and beyond of a longer envelope.
+        "must_fail": ["duty_transitions", "duty_envelope"],
+        "must_pass": ["note_onsets", "pitches"],
     },
 
     "note_index_off_by_one": {

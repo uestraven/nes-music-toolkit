@@ -794,11 +794,19 @@ def check_envelope_loop(score, trace, chan):
             continue
         inst = score.instrument(note.instrument)
         env = inst.volume
-        if env is None or env.loop is None or env.release is not None:
-            # With a release point the sustain loop is closed by it, and
-            # `check_release` owns that case.
+        if env is None or env.loop is None:
             continue
-        end = len(env.values)
+        if note.release_at is not None:
+            # A released note plays the tail instead of continuing to loop,
+            # and `check_release` owns that case.
+            continue
+        # The sustain loop runs from `loop` to `release - 1` when there is a
+        # release point and to the end of the values otherwise. An earlier
+        # version skipped released envelopes entirely, which excluded most
+        # expressive instruments -- every one in the shared library with a
+        # release -- and left the check vacuous on the very score its negative
+        # control was pointed at.
+        end = env.release if env.release is not None else len(env.values)
         if note.duration <= end + 1:
             continue                # too short to reach the loop at all
         span = min(note.duration, end + max(2, end // 2) + 2)

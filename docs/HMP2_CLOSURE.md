@@ -33,6 +33,7 @@ The limitations are stated in §7 of this report. Neither blocks HMP-4.
 | F | Multi-song collection compiler | `nmt/collection.py` |
 | G | Measured capacity model | `tools/capacity.py`, `docs/SOUNDTRACK_CAPACITY.md` |
 | H | Extended instrument and effect qualification | `tools/oracle.py`, `tools/sfx_oracle.py`, `bench/src/sfxtest.s` |
+
 | I | CPU qualification refinement | `docs/CPU_BUDGET.md` §4a |
 | J | NMT-MML v3 | `nmt/mml.py`, `docs/MUSIC_LANGUAGE.md` |
 | K | Unified build workflow | `Makefile`, `tools/with_lock.py` |
@@ -131,6 +132,31 @@ costs cycles:
 
 That ordering is a budget a Music Director composes against, and it is recorded
 in `docs/CPU_BUDGET.md`.
+
+### 3.4a What Work Package H's new checks actually add
+
+Four oracle checks were added (`envelope_loop`, `retrigger`, `pitch_envelope`,
+`duty_transitions`) and the negative control set went from 14 to 18, all 18
+discriminating and targeted. But the four are **not four independent gains**,
+and counting them as such would overstate the milestone:
+
+- `retrigger` and `pitch_envelope` catch defects nothing else sees.
+- `envelope_loop` and `duty_transitions` are, **on the present material**,
+  redundant against `volume_envelope` and `duty_envelope`. The reason is the
+  material and not the checks: no volume envelope in the repository exceeds
+  about twelve frames and no duty envelope exceeds four, so a moved loop point
+  or a pinned duty shows up inside the window the older checks already compare.
+  A longer envelope — one whose loop sits past frame twelve — would be visible
+  only to the new checks, and no current composition has one.
+
+Both of those controls declare the overlap in their `must_fail` lists and say
+why, rather than claiming an independence they do not have.
+
+Two of the four were also initially pointed at scores where the check they
+target returned zero: `envelope_loop` excluded every envelope with a release
+point, which is most expressive instruments, and `duty_transitions` was aimed at
+a composition with no multi-value duty envelope at all. Neither was a control
+until that was fixed — found by the gate, not by the unit tests.
 
 ### 3.5 Sound effect arbitration, stated exactly
 
