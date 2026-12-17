@@ -88,6 +88,22 @@ NOISE_NOTE_INDEX_BASE = 32
 
 CHANNEL_ORDER = ("pulse1", "pulse2", "triangle", "noise", "dpcm")
 
+# FIXED-OVERHEAD SIZES, in bytes. Defined once here and imported by
+# nmt/collection.py and tools/capacity.py so that no two places can disagree
+# about them, and every one is checked against an ASSEMBLED segment size by
+# tools/verify_accounting.py.
+#
+# INSTRUMENT_RECORD_BYTES IS EIGHT, NOT FOUR. Each instrument record is
+# `.word v, a, d, p` -- four SIXTEEN-BIT envelope pointers. It was counted as
+# four bytes, which halved every instrument-table figure in the capacity model
+# and in the deduplication savings. Corrected at HMP-2-R1 on Headquarters'
+# finding.
+INSTRUMENT_RECORD_BYTES = 8     # four 16-bit envelope pointers
+SONG_RECORD_BYTES = 14          # five channel pointers + tempo env + 2 pad
+COLLECTION_HEADER_BYTES = 5     # song count + instrument ptr + sample ptr
+SAMPLE_STUB_BYTES = 4           # the DPCM list must exist even when unused
+TEMPO_ENV_BYTES = 3             # NTSC: counter, one entry, immediate loop
+
 # Resource limits the engine imposes, checked rather than assumed.
 MAX_INSTRUMENTS = 64            # without FAMISTUDIO_USE_INSTRUMENT_EXTENDED_RANGE
 MAX_REFERENCE_ROWS = 255        # `famistudio_chn_ref_len` is one byte
@@ -604,15 +620,34 @@ class FamiStudioEmitter:
         add("")
         lines.extend(body)
 
-        total = (self.stats["phrase_bytes"] + self.stats["channel_bytes"]
-                 + self.stats["envelope_bytes"])
+        # THE COMPLETE SEGMENT, not just the streams. This used to total only
+        # phrases, channels and envelopes, omitting the header, the song
+        # record, the instrument table, the sample stub and the tempo
+        # envelope -- 58 bytes for a four-instrument song, which is 14% of it.
+        # `tools/verify_accounting.py` checks this figure against the
+        # assembled MUSICDATA segment and a test asserts they agree.
+        instruments = max(1, len(self.score.instruments))
+        self.stats["instrument_table_bytes"] = \
+            INSTRUMENT_RECORD_BYTES * instruments
+        self.stats["fixed_overhead_bytes"] = (
+            COLLECTION_HEADER_BYTES + SONG_RECORD_BYTES
+            + SAMPLE_STUB_BYTES + TEMPO_ENV_BYTES)
+        self.stats["stream_bytes"] = (self.stats["phrase_bytes"]
+                                      + self.stats["channel_bytes"]
+                                      + self.stats["envelope_bytes"])
+        total = (self.stats["stream_bytes"]
+                 + self.stats["instrument_table_bytes"]
+                 + self.stats["fixed_overhead_bytes"])
         self.stats["total_data_bytes"] = total
         if self.data_budget_bytes is not None and total > self.data_budget_bytes:
             raise EmitError(
                 "the compiled music data is %d bytes and the budget is %d "
-                "(phrases %d, channels %d, envelopes %d)"
+                "(phrases %d, channels %d, envelopes %d, instrument table %d, "
+                "fixed overhead %d)"
                 % (total, self.data_budget_bytes, self.stats["phrase_bytes"],
-                   self.stats["channel_bytes"], self.stats["envelope_bytes"]))
+                   self.stats["channel_bytes"], self.stats["envelope_bytes"],
+                   self.stats["instrument_table_bytes"],
+                   self.stats["fixed_overhead_bytes"]))
         return "\n".join(lines) + "\n"
 
     # ----------------------------------------------------------- channels

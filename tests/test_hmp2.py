@@ -611,6 +611,120 @@ class HostCollections(unittest.TestCase):
         self.assertIn("\t.byte %d\t\t\t; song count" % len(self.DEMOS), text)
 
 
+# ------------------------------------------------- HMP-2-R1: accounting
+class HostResourceAccounting(unittest.TestCase):
+    """Byte counts must match what the assembler produces.
+
+    HMP-2-R1 section 2 makes assembled segment sizes the accounting authority,
+    because the reported figures were wrong three times over and none of it was
+    detectable from the compiler's own numbers.
+    """
+
+    def test_an_instrument_record_is_eight_bytes(self):
+        """Four 16-bit envelope pointers, not four bytes."""
+        self.assertEqual(emit_famistudio.INSTRUMENT_RECORD_BYTES, 8)
+
+    def test_the_emitter_and_the_collection_share_one_set_of_constants(self):
+        self.assertEqual(collection.INSTRUMENT_RECORD_BYTES,
+                         emit_famistudio.INSTRUMENT_RECORD_BYTES)
+        self.assertEqual(collection.SONG_RECORD_BYTES,
+                         emit_famistudio.SONG_RECORD_BYTES)
+        self.assertEqual(collection.COLLECTION_HEADER_BYTES,
+                         emit_famistudio.COLLECTION_HEADER_BYTES)
+
+    def test_a_songs_total_counts_every_part_of_the_segment(self):
+        """The total used to omit 26 + 8*instruments bytes of overhead."""
+        score = mml.parse_file(ROOT / "music/demo_village.nmt")
+        e = emit_famistudio.FamiStudioEmitter(score, name="bench")
+        e.emit()
+        expected = (e.stats["stream_bytes"]
+                    + emit_famistudio.INSTRUMENT_RECORD_BYTES
+                    * len(score.instruments)
+                    + emit_famistudio.COLLECTION_HEADER_BYTES
+                    + emit_famistudio.SONG_RECORD_BYTES
+                    + emit_famistudio.SAMPLE_STUB_BYTES
+                    + emit_famistudio.TEMPO_ENV_BYTES)
+        self.assertEqual(e.stats["total_data_bytes"], expected)
+        self.assertGreater(e.stats["total_data_bytes"], e.stats["stream_bytes"])
+
+    def test_a_collections_instrument_table_is_eight_bytes_each(self):
+        coll = collection.build(
+            [ROOT / "music/demo_village.nmt", ROOT / "music/demo_battle.nmt"],
+            name="acct")
+        coll.emit()
+        self.assertEqual(
+            coll.stats["instrument_table_bytes"],
+            8 * coll.stats["instruments"])
+
+    def test_sharing_savings_do_not_double_count_the_overhead(self):
+        """`savings()` added per-song overhead on top of a total that already
+        included it, overstating what sharing appeared to save."""
+        sources = [ROOT / "music/demo_village.nmt",
+                   ROOT / "music/demo_battle.nmt"]
+        coll = collection.build(sources, name="acct")
+        savings = coll.savings()
+        solo_total = 0
+        for src in sources:
+            e = emit_famistudio.FamiStudioEmitter(mml.parse_file(src),
+                                                  name="solo")
+            e.emit()
+            solo_total += e.stats["total_data_bytes"]
+        self.assertEqual(savings["separate_total_bytes"], solo_total)
+
+    def test_a_collection_over_its_budget_is_refused(self):
+        """The negative control HMP-2-R1 section 2 asks for, in miniature."""
+        sources = [ROOT / "music/demo_village.nmt",
+                   ROOT / "music/demo_battle.nmt"]
+        sizing = collection.build(sources, name="sizing")
+        sizing.emit()
+        true_size = sizing.stats["total_data_bytes"]
+        # A budget between the understated figure and the true one: with four
+        # bytes per instrument instead of eight this collection measured
+        # smaller and would have been accepted.
+        understated = true_size - 4 * sizing.stats["instruments"]
+        budget = (understated + true_size) // 2
+        self.assertLess(understated, true_size)
+        over = collection.Collection(name="over", data_budget_bytes=budget)
+        for src in sources:
+            over.add_file(src)
+        with self.assertRaises(collection.CollectionError) as ctx:
+            over.emit()
+        self.assertIn("budget", str(ctx.exception))
+
+
+class HostCapacityModel(unittest.TestCase):
+    def test_the_baseline_is_the_switchable_bank_placement(self):
+        """HMP-2-R1 section 1: a fixed-bank placement may not be assumed."""
+        import capacity
+        model = capacity.build_model()
+        self.assertIn("baseline_switchable_bank", model)
+        baseline = model["baseline_switchable_bank"]
+        self.assertEqual(baseline["runtime_bytes_per_bank"],
+                         capacity.RUNTIME_BYTES)
+        self.assertIn("SWITCHABLE", baseline["placement"])
+        self.assertIn("NOT AVAILABLE",
+                      model["hypothetical_fixed_bank"]["status"])
+        self.assertIn("NOT RECOMMENDED",
+                      model["alternative_window_b"]["status"])
+
+    def test_the_runtime_is_charged_to_every_audio_bank(self):
+        import capacity
+        model = capacity.build_model()
+        for scenario in model["scenarios"]:
+            self.assertEqual(scenario["runtime_copies"],
+                             scenario["banks_required"])
+            self.assertEqual(scenario["runtime_bytes_total"],
+                             scenario["banks_required"]
+                             * capacity.RUNTIME_BYTES)
+
+    def test_projections_use_the_marginal_cost_not_an_average(self):
+        import capacity
+        model = capacity.build_model()
+        self.assertIn("marginal_bytes",
+                      model["measured_per_track"]["marginal_in_a_collection"])
+        self.assertIn("MARGINAL", model["projection_basis"])
+
+
 # ------------------------------------------------ emitter regression guard
 class HostEmitterStability(unittest.TestCase):
     def test_single_song_output_is_unchanged_by_the_collection_refactor(self):
@@ -704,7 +818,7 @@ class HostBuildWorkflow(unittest.TestCase):
         text = (ROOT / "Makefile").read_text()
         for target in ("env", "music", "instruments", "sfx", "collection",
                        "lab", "preview", "artifacts", "cpu", "test",
-                       "qualify", "clean", "check"):
+                       "qualify", "clean", "check", "accounting", "boundary"):
             self.assertIn("\n%s:" % target, text, target)
 
     def test_no_target_publishes_anything(self):
@@ -864,6 +978,69 @@ class RomSfxQualification(unittest.TestCase):
     def test_unobservable_behaviour_is_declared(self):
         doc = json.loads(self.REPORT.read_text())
         self.assertIn("analogue_output", doc["unobservable"])
+
+
+class RomResourceAccounting(unittest.TestCase):
+    REPORT = ROOT / "build/gen/accounting.json"
+
+    def setUp(self):
+        if not self.REPORT.exists():
+            self.skipTest("run `make accounting` first")
+
+    def test_every_reported_size_matches_the_assembler(self):
+        doc = json.loads(self.REPORT.read_text())
+        for row in doc["songs"] + doc["collections"]:
+            self.assertEqual(row["reported"], row["assembled"],
+                             row.get("source") or row.get("sources"))
+
+    def test_the_instrument_record_size_is_proved_by_the_assembler(self):
+        doc = json.loads(self.REPORT.read_text())
+        record = doc["instrument_record"]
+        self.assertEqual(record["instrument_record_bytes"], 8)
+        self.assertEqual(record["delta"], 9)   # 8 + one instrument-select byte
+
+    def test_the_budget_control_refused_an_over_budget_collection(self):
+        doc = json.loads(self.REPORT.read_text())
+        control = doc["budget_control"]
+        self.assertTrue(control["refused"])
+        self.assertLess(control["understated_size"], control["true_size"])
+        self.assertLessEqual(control["budget"], control["true_size"])
+
+
+class RomCollectionBoundary(unittest.TestCase):
+    REPORT = ROOT / "build/gen/collection_boundary.json"
+
+    def setUp(self):
+        if not self.REPORT.exists():
+            self.skipTest("run `make boundary` first")
+
+    def test_the_declared_ceiling_is_the_qualified_one(self):
+        doc = json.loads(self.REPORT.read_text())
+        self.assertEqual(doc["qualified_ceiling"],
+                         collection.MAX_SONGS_PER_COLLECTION)
+
+    def test_every_index_played_its_own_song(self):
+        doc = json.loads(self.REPORT.read_text())
+        self.assertEqual(len(doc["songs"]),
+                         collection.MAX_SONGS_PER_COLLECTION)
+        for song in doc["songs"]:
+            self.assertTrue(song["correct"], song)
+
+    def test_the_last_index_is_addressable_in_one_byte(self):
+        doc = json.loads(self.REPORT.read_text())
+        self.assertTrue(doc["checks"][
+            "the last song record is addressable in Y"]["pass"])
+
+    def test_an_out_of_range_index_is_harmless(self):
+        doc = json.loads(self.REPORT.read_text())
+        for name, result in doc["checks"].items():
+            if "out-of-range" in name:
+                self.assertTrue(result["pass"], name)
+
+    def test_nothing_forbidden_was_touched(self):
+        doc = json.loads(self.REPORT.read_text())
+        self.assertTrue(doc["checks"]["no forbidden accesses"]["pass"])
+        self.assertTrue(doc["checks"]["no mapper IRQ enabled"]["pass"])
 
 
 class RomStressStillFails(unittest.TestCase):

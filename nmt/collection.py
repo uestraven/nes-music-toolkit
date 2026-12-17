@@ -68,8 +68,10 @@ import typing
 from . import ir, mml, emit_famistudio as fs
 
 # Derived in the module docstring from the runtime's own offset arithmetic.
-SONG_RECORD_BYTES = 14
-COLLECTION_HEADER_BYTES = 5
+# Imported from the emitter rather than restated so the two cannot disagree.
+SONG_RECORD_BYTES = fs.SONG_RECORD_BYTES
+COLLECTION_HEADER_BYTES = fs.COLLECTION_HEADER_BYTES
+INSTRUMENT_RECORD_BYTES = fs.INSTRUMENT_RECORD_BYTES
 MAX_SONGS_PER_COLLECTION = 18
 
 
@@ -287,8 +289,10 @@ class Collection:
         channel_bytes = sum(v["channel_bytes"] for v in per_song.values())
         table_bytes = (COLLECTION_HEADER_BYTES
                        + SONG_RECORD_BYTES * len(self.songs))
+        instrument_table_bytes = INSTRUMENT_RECORD_BYTES * len(merged)
         total = (phrase_bytes + channel_bytes + envelope_bytes + table_bytes
-                 + 4 * len(merged) + 4 + 3)
+                 + instrument_table_bytes
+                 + fs.SAMPLE_STUB_BYTES + fs.TEMPO_ENV_BYTES)
         self.stats = {
             "name": self.name,
             "songs": len(self.songs),
@@ -299,7 +303,7 @@ class Collection:
             "phrase_bytes": phrase_bytes,
             "channel_bytes": channel_bytes,
             "song_table_bytes": table_bytes,
-            "instrument_table_bytes": 4 * len(merged),
+            "instrument_table_bytes": instrument_table_bytes,
             "total_data_bytes": total,
             "max_songs_per_collection": MAX_SONGS_PER_COLLECTION,
             "per_song": per_song,
@@ -331,12 +335,14 @@ class Collection:
             solo = fs.FamiStudioEmitter(song.score, name="solo")
             solo.emit()
             separate_env += solo.stats["envelope_bytes"]
-            separate_inst += 4 * len(song.score.instruments)
-            # A standalone song carries its own header, instrument table,
-            # sample stub and tempo envelope as well as its data.
-            solo_total = (solo.stats["total_data_bytes"]
-                          + COLLECTION_HEADER_BYTES + SONG_RECORD_BYTES
-                          + 4 * len(song.score.instruments) + 4 + 3)
+            separate_inst += INSTRUMENT_RECORD_BYTES \
+                * len(song.score.instruments)
+            # The emitter's own total already includes the header, the song
+            # record, the instrument table, the sample stub and the tempo
+            # envelope -- it did not before HMP-2-R1, and this added them a
+            # second time, double-counting the overhead of every standalone
+            # build and overstating what sharing appeared to save.
+            solo_total = solo.stats["total_data_bytes"]
             separate_total += solo_total
             per_song[song.song_id] = {
                 "standalone_total_bytes": solo_total,

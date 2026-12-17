@@ -138,6 +138,14 @@ capacity:
 	@mkdir -p build/gen
 	@$(PY) tools/capacity.py --json-out build/gen/capacity.json
 
+accounting:
+	@$(LOCK) "resource accounting" -- $(PY) tools/verify_accounting.py \
+	  --json-out build/gen/accounting.json
+
+boundary:
+	@$(LOCK) "collection boundary" -- $(PY) tools/verify_collection_boundary.py \
+	  --json-out build/gen/collection_boundary.json
+
 check: music instruments sfx collection
 	@$(PY) tests/run_tests.py --fast
 
@@ -193,6 +201,11 @@ qualify: clean
 	@$(LOCK) "qualify: sfx harness" -- $(PY) tools/make_sfxtest.py
 	@$(LOCK) "qualify: sfx qualification" -- $(PY) tools/sfx_oracle.py \
 	  --json-out build/gen/sfx_qualification.json
+	@$(LOCK) "qualify: resource accounting" -- $(PY) tools/verify_accounting.py \
+	  --json-out build/gen/accounting.json
+	@$(LOCK) "qualify: collection boundary" -- \
+	  $(PY) tools/verify_collection_boundary.py \
+	  --json-out build/gen/collection_boundary.json
 	@$(LOCK) "qualify: cpu budget" -- $(PY) tools/cpu_budget.py $(DEMOS) \
 	  --json-out build/gen/cpu_demos.json
 	@$(LOCK) "qualify: artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
