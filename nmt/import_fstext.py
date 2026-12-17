@@ -710,7 +710,17 @@ class Importer:
         self.stats["groove_uniform"] = groove.uniform
         self.stats["note_length"] = groove.note_length
         self.stats["frames_per_pattern"] = frames_per_pattern
-        return score.validate()
+        try:
+            return score.validate()
+        except ir.IRError as exc:
+            # The canonical representation's own validation is the last gate.
+            # Letting an IRError escape would hand the caller an internal error
+            # instead of a diagnostic, so it is wrapped with the context an
+            # author needs: which file, and that the imported material is at
+            # fault rather than the toolkit.
+            raise ImportError_(
+                "%s: the imported material does not form a valid canonical "
+                "score: %s" % (self.source, exc))
 
     def _instrument(self, name, envelopes, line, wave="pulse"):
         inst = ir.Instrument(name=name, wave=wave)
