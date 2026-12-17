@@ -5,6 +5,14 @@
 **Baseline:** HMP-1 accepted at `fd32d5d`, tagged `hmp1-complete`
 **Branch:** `hmp2-instrument-and-sound-design`
 
+> **Superseded in part by HMP-2-R1** (`docs/HMP2_R1_CORRECTION.md`). The
+> resource-accounting figures and the soundtrack capacity projections in §4.2
+> of this report were wrong and are corrected there: an instrument record is
+> eight bytes rather than four, song totals omitted 26 + 8×instruments of
+> overhead, and the capacity model assumed a fixed-bank runtime placement that
+> HMP-0 had ruled out. The corrected capacity is **10 tracks per bank**, not 18.
+> Everything else in this report stands.
+
 > Technical acceptance of HMP-2 is **not** artistic approval of its
 > instruments, sound effects or demonstration compositions (HMP-2 §20). Every
 > asset in this milestone is a candidate pending Executive approval.
