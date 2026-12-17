@@ -65,7 +65,36 @@ def friendly_name(midi):
 
 
 def _attr(name, value):
-    return ' %s="%s"' % (name, value)
+    """One attribute, with quotes in the value escaped as the reader expects.
+
+    A value containing `"` is written `""`, matching the writer's
+    `GenerateAttribute`.
+    """
+    return ' %s="%s"' % (name, str(value).replace('"', '""'))
+
+
+def _attr_if(name, value):
+    """An attribute, OMITTED ENTIRELY when its value is empty.
+
+    THE READER CANNOT PARSE AN EMPTY VALUE. Its `AttributeRegex` is
+
+        ([^"=\\s]+)\\s*=\\s*"((?:""|[^"])+)"
+
+    and the value group requires at least one character; on `Copyright=""` the
+    `""` alternative consumes both quotes and no closing quote remains, so the
+    attribute does not match. `SplitLine` then finds residue after substituting
+    the attributes it did match, returns null, and the WHOLE LINE is discarded.
+    For the `Project` line that is fatal: `LooksLikeFamiStudioText` tests
+    exactly `SplitLine(lines[0]) == "Project"`, so a file with an empty
+    attribute on line 1 **is not recognised as FamiStudio Text at all**.
+
+    Upstream has `GenerateAttributeIfNonEmpty` for precisely this reason. This
+    exporter emitted `Copyright=""` unconditionally, which means every file it
+    has ever produced would have been rejected by the application. Found at
+    HMP-4 by reading the reader's grammar; the application itself still has not
+    been run (`docs/evidence/hmp4/WP_A_BLOCKED.json`).
+    """
+    return _attr(name, value) if str(value) else ""
 
 
 def emit(score):
@@ -90,8 +119,8 @@ def emit(score):
         _attr("Version", "4.5.5"),
         _attr("TempoMode", "FamiStudio"),
         _attr("Name", score.title or "Untitled"),
-        _attr("Author", score.author or ""),
-        _attr("Copyright", "")))
+        _attr_if("Author", score.author or ""),
+        _attr_if("Copyright", "")))
 
     for inst in score.instruments:
         add('\tInstrument%s' % _attr("Name", inst.name))
