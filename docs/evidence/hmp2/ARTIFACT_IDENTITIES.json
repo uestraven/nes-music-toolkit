@@ -1,0 +1,1209 @@
+{
+  "assets": [
+    {
+      "artifacts": [
+        {
+          "bytes": 2947,
+          "kind": "source",
+          "path": "build/artifacts/demo_battle/demo_battle.nmt",
+          "sha256": "cbcb482a7b755e7f7188f3e01bb68dd1c9120d26d1eee4b2560f8e26210d0343"
+        },
+        {
+          "bytes": 75872,
+          "kind": "ir",
+          "path": "build/artifacts/demo_battle/demo_battle.ir.json",
+          "sha256": "ad671a605eaed3cb0376a996951f9d9f3499e5474e458621bc638807076d1aef"
+        },
+        {
+          "bytes": 5464,
+          "kind": "data",
+          "path": "build/artifacts/demo_battle/demo_battle_famistudio.s",
+          "sha256": "40a12c9e17307e603b306583c00a711ea18219b9e3514a7b6ef40482e27e8535"
+        },
+        {
+          "bytes": 15332,
+          "kind": "source",
+          "path": "build/artifacts/demo_battle/demo_battle_famistudio.txt",
+          "sha256": "55012da4ba0216a508e2a2eb4fa2df17bb037ef0c72ceefb67e4666b174fcf9b"
+        },
+        {
+          "bytes": 73744,
+          "kind": "rom",
+          "path": "build/artifacts/demo_battle/demo_battle.nes",
+          "sha256": "86f0d22d62f1c257e8c3a0b3d207828a6b807b02bf43ebc91f16826f41f5f527"
+        },
+        {
+          "bytes": 3593,
+          "kind": "nsf",
+          "path": "build/artifacts/demo_battle/demo_battle.nsf",
+          "sha256": "6b04edd6aa87e7aaa25e859b57eb29e5edeeff38533221c36210a1332b4a9464"
+        },
+        {
+          "bytes": 1215202,
+          "kind": "model",
+          "path": "build/artifacts/demo_battle/demo_battle.wav",
+          "sha256": "eee820ca0616ff47bb3406e5becda2023f02f75a9ce04e52b9519f7ff367d534"
+        },
+        {
+          "bytes": 221562,
+          "kind": "mp3",
+          "path": "build/artifacts/demo_battle/demo_battle.mp3",
+          "sha256": "855024ab7bf2a91c29e9e3d9e7db526cbe75e42c6699aa18d3e7cbc49c1e1d92"
+        },
+        {
+          "bytes": 2846,
+          "kind": "report",
+          "path": "build/artifacts/demo_battle/demo_battle_cpu_qualification.json",
+          "sha256": "229591c953726570e412a3a6dc1e07893a42b10a5f345b554ce4795999bc9c90"
+        }
+      ],
+      "asset_id": "demo-004-battle",
+      "cpu_bound_class": "PERIODIC",
+      "cpu_verdict": "ACCEPTED_OVER_PREFERRED",
+      "cpu_worst_service_cycles": 3443,
+      "title": "Clash of Banners"
+    },
+    {
+      "artifacts": [
+        {
+          "bytes": 2680,
+          "kind": "source",
+          "path": "build/artifacts/demo_character/demo_character.nmt",
+          "sha256": "2088473ec244dbc596ad5d3abc017c04c696911fd6e20ce8a29ea0de3db0e585"
+        },
+        {
+          "bytes": 20046,
+          "kind": "ir",
+          "path": "build/artifacts/demo_character/demo_character.ir.json",
+          "sha256": "3d1a5269a0c14ec6ea34646f719fc4e50012a905bdf6dd13b64463c815093043"
+        },
+        {
+          "bytes": 3932,
+          "kind": "data",
+          "path": "build/artifacts/demo_character/demo_character_famistudio.s",
+          "sha256": "03b0d124d319e49ab39b68c2e0bd057519533eebbd04fe9c44f7dd382329b281"
+        },
+        {
+          "bytes": 8913,
+          "kind": "source",
+          "path": "build/artifacts/demo_character/demo_character_famistudio.txt",
+          "sha256": "88e75fd53ad32d6c8310188821a6f188b72b687f37bfeb8f30d5d4a75d29ba65"
+        },
+        {
+          "bytes": 73744,
+          "kind": "rom",
+          "path": "build/artifacts/demo_character/demo_character.nes",
+          "sha256": "5cca5661639a9013f4c5f3c7ff113653cf5f003558ae6e2416ef64ec5b29b766"
+        },
+        {
+          "bytes": 3317,
+          "kind": "nsf",
+          "path": "build/artifacts/demo_character/demo_character.nsf",
+          "sha256": "2de30672c368c5c18db5e7763693997252088d74eecf5a30317eab505cd62f93"
+        },
+        {
+          "bytes": 2342306,
+          "kind": "model",
+          "path": "build/artifacts/demo_character/demo_character.wav",
+          "sha256": "838a6752dc1b1cf2f4635491c6e8221e0164623de2cb7141f42f41f87ddd340c"
+        },
+        {
+          "bytes": 425944,
+          "kind": "mp3",
+          "path": "build/artifacts/demo_character/demo_character.mp3",
+          "sha256": "22a054b9e47aa547ac9fa584b80921199b95ef147061c5d714e65e6bbbd61190"
+        },
+        {
+          "bytes": 2786,
+          "kind": "report",
+          "path": "build/artifacts/demo_character/demo_character_cpu_qualification.json",
+          "sha256": "ff321edfa34a79f9c8dc75d3cae083a5d941bf7026ca48d5e759f466cb7f23ff"
+        }
+      ],
+      "asset_id": "demo-005-character",
+      "cpu_bound_class": "PERIODIC",
+      "cpu_verdict": "ACCEPTED_OVER_PREFERRED",
+      "cpu_worst_service_cycles": 3173,
+      "title": "What the River Took"
+    },
+    {
+      "artifacts": [
+        {
+          "bytes": 2711,
+          "kind": "source",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon.nmt",
+          "sha256": "244c6c85423c26d428539b489e80186ee3ab2f18b59decb0e6d287179b83f52e"
+        },
+        {
+          "bytes": 17393,
+          "kind": "ir",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon.ir.json",
+          "sha256": "8d67eaba26069cda6e47f0e17f5d5058e68422f494960f828100ac1bb2069ab2"
+        },
+        {
+          "bytes": 4262,
+          "kind": "data",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon_famistudio.s",
+          "sha256": "01c5175998e232392110552b169ff83d3e1b97d0fe01f3b76465210656e016b3"
+        },
+        {
+          "bytes": 6216,
+          "kind": "source",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon_famistudio.txt",
+          "sha256": "27ba05524258117b0b19f9c78ae60984627e501d9196d2934a27d312500766cf"
+        },
+        {
+          "bytes": 73744,
+          "kind": "rom",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon.nes",
+          "sha256": "0463e23f23482318cdf333335cf2da08c6c28d8fdf431823058c2f036818b5c0"
+        },
+        {
+          "bytes": 3297,
+          "kind": "nsf",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon.nsf",
+          "sha256": "eb2f42869554eb6d3063387c243dd6fb50badc4e87f5c4f6643eaa22a210c0c1"
+        },
+        {
+          "bytes": 1778754,
+          "kind": "model",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon.wav",
+          "sha256": "32d6e091995eae131878131682ca95dd4cc5429874b4694ce4791b888656e5f4"
+        },
+        {
+          "bytes": 323962,
+          "kind": "mp3",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon.mp3",
+          "sha256": "dca021e21b1100c4aea243a6a8772365141407c951f2c00c1eb76cc0307c3a95"
+        },
+        {
+          "bytes": 2850,
+          "kind": "report",
+          "path": "build/artifacts/demo_dungeon/demo_dungeon_cpu_qualification.json",
+          "sha256": "91999d227ff460209defb123f9058402299273ff09e6529381397e5f26dc810c"
+        }
+      ],
+      "asset_id": "demo-006-dungeon",
+      "cpu_bound_class": "PERIODIC",
+      "cpu_verdict": "ACCEPTED_OVER_PREFERRED",
+      "cpu_worst_service_cycles": 3083,
+      "title": "Beneath the Vaults"
+    },
+    {
+      "artifacts": [
+        {
+          "bytes": 3162,
+          "kind": "source",
+          "path": "build/artifacts/demo_overworld/demo_overworld.nmt",
+          "sha256": "a2e9a1d85d2c5f01ded893473cd0e22a04b45d91c273fe9057ebd42086118b7e"
+        },
+        {
+          "bytes": 55996,
+          "kind": "ir",
+          "path": "build/artifacts/demo_overworld/demo_overworld.ir.json",
+          "sha256": "a5de3333f5e69515a9c14a0d03e0daf7fce33460fa705141246d4335c24c2511"
+        },
+        {
+          "bytes": 4779,
+          "kind": "data",
+          "path": "build/artifacts/demo_overworld/demo_overworld_famistudio.s",
+          "sha256": "2a207edafed80c65c1f7bc3258a55fc7a419894256db2258e6107eaab5522bd9"
+        },
+        {
+          "bytes": 12044,
+          "kind": "source",
+          "path": "build/artifacts/demo_overworld/demo_overworld_famistudio.txt",
+          "sha256": "eff910e5281a945b40cb6b3b189ef1d7edf7a138013b6324c18be89e0250b432"
+        },
+        {
+          "bytes": 73744,
+          "kind": "rom",
+          "path": "build/artifacts/demo_overworld/demo_overworld.nes",
+          "sha256": "da4e70eaac1ee3aa08140d0a4c0978103c6df117768988b512a19afc2dfda819"
+        },
+        {
+          "bytes": 3475,
+          "kind": "nsf",
+          "path": "build/artifacts/demo_overworld/demo_overworld.nsf",
+          "sha256": "2a3595be261b78d40909b363dca8224097e6c36acf0a7db8e4b6beb53910d6ca"
+        },
+        {
+          "bytes": 1590902,
+          "kind": "model",
+          "path": "build/artifacts/demo_overworld/demo_overworld.wav",
+          "sha256": "e133340f184ae45dfc09ad35c0760b579c21c0edb7c948acc16f342e43d14f85"
+        },
+        {
+          "bytes": 289689,
+          "kind": "mp3",
+          "path": "build/artifacts/demo_overworld/demo_overworld.mp3",
+          "sha256": "1659ed392a35efb19b40e0533768648d5d30eecbfda813544ffbeb15898193b0"
+        },
+        {
+          "bytes": 2852,
+          "kind": "report",
+          "path": "build/artifacts/demo_overworld/demo_overworld_cpu_qualification.json",
+          "sha256": "804b3df8bdd210331feef0edcff8b115664724e3fc5a9c6889d9092e9cdb146c"
+        }
+      ],
+      "asset_id": "demo-003-overworld",
+      "cpu_bound_class": "PERIODIC",
+      "cpu_verdict": "ACCEPTED_OVER_PREFERRED",
+      "cpu_worst_service_cycles": 3324,
+      "title": "The Long Road"
+    },
+    {
+      "artifacts": [
+        {
+          "bytes": 3247,
+          "kind": "source",
+          "path": "build/artifacts/demo_village/demo_village.nmt",
+          "sha256": "6e1f61aea295338befcc4eec1970289878634e11422d4c7658a900981b8238c7"
+        },
+        {
+          "bytes": 29125,
+          "kind": "ir",
+          "path": "build/artifacts/demo_village/demo_village.ir.json",
+          "sha256": "9ba9188736df9d9757fa7797a7189a9d63f8ede04e371cb36e130b136e33813a"
+        },
+        {
+          "bytes": 4047,
+          "kind": "data",
+          "path": "build/artifacts/demo_village/demo_village_famistudio.s",
+          "sha256": "5ae9da97d94beef1161aa0196b386f02602dc1b6e6a6e23ff1492dcabb3eca6c"
+        },
+        {
+          "bytes": 9618,
+          "kind": "source",
+          "path": "build/artifacts/demo_village/demo_village_famistudio.txt",
+          "sha256": "086e558cdabe3603283c21133c2059983cae4d2add6d541726487e32e48633ea"
+        },
+        {
+          "bytes": 73744,
+          "kind": "rom",
+          "path": "build/artifacts/demo_village/demo_village.nes",
+          "sha256": "ff74206f8dd532f94933e0d57ab0928e98ba9c3036dca72ef1edbe24b9212ff9"
+        },
+        {
+          "bytes": 3347,
+          "kind": "nsf",
+          "path": "build/artifacts/demo_village/demo_village.nsf",
+          "sha256": "66b39d49845fd250a25c29f4999c1614f2882d0e9d5462e90012c27e33813696"
+        },
+        {
+          "bytes": 1966604,
+          "kind": "model",
+          "path": "build/artifacts/demo_village/demo_village.wav",
+          "sha256": "af82ce99f75caabeebfd60d0ca9eb0964928dd637179cb40460e479e9262e10d"
+        },
+        {
+          "bytes": 357817,
+          "kind": "mp3",
+          "path": "build/artifacts/demo_village/demo_village.mp3",
+          "sha256": "aae5107e629b10c159f708a28f7bd6e10e4c2bf9a32bc59a11b9eb169e22b83d"
+        },
+        {
+          "bytes": 2802,
+          "kind": "report",
+          "path": "build/artifacts/demo_village/demo_village_cpu_qualification.json",
+          "sha256": "dab6b04b91e4e4c85e0727f62b8a68a7bc8778575dbdbee2e88521751fb59bdb"
+        }
+      ],
+      "asset_id": "demo-002-village",
+      "cpu_bound_class": "PERIODIC",
+      "cpu_verdict": "ACCEPTED_OVER_PREFERRED",
+      "cpu_worst_service_cycles": 3380,
+      "title": "Hearthlight"
+    },
+    {
+      "artifacts": [
+        {
+          "bytes": 3778,
+          "kind": "source",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer.nmt",
+          "sha256": "29aa6a55388f9fb82c4beefa006b01a8bb6b546964cbf3d7e286ac14ee75970c"
+        },
+        {
+          "bytes": 41513,
+          "kind": "ir",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer.ir.json",
+          "sha256": "9e647b0c9eabdcd3d7c1adea35962c5ffe76e3f8d795bf22bed071248120f048"
+        },
+        {
+          "bytes": 4482,
+          "kind": "data",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer_famistudio.s",
+          "sha256": "73f6542b16e7a2c2204907175e591c45ed6a90e9f9f9872bf3feb9b759920a4a"
+        },
+        {
+          "bytes": 11485,
+          "kind": "source",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer_famistudio.txt",
+          "sha256": "d43e8b874e49f6d058fcafda1b4451555baa79d1590c6cc55a7f514b273a64b4"
+        },
+        {
+          "bytes": 73744,
+          "kind": "rom",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer.nes",
+          "sha256": "2bbdd1bb93a9d8b0de4af2a1c104754921c0206692cc21ae3a3b2d4deb13f0f3"
+        },
+        {
+          "bytes": 3419,
+          "kind": "nsf",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer.nsf",
+          "sha256": "a77dfe2a6a144f70d84350f58381199114653005a4bc1d510ecef9444e2f85b8"
+        },
+        {
+          "bytes": 1590902,
+          "kind": "model",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer.wav",
+          "sha256": "a5a9433b3551c9867556097f163c23655e759560efc2752f9a457e051f796a7a"
+        },
+        {
+          "bytes": 289689,
+          "kind": "mp3",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer.mp3",
+          "sha256": "b311535720c11bb2050ed2387a37ce67fc90bd069be4dccfe586508cafdc7cd6"
+        },
+        {
+          "bytes": 2768,
+          "kind": "report",
+          "path": "build/artifacts/demo_wayfarer/demo_wayfarer_cpu_qualification.json",
+          "sha256": "ddf4efe060e62b8ce27ee0d1259a260b10d857f3d3d9d8fd6e99d9f5d19d6f4c"
+        }
+      ],
+      "asset_id": "demo-001-wayfarer",
+      "cpu_bound_class": "PERIODIC",
+      "cpu_verdict": "ACCEPTED",
+      "cpu_worst_service_cycles": 2861,
+      "title": "The Wayfarer's Road"
+    }
+  ],
+  "milestone": "HMP-2 / HMP-2-R1",
+  "note": "Artifact IDENTITIES only. The artifacts themselves live under build/, which is never committed (docs/REPOSITORY_ARCHITECTURE.md 2.1). Every file is reproducible from the recorded source revision with `make qualify`, and these hashes are how a regenerated artifact is checked against the one that was qualified.",
+  "previews": [
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/arp_mystery.wav",
+          "sha256": "ad06b8fe172a05021b544fd83ea19151241aba0df2086d55b1ac29bd2607d2f1"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/arp_mystery.mp3",
+          "sha256": "e1e7de8826c733e675f8cd081851941e67bb32a6d5138b674c698d774e57838a"
+        }
+      ],
+      "id": "arp.mystery",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/bass_melodic.wav",
+          "sha256": "a6ba53cdcaf64413a6a310b403eefff5c56099f3eff129e01a48c5e07fdaf7b5"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/bass_melodic.mp3",
+          "sha256": "f3658ff87e34873b1e0b3b482602124e2baf9d1cda80d77dac49f6fbfb7e8651"
+        }
+      ],
+      "id": "bass.melodic",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/bass_percussive.wav",
+          "sha256": "fe00f2453430f1cbb9c79e990ab9bea03ce9af8b6526ba59670f24eb230e3c35"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/bass_percussive.mp3",
+          "sha256": "a62681437385a9c63a36a614168bf1a003d962a9e9273e85aaaacd0f38ec36c4"
+        }
+      ],
+      "id": "bass.percussive",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/bass_short.wav",
+          "sha256": "0c691f3f6c782bdd67953a35bf1589b7d729123c8c90ba71b2f78f67500ceff7"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/bass_short.mp3",
+          "sha256": "1fc13b3e95b17d393ccfa0e0b8794d07a46ad83f565cc51948b9ea97b205fbf9"
+        }
+      ],
+      "id": "bass.short",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/bass_sustained.wav",
+          "sha256": "ebdb0536a79f34df3ae748369e558f6e5a5db4b80317f36c9f40be8291c03a45"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/bass_sustained.mp3",
+          "sha256": "a5cc14b67c53447a1f3d128300aba709f6cbf493896e6adecf1ceaeafdf7f505"
+        }
+      ],
+      "id": "bass.sustained",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/bass_walking.wav",
+          "sha256": "a123f9a23e72458ba7f198b6a5ba93d6c081aaedb7c0e256278d81288e2d096a"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/bass_walking.mp3",
+          "sha256": "38969636af211270c49c87435fc9e0e91c2512964607d8933c1adb3d8f2fc288"
+        }
+      ],
+      "id": "bass.walking",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/bell_chime.wav",
+          "sha256": "159a6b44c83e1e221a3e39dec713885743954950785ac88f53c6c1bd68ed0c8e"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/bell_chime.mp3",
+          "sha256": "1fbf1e01e687adb42c3ca15ee0e89aacb343812f7fcba5961d58da99dc62862c"
+        }
+      ],
+      "id": "bell.chime",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/brass_fanfare.wav",
+          "sha256": "5c58034aeb7e19278a1f4873810e7bb154b1000dbd70dbeee31f51ec7e9e81d1"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/brass_fanfare.mp3",
+          "sha256": "e4961db6d53722379c25fb2e24883f95d6fbe0c750b44e17abc7ccf21ae45925"
+        }
+      ],
+      "id": "brass.fanfare",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/harmony_warm.wav",
+          "sha256": "9548c336297edd42ee2c110128324f5506dafc85df9f9040b715a529b79379f2"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/harmony_warm.mp3",
+          "sha256": "c29b6e657861858aef18aefcc8f5011b905e568ad146f23cd48afaed921701f9"
+        }
+      ],
+      "id": "harmony.warm",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/lead_clear.wav",
+          "sha256": "8c92dc7ab17b82f6dbf9dc7602504b8f53688752a17f9dd27f7346d8e777e855"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/lead_clear.mp3",
+          "sha256": "e2137d16b873888407af033fa4651add617b32207084849f5bfb615b218982c1"
+        }
+      ],
+      "id": "lead.clear",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/lead_dramatic.wav",
+          "sha256": "f7212fd9056eb6c1d81ae7a3d3c58a6c25efa1431d96b9ab2fb42e685a29dc6f"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/lead_dramatic.mp3",
+          "sha256": "60474b8255df1be60817b46ae0fb17f8e48865c8b46a539ceef302758ca9a3c4"
+        }
+      ],
+      "id": "lead.dramatic",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/lead_flute.wav",
+          "sha256": "51502d23720ac2f462249c8536840b85132cfab2fcd341d904f3f6948d717713"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/lead_flute.mp3",
+          "sha256": "d86fb539b1b4f41b60c991d1b8da340a00c78266d4779e0ca7b42decbefafaec"
+        }
+      ],
+      "id": "lead.flute",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/lead_soft.wav",
+          "sha256": "93c30dd21039b096b297e0e42256076160e94de023c63788645f21b90849660b"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/lead_soft.mp3",
+          "sha256": "f0cf423d83dbb30ebfd062b17ef7fbe2cb89b2d301c7752d957ec5653e9512c2"
+        }
+      ],
+      "id": "lead.soft",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/pad_strings.wav",
+          "sha256": "0faedfedbdb9813dfbd2e1cb6e31fa664fe6b90cc582515e88ebe01c8b0cb3ef"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/pad_strings.mp3",
+          "sha256": "0a0eee8d2a9363ce2c8f8e856b3ba063d235aba9aa40909c1c4696a413e1c427"
+        }
+      ],
+      "id": "pad.strings",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_cymbal.wav",
+          "sha256": "97216e1a4e988a6535d0a4430389e937f0095e1e3704d781916ba525b681dead"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_cymbal.mp3",
+          "sha256": "5fffa3ab1867fa79aa545b05cb34ee8e72327eb75029f4e4bf738ddde150d8d7"
+        }
+      ],
+      "id": "perc.cymbal",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_hat_closed.wav",
+          "sha256": "c5e211f2b770ecf0e683cd97d500f5197c614c795f2e26ff6bb7b3cd11f1a38b"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_hat_closed.mp3",
+          "sha256": "778c296118ef88d7cb6f2a1f08be4989879145585e9aed2467ede82ec8a895dd"
+        }
+      ],
+      "id": "perc.hat_closed",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_hat_open.wav",
+          "sha256": "440dba496400bab5d6341ee68064fb7612f51d88735d9c4ec3b27f255b1dd68a"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_hat_open.mp3",
+          "sha256": "c188e76981e067e9a9bc50e39c496a9f176a3c5735883f5e3c65bfe9b3a1c915"
+        }
+      ],
+      "id": "perc.hat_open",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_kick.wav",
+          "sha256": "1d318f418f7db2cefeb8cb67094c4b3b90a418c031c020d1988635e80a7896c6"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_kick.mp3",
+          "sha256": "e6c47619f36764432aa638f8750b765b2b079a1718e93336700b8c2139da22c1"
+        }
+      ],
+      "id": "perc.kick",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_snare.wav",
+          "sha256": "23679365d2615d9faa888c493b32bee2aceaea6c6e67b464e89b488a708a0e69"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_snare.mp3",
+          "sha256": "c24813f7c1ca4e8b5b72d926f874dd7dd33c3dbec7cc8ae3151c115c94c37649"
+        }
+      ],
+      "id": "perc.snare",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_tick.wav",
+          "sha256": "66c51f3bbdadf74941b6bd60b81a269e832823f3abb5c648e2a6e8485f30f3e5"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_tick.mp3",
+          "sha256": "ff7758c399ed4000fb26522c49f14fb46ad2c2df231303417d0b8e57c52613e4"
+        }
+      ],
+      "id": "perc.tick",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 551854,
+          "path": "build/previews/instruments/perc_tom.wav",
+          "sha256": "d00f56980acc1268129ae0445c95977533ce256075eec4793c4dc489573df422"
+        },
+        {
+          "bytes": 101190,
+          "path": "build/previews/instruments/perc_tom.mp3",
+          "sha256": "5043ea532330dfaf87b763c36990541718ab5477597a7c37f099ff9f181f5988"
+        }
+      ],
+      "id": "perc.tom",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/pluck_harpsichord.wav",
+          "sha256": "226946b53d931560c3ca89f82b6d01944256f79f4060d46333952cee6d8b1f27"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/pluck_harpsichord.mp3",
+          "sha256": "5e85383b9f285cd45fd78c24fd7ca9429cef699624bf2dca90be4753bc2ddb8a"
+        }
+      ],
+      "id": "pluck.harpsichord",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 661922,
+          "path": "build/previews/instruments/pluck_string.wav",
+          "sha256": "7af3a4d55618a0b8c33dccefd8375152d9384d037dea856d3c109fb7a19c3bb0"
+        },
+        {
+          "bytes": 121252,
+          "path": "build/previews/instruments/pluck_string.mp3",
+          "sha256": "8d78d434456d692f17d0423fb42e44b9fa38ac30675ff465e04adbb7ef10b73d"
+        }
+      ],
+      "id": "pluck.string",
+      "kind": "instrument"
+    },
+    {
+      "files": [
+        {
+          "bytes": 108644,
+          "path": "build/previews/effects/battle_defeat.wav",
+          "sha256": "a851da64f1514e73f10d5f4f5219b283d986783f41ff4bdc66e659237386137a"
+        },
+        {
+          "bytes": 20942,
+          "path": "build/previews/effects/battle_defeat.mp3",
+          "sha256": "3c40e315b1af07a01edae2fa2b18ea6ae3e1af320c642819d3854a45c4f4abc2"
+        }
+      ],
+      "id": "battle.defeat",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 105710,
+          "path": "build/previews/effects/battle_fire.wav",
+          "sha256": "bd3d74bba7cfeefe697b2a0079f3853ebce9d0832ac9132cc328bed7e9186292"
+        },
+        {
+          "bytes": 20106,
+          "path": "build/previews/effects/battle_fire.mp3",
+          "sha256": "88689a32682816feab6b990eb57a3b2976755e0d7803a9f369ede5caf74cfb6d"
+        }
+      ],
+      "id": "battle.fire",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 89566,
+          "path": "build/previews/effects/battle_heal.wav",
+          "sha256": "9c29fff346df93db2662d5e384dd1d8558af2a2bdc0ceab30279c136fdb8d3a6"
+        },
+        {
+          "bytes": 17180,
+          "path": "build/previews/effects/battle_heal.mp3",
+          "sha256": "4c05b26d5a963edc0d9c9ebb405d54b73fd1dfdc3fbcb6a4f0d1913a191a8653"
+        }
+      ],
+      "id": "battle.heal",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 82228,
+          "path": "build/previews/effects/battle_ice.wav",
+          "sha256": "6e7ad95b696df173258c9d1976e514f937105f8bc3151216b965e2a9a9640785"
+        },
+        {
+          "bytes": 15926,
+          "path": "build/previews/effects/battle_ice.mp3",
+          "sha256": "efaffb6c4bfc6bc1ad7c904fee9b72b3617f30cdb210be68669f3dac96bf6b49"
+        }
+      ],
+      "id": "battle.ice",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 73422,
+          "path": "build/previews/effects/battle_impact.wav",
+          "sha256": "7625155b9785ce74650d2f9b4c1c6052b787488686cf30119e676db273979c55"
+        },
+        {
+          "bytes": 14254,
+          "path": "build/previews/effects/battle_impact.mp3",
+          "sha256": "0a4c084d25e6494b9f7abb8366423ca4546b11113d2116a1b39c5bbed1199af5"
+        }
+      ],
+      "id": "battle.impact",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 85162,
+          "path": "build/previews/effects/battle_magic.wav",
+          "sha256": "7eb91e8e05cf96817037d2adb888c39781ab85f4c68162dc485b0c8ba777f7b1"
+        },
+        {
+          "bytes": 16344,
+          "path": "build/previews/effects/battle_magic.mp3",
+          "sha256": "34738db697c2e215109792fa14f3d66d66a4397abca6ced0fdb9b9c1e1e5e48c"
+        }
+      ],
+      "id": "battle.magic",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 69020,
+          "path": "build/previews/effects/battle_miss.wav",
+          "sha256": "f0a19a067b35ca5d298a4b73913e9387c3cae3e66a590ca53beee30b42b38946"
+        },
+        {
+          "bytes": 13418,
+          "path": "build/previews/effects/battle_miss.mp3",
+          "sha256": "1758337fe1374cf9819e275f6710833b9c4145be2eaa9debfd6a511c1d5fc660"
+        }
+      ],
+      "id": "battle.miss",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 88098,
+          "path": "build/previews/effects/battle_status.wav",
+          "sha256": "155cca92b802e01886a88b77131f4f3561a3edd6d540c722b87463f16572f81b"
+        },
+        {
+          "bytes": 17180,
+          "path": "build/previews/effects/battle_status.mp3",
+          "sha256": "a2ef55f05ea773a03f30ee82587ccbc71314d2d70b044978fba01a82d0cd9af4"
+        }
+      ],
+      "id": "battle.status",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 73422,
+          "path": "build/previews/effects/battle_sword.wav",
+          "sha256": "d66990438b7e8dba590e4638c59aa7d153ddbb5a069326ce503d0ab07ba360d7"
+        },
+        {
+          "bytes": 14254,
+          "path": "build/previews/effects/battle_sword.mp3",
+          "sha256": "27f7b8dbe6134c4500f0ecb14feb050399fb982c1af47d03c9c804398d9fbd7c"
+        }
+      ],
+      "id": "battle.sword",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 91034,
+          "path": "build/previews/effects/battle_thunder.wav",
+          "sha256": "b23357a7eff7c146ca3c15dd29a0d6ba1627d5f96715857f8aad36a6847bec84"
+        },
+        {
+          "bytes": 17598,
+          "path": "build/previews/effects/battle_thunder.mp3",
+          "sha256": "42b642b3229515ba1d198a0c1626963f528497c9ed87107a8773beea5d5b6807"
+        }
+      ],
+      "id": "battle.thunder",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 70488,
+          "path": "build/previews/effects/ui_cancel.wav",
+          "sha256": "ff7d427a9fe45689013f7bb9daa39aba9c3f5248043ba6b133c56beaf69aa9ae"
+        },
+        {
+          "bytes": 13836,
+          "path": "build/previews/effects/ui_cancel.mp3",
+          "sha256": "d5b8cce94a45c4f89f13f9ea4f48947977d1ea547658df0d41f8b89321e9d13b"
+        }
+      ],
+      "id": "ui.cancel",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 70488,
+          "path": "build/previews/effects/ui_confirm.wav",
+          "sha256": "4bebfdfc83dc969a8bcd0ac349628f8e15203af379387e8481a6eba26682aa0b"
+        },
+        {
+          "bytes": 13836,
+          "path": "build/previews/effects/ui_confirm.mp3",
+          "sha256": "f53d5d2cbabd032166f3ef208a294aac4c4c071c98a6fe97a6cc691165aacc99"
+        }
+      ],
+      "id": "ui.confirm",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 61682,
+          "path": "build/previews/effects/ui_cursor.wav",
+          "sha256": "564ab620f353d66e97c7a8597727e0f6bc03fbf151e131d854e85e3d58823b32"
+        },
+        {
+          "bytes": 12164,
+          "path": "build/previews/effects/ui_cursor.mp3",
+          "sha256": "cee6c3eabf4400f4e2be04f283f4da60ced7831c30bf2031e1259653aed33d80"
+        }
+      ],
+      "id": "ui.cursor",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 70488,
+          "path": "build/previews/effects/ui_invalid.wav",
+          "sha256": "feada307f91a5758097d834ae14d62cb8f1e8d33ccb118e57bf5d27c88788657"
+        },
+        {
+          "bytes": 13836,
+          "path": "build/previews/effects/ui_invalid.mp3",
+          "sha256": "5768835a7727ecad62d705a66d1d5b17f8a65bd77801df5ff2f50238419d7af9"
+        }
+      ],
+      "id": "ui.invalid",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 67552,
+          "path": "build/previews/effects/ui_menu_close.wav",
+          "sha256": "97df07bd381d068e089bb8896ea456012e439d42e5fd4b344e54c67f6e7d038d"
+        },
+        {
+          "bytes": 13418,
+          "path": "build/previews/effects/ui_menu_close.mp3",
+          "sha256": "55a117b300a3c4f9e5dc5d45eec54195852ba6c316e2c5d290d206107f6a4f4a"
+        }
+      ],
+      "id": "ui.menu_close",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 67552,
+          "path": "build/previews/effects/ui_menu_open.wav",
+          "sha256": "76c4373b429fb913ecb712b495d9f2b5bceb7fcf83939fec0ec99b4d52367746"
+        },
+        {
+          "bytes": 13418,
+          "path": "build/previews/effects/ui_menu_open.mp3",
+          "sha256": "700121c07f1cb68b9f65968edbcbee337f9aa71a807d1d797afe2f405182efd7"
+        }
+      ],
+      "id": "ui.menu_open",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 88098,
+          "path": "build/previews/effects/world_chest_open.wav",
+          "sha256": "410017d21b889d307b15ea741b0aa5ec4a1dd3c1d4801d871f9cc2cce5e5540a"
+        },
+        {
+          "bytes": 17180,
+          "path": "build/previews/effects/world_chest_open.mp3",
+          "sha256": "1fae572c35c4ecf553f280387007ca7e2b7040d2976765225a219588eb59b44a"
+        }
+      ],
+      "id": "world.chest_open",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 88098,
+          "path": "build/previews/effects/world_door_open.wav",
+          "sha256": "097f9e4a93b1b40314702264e3bebf9dd6e650dcd9b7770402e1c388233ee8ec"
+        },
+        {
+          "bytes": 17180,
+          "path": "build/previews/effects/world_door_open.mp3",
+          "sha256": "150c75e44bba7b55e16df0ee1aa0501c3699d74c841feb07302996207f775f06"
+        }
+      ],
+      "id": "world.door_open",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 63150,
+          "path": "build/previews/effects/world_footstep.wav",
+          "sha256": "bae3a945a5a8aed4672ea252909a0748a664c41d5165e6518cd4e38c71579a2e"
+        },
+        {
+          "bytes": 12582,
+          "path": "build/previews/effects/world_footstep.mp3",
+          "sha256": "3820d4794c81ce8f174d8b9a9695d19bf8385b4a2597857bd984e72b28aa69c2"
+        }
+      ],
+      "id": "world.footstep",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 66084,
+          "path": "build/previews/effects/world_interact.wav",
+          "sha256": "9d3cb7c9a6ffdf27524f92e6d28e43a3fb6b763f95a7b45377228b228202ee79"
+        },
+        {
+          "bytes": 13000,
+          "path": "build/previews/effects/world_interact.mp3",
+          "sha256": "8a4761d162e77b1d5e21b905d30fb4620d6d97c8f002a7d7e860ede9ac3b7152"
+        }
+      ],
+      "id": "world.interact",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 79292,
+          "path": "build/previews/effects/world_item_get.wav",
+          "sha256": "dba7583aea1d59fc280c2271ed27842970e23c94cf748aeed7471cbabcb09d05"
+        },
+        {
+          "bytes": 15508,
+          "path": "build/previews/effects/world_item_get.mp3",
+          "sha256": "c4ca199143534d0d94c6c24a4806729d1350cb46a52d727887ebf93126b77c71"
+        }
+      ],
+      "id": "world.item_get",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 88098,
+          "path": "build/previews/effects/world_save.wav",
+          "sha256": "48d4a6d1989f8c7cad7192d8a56aca5fe716ac1ac31d799a1fab119abcac3125"
+        },
+        {
+          "bytes": 17180,
+          "path": "build/previews/effects/world_save.mp3",
+          "sha256": "a31348c9c4512322c9a734e1822f0c3e19dcf55da68ef5808d9ea7951e6eb020"
+        }
+      ],
+      "id": "world.save",
+      "kind": "effect"
+    },
+    {
+      "files": [
+        {
+          "bytes": 2054658,
+          "path": "build/previews/music/demo_village.wav",
+          "sha256": "9c933789b00fdafb18a7e4113a05183ada552daf3edd0b8a76f42c822523896d"
+        },
+        {
+          "bytes": 373699,
+          "path": "build/previews/music/demo_village.mp3",
+          "sha256": "9d8bc5f933dd24207fbc9587bf19efc6bd17a91b6147e17b1ef7ea4850a0b66d"
+        }
+      ],
+      "id": "demo-002-village",
+      "kind": "arrangement"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1678958,
+          "path": "build/previews/music/demo_overworld.wav",
+          "sha256": "4c2c0cfb5af541644e76993103c1ea37af2512bee632cb6ac95d8d54f5d65734"
+        },
+        {
+          "bytes": 305572,
+          "path": "build/previews/music/demo_overworld.mp3",
+          "sha256": "2cb4ff23f62eb063219f8faddbc49f5622d323620a8f162bf351217087b4c28b"
+        }
+      ],
+      "id": "demo-003-overworld",
+      "kind": "arrangement"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1303256,
+          "path": "build/previews/music/demo_battle.wav",
+          "sha256": "85e730194b3ffa4037d402601e346ff1bbb4792c12f4a28877cbefe72687daa1"
+        },
+        {
+          "bytes": 237444,
+          "path": "build/previews/music/demo_battle.mp3",
+          "sha256": "34f1b65726c723f3a166675796769f608459910650568329d126f334c5c9096e"
+        }
+      ],
+      "id": "demo-004-battle",
+      "kind": "arrangement"
+    },
+    {
+      "files": [
+        {
+          "bytes": 2430360,
+          "path": "build/previews/music/demo_character.wav",
+          "sha256": "14e9342b8eb9c8862d0dc6e9f18a05e659848d267492a28a534f83ce8e7c6a55"
+        },
+        {
+          "bytes": 441826,
+          "path": "build/previews/music/demo_character.mp3",
+          "sha256": "a0a984ad9d1e939845a1a6999eaadff31daad3f2fa68493431cc6652893b93a6"
+        }
+      ],
+      "id": "demo-005-character",
+      "kind": "arrangement"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1866808,
+          "path": "build/previews/music/demo_dungeon.wav",
+          "sha256": "fc00502e84c23c3875f4817005125c8795f0cb524930a3efa13a9c8742896985"
+        },
+        {
+          "bytes": 339844,
+          "path": "build/previews/music/demo_dungeon.mp3",
+          "sha256": "b9fc2f7a4c76887d9645b4cd6068e492199d3bce8f8de4a4e283106235322a09"
+        }
+      ],
+      "id": "demo-006-dungeon",
+      "kind": "arrangement"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1678958,
+          "path": "build/previews/music/demo_wayfarer.wav",
+          "sha256": "43ee03a4b1380b941eaaac6a3b46c956386ea8b7740ed039bd7585513624dbb4"
+        },
+        {
+          "bytes": 305572,
+          "path": "build/previews/music/demo_wayfarer.mp3",
+          "sha256": "f6bcd305443cfb11f6a1eca3425c6b2593972a7010fe81ffae778245f752fdf3"
+        }
+      ],
+      "id": "demo-001-wayfarer",
+      "kind": "arrangement"
+    }
+  ],
+  "review_package": {
+    "effects": 22,
+    "files": 151,
+    "instruments": 23,
+    "total_bytes": 33065673
+  },
+  "source_revision": "10d1b0a41baa0f3c010d8be13b16a82520d8856d"
+}

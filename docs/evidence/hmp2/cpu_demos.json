@@ -1,0 +1,652 @@
+[
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-002-village",
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 419,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 5123,
+      "loop_frames": 1280,
+      "looping": true,
+      "pass_maxima": [
+        3016,
+        3016,
+        3016
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1280 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1280
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": true,
+      "first_call_cycles": 3571
+    },
+    "measured": {
+      "calls": 5123,
+      "margin_to_hard_limit": 120,
+      "margin_to_preferred": -16,
+      "max": 3016,
+      "max_including_effects": 3380,
+      "mean": 1685.3,
+      "median": 1662,
+      "min": 1456,
+      "p90": 1723,
+      "p99": 2507,
+      "worst_frame": 640,
+      "worst_frame_events": [
+        "noise @640: rest",
+        "pulse1 @640: note 74",
+        "pulse2 @640: note 62",
+        "triangle @640: note 38"
+      ]
+    },
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3380 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 120 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3380,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2563,
+          "max": 3380,
+          "median": 1725,
+          "period_frames": 17
+        },
+        {
+          "calls": 2563,
+          "max": 3028,
+          "median": 1719,
+          "period_frames": 23
+        },
+        {
+          "calls": 2563,
+          "max": 3380,
+          "median": 1675,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_village.nmt",
+    "title": "Hearthlight",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-003-overworld",
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 547,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 4099,
+      "loop_frames": 1024,
+      "looping": true,
+      "pass_maxima": [
+        3110,
+        3110,
+        3110
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1024 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1024
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3479
+    },
+    "measured": {
+      "calls": 4099,
+      "margin_to_hard_limit": 176,
+      "margin_to_preferred": -110,
+      "max": 3110,
+      "max_including_effects": 3324,
+      "mean": 1712.7,
+      "median": 1652,
+      "min": 1467,
+      "p90": 1782,
+      "p99": 2777,
+      "worst_frame": 512,
+      "worst_frame_events": [
+        "noise @512: instrument perc.kick",
+        "noise @512: note 13",
+        "pulse1 @512: note 79",
+        "pulse2 @512: rest",
+        "triangle @512: note 43"
+      ]
+    },
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3324 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 176 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3324,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2051,
+          "max": 3324,
+          "median": 1755,
+          "period_frames": 17
+        },
+        {
+          "calls": 2051,
+          "max": 3306,
+          "median": 1692,
+          "period_frames": 23
+        },
+        {
+          "calls": 2051,
+          "max": 3306,
+          "median": 1686,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_overworld.nmt",
+    "title": "The Long Road",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-004-battle",
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 665,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 3075,
+      "loop_frames": 768,
+      "looping": true,
+      "pass_maxima": [
+        3086,
+        3086,
+        3086
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 768 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 768
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3458
+    },
+    "measured": {
+      "calls": 3075,
+      "margin_to_hard_limit": 57,
+      "margin_to_preferred": -86,
+      "max": 3086,
+      "max_including_effects": 3443,
+      "mean": 1725.9,
+      "median": 1621,
+      "min": 1357,
+      "p90": 2084,
+      "p99": 3078,
+      "worst_frame": 648,
+      "worst_frame_events": [
+        "noise @648: instrument perc.snare",
+        "noise @648: note 4",
+        "pulse1 @648: note 81",
+        "pulse2 @648: note 64",
+        "triangle @648: note 40"
+      ]
+    },
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3443 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 57 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3443,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 1539,
+          "max": 3443,
+          "median": 1728,
+          "period_frames": 17
+        },
+        {
+          "calls": 1539,
+          "max": 3418,
+          "median": 1695,
+          "period_frames": 23
+        },
+        {
+          "calls": 1539,
+          "max": 3418,
+          "median": 1666,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_battle.nmt",
+    "title": "Clash of Banners",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-005-character",
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 389,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 6147,
+      "loop_frames": 1536,
+      "looping": true,
+      "pass_maxima": [
+        2782,
+        2782,
+        2782
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1536 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1536
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3124
+    },
+    "measured": {
+      "calls": 6147,
+      "margin_to_hard_limit": 327,
+      "margin_to_preferred": 218,
+      "max": 2782,
+      "max_including_effects": 3173,
+      "mean": 1559.2,
+      "median": 1537,
+      "min": 1368,
+      "p90": 1606,
+      "p99": 2263,
+      "worst_frame": 384,
+      "worst_frame_events": [
+        "pulse1 @384: note 76",
+        "pulse2 @384: rest",
+        "triangle @384: note 40"
+      ]
+    },
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3173 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 327 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3173,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 3075,
+          "max": 3173,
+          "median": 1621,
+          "period_frames": 17
+        },
+        {
+          "calls": 3075,
+          "max": 2930,
+          "median": 1550,
+          "period_frames": 23
+        },
+        {
+          "calls": 3075,
+          "max": 2948,
+          "median": 1550,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_character.nmt",
+    "title": "What the River Took",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-006-dungeon",
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 369,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 4611,
+      "loop_frames": 1152,
+      "looping": true,
+      "pass_maxima": [
+        2821,
+        2821,
+        2821
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1152 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1152
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3111
+    },
+    "measured": {
+      "calls": 4611,
+      "margin_to_hard_limit": 417,
+      "margin_to_preferred": 179,
+      "max": 2821,
+      "max_including_effects": 3083,
+      "mean": 1728.4,
+      "median": 1702,
+      "min": 1411,
+      "p90": 1835,
+      "p99": 2210,
+      "worst_frame": 432,
+      "worst_frame_events": [
+        "noise @432: instrument perc.tom",
+        "noise @432: note 8",
+        "pulse1 @432: note 66",
+        "pulse2 @432: rest",
+        "triangle @432: note 42"
+      ]
+    },
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3083 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 417 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3083,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2307,
+          "max": 3081,
+          "median": 1795,
+          "period_frames": 17
+        },
+        {
+          "calls": 2307,
+          "max": 3083,
+          "median": 1760,
+          "period_frames": 23
+        },
+        {
+          "calls": 2307,
+          "max": 3083,
+          "median": 1738,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_dungeon.nmt",
+    "title": "Beneath the Vaults",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-001-wayfarer",
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 491,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 4099,
+      "loop_frames": 1024,
+      "looping": true,
+      "pass_maxima": [
+        2582,
+        2582,
+        2582
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1024 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1024
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3112
+    },
+    "measured": {
+      "calls": 4099,
+      "margin_to_hard_limit": 639,
+      "margin_to_preferred": 418,
+      "max": 2582,
+      "max_including_effects": 2861,
+      "mean": 1585.3,
+      "median": 1548,
+      "min": 1200,
+      "p90": 1790,
+      "p99": 2383,
+      "worst_frame": 480,
+      "worst_frame_events": [
+        "noise @480: note 9",
+        "pulse1 @480: note 72",
+        "pulse2 @480: note 60",
+        "triangle @480: rest"
+      ]
+    },
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 2861 cycles against a preferred target of 3000, leaving 139 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 2861,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2051,
+          "max": 2861,
+          "median": 1627,
+          "period_frames": 17
+        },
+        {
+          "calls": 2051,
+          "max": 2755,
+          "median": 1605,
+          "period_frames": 23
+        },
+        {
+          "calls": 2051,
+          "max": 2687,
+          "median": 1583,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_wayfarer.nmt",
+    "title": "The Wayfarer's Road",
+    "verdict": "ACCEPTED"
+  }
+]

@@ -1,0 +1,347 @@
+{
+  "accounting_authority": "Every byte figure here is the full MUSICDATA segment size, checked against ld65 by tools/verify_accounting.py. An instrument record is 8 bytes (four 16-bit envelope pointers); the header, song record, sample stub and tempo envelope are counted.",
+  "alternative_window_b": {
+    "conflict": "Window B is the host engine's second resource window: world_configure_banks maps the map-data bank there for a whole scene and the streamer reads through it. Audio data there would put a bank switch inside a window the streamer reads from.",
+    "description": "The runtime executes from window A and dereferences its sequence pointers into window B, so the data needs no runtime duplication at all.",
+    "estimated_extra_cycles_per_frame": 30,
+    "music_bytes_per_bank_if_pursued": 8192,
+    "status": "Technically available, architecturally expensive, and NOT RECOMMENDED without a Headquarters decision on window B ownership. Not modelled as a baseline and not authorised."
+  },
+  "baseline_switchable_bank": {
+    "bank_bytes": 8192,
+    "binding_limit": "the 8 KiB bank size",
+    "fixed_bank_cost": "41 bytes for the trampoline, paid once",
+    "music_bytes_per_bank": 4639,
+    "per_frame_cost": "123 cycles of banking overhead, measured",
+    "placement": "the runtime and its music data share one SWITCHABLE bank, entered once per frame through a 41-byte fixed-bank trampoline. The runtime is duplicated into every audio bank. This is bench/cfg/banked.cfg and is what every CPU measurement here was taken against.",
+    "runtime_bytes_per_bank": 2757,
+    "sound_effects_bytes_per_bank": 796,
+    "tracks_per_bank": 10,
+    "tracks_per_bank_by_index_ceiling": 18,
+    "tracks_per_bank_by_size": 10,
+    "why": "HMP-0 ratified bank 63 at zero remaining authorised capacity and found bank 62's largest free run to be about 1351 bytes, against a 2757-byte runtime. A fixed-bank placement is not available."
+  },
+  "compositions": {
+    "demonstrations": [
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 32,
+        "instruments": 4,
+        "length_frames": 1280,
+        "phrases": 8,
+        "seconds": 21.3,
+        "source": "music/demo_village.nmt",
+        "stream_bytes": 361,
+        "title": "Hearthlight",
+        "total_data_bytes": 419
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 40,
+        "instruments": 5,
+        "length_frames": 1024,
+        "phrases": 9,
+        "seconds": 17.0,
+        "source": "music/demo_overworld.nmt",
+        "stream_bytes": 481,
+        "title": "The Long Road",
+        "total_data_bytes": 547
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 48,
+        "instruments": 6,
+        "length_frames": 768,
+        "phrases": 9,
+        "seconds": 12.8,
+        "source": "music/demo_battle.nmt",
+        "stream_bytes": 591,
+        "title": "Clash of Banners",
+        "total_data_bytes": 665
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 24,
+        "instruments": 3,
+        "length_frames": 1536,
+        "phrases": 6,
+        "seconds": 25.6,
+        "source": "music/demo_character.nmt",
+        "stream_bytes": 339,
+        "title": "What the River Took",
+        "total_data_bytes": 389
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 32,
+        "instruments": 4,
+        "length_frames": 1152,
+        "phrases": 8,
+        "seconds": 19.2,
+        "source": "music/demo_dungeon.nmt",
+        "stream_bytes": 311,
+        "title": "Beneath the Vaults",
+        "total_data_bytes": 369
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 40,
+        "instruments": 5,
+        "length_frames": 1024,
+        "phrases": 5,
+        "seconds": 17.0,
+        "source": "music/demo_wayfarer.nmt",
+        "stream_bytes": 425,
+        "title": "The Wayfarer's Road",
+        "total_data_bytes": 491
+      }
+    ],
+    "diagnostics": [
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 32,
+        "instruments": 4,
+        "length_frames": 481,
+        "phrases": 0,
+        "seconds": 8.0,
+        "source": "music/bench1_quartet.nmt",
+        "stream_bytes": 291,
+        "title": "Diagnostic 1: Quartet",
+        "total_data_bytes": 349
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 32,
+        "instruments": 4,
+        "length_frames": 481,
+        "phrases": 0,
+        "seconds": 8.0,
+        "source": "music/bench2_envelopes.nmt",
+        "stream_bytes": 343,
+        "title": "Diagnostic 2: Envelopes",
+        "total_data_bytes": 401
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 24,
+        "instruments": 3,
+        "length_frames": 874,
+        "phrases": 14,
+        "seconds": 14.5,
+        "source": "music/bench3_patterns.nmt",
+        "stream_bytes": 405,
+        "title": "Diagnostic 3: Patterns",
+        "total_data_bytes": 455
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 16,
+        "instruments": 2,
+        "length_frames": 1154,
+        "phrases": 0,
+        "seconds": 19.2,
+        "source": "music/bench4_vibrato.nmt",
+        "stream_bytes": 325,
+        "title": "Diagnostic 4: Vibrato",
+        "total_data_bytes": 367
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 32,
+        "instruments": 4,
+        "length_frames": 385,
+        "phrases": 2,
+        "seconds": 6.4,
+        "source": "music/bench6_stress.nmt",
+        "stream_bytes": 638,
+        "title": "Diagnostic 6: Stress",
+        "total_data_bytes": 696
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 24,
+        "instruments": 3,
+        "length_frames": 433,
+        "phrases": 0,
+        "seconds": 7.2,
+        "source": "music/bench7_expression.nmt",
+        "stream_bytes": 176,
+        "title": "Diagnostic 7: Expression",
+        "total_data_bytes": 226
+      },
+      {
+        "fixed_overhead_bytes": 26,
+        "instrument_table_bytes": 16,
+        "instruments": 2,
+        "length_frames": 512,
+        "phrases": 2,
+        "seconds": 8.5,
+        "source": "music/bench8_relative.nmt",
+        "stream_bytes": 139,
+        "title": "Diagnostic 8: Relative",
+        "total_data_bytes": 181
+      }
+    ]
+  },
+  "hypothetical_fixed_bank": {
+    "music_bytes_per_bank": 7396,
+    "overstatement_vs_baseline_bytes": 2757,
+    "status": "NOT AVAILABLE in the production engine. Reported only so the difference from the baseline is visible, and because the pre-R1 model used this as its baseline.",
+    "tracks_per_bank": 16,
+    "tracks_per_bank_by_size": 16
+  },
+  "length_caveat": "The five arrangements average 19 seconds. Full-length RPG cues commonly run two to four times that, and a track's compiled size grows with its DISTINCT material rather than with its duration. A planning multiplier of 2x to 3x is prudent for cues of two minutes or more, and that multiplier is a JUDGEMENT, not a measurement: nothing in this repository has compiled a cue longer than 26 seconds.",
+  "limits": {
+    "bank_bytes": 8192,
+    "collection_header_bytes": 5,
+    "far_call_cycles": 123,
+    "instrument_record_bytes": 8,
+    "max_songs_per_collection": 18,
+    "runtime_bytes": 2757,
+    "runtime_ram_bytes": 201,
+    "runtime_zeropage_bytes": 8,
+    "song_record_bytes": 14,
+    "trampoline_bytes": 41
+  },
+  "measured_per_track": {
+    "demonstrations_standalone": {
+      "count": 6,
+      "max": 665,
+      "mean": 480.0,
+      "median": 491,
+      "min": 369
+    },
+    "diagnostics_standalone": {
+      "count": 7,
+      "max": 696,
+      "mean": 382.1,
+      "median": 367,
+      "min": 181
+    },
+    "marginal_in_a_collection": {
+      "cumulative_totals": [
+        419,
+        934,
+        1494,
+        1851,
+        2188
+      ],
+      "first_track_bytes": 419,
+      "marginal_bytes": [
+        515,
+        560,
+        357,
+        337
+      ],
+      "marginal_max": 560,
+      "marginal_mean": 442.2
+    },
+    "note": "The diagnostics are reported for completeness and are NOT used in any projection: each was written to stress one language feature and bench6 is deliberately over-budget. HMP-2 section 11 forbids assuming they represent production music."
+  },
+  "measured_sharing": {
+    "collection_total_bytes": 2188,
+    "envelope_bytes_saved": 121,
+    "envelope_bytes_separate": 425,
+    "envelope_bytes_shared": 304,
+    "instrument_records_deduplicated": 4,
+    "instrument_table_bytes_separate": 176,
+    "instrument_table_bytes_shared": 144,
+    "per_song": {
+      "demo-battle": {
+        "standalone_envelope_bytes": 101,
+        "standalone_envelopes": 13,
+        "standalone_total_bytes": 665
+      },
+      "demo-character": {
+        "standalone_envelope_bytes": 63,
+        "standalone_envelopes": 8,
+        "standalone_total_bytes": 389
+      },
+      "demo-dungeon": {
+        "standalone_envelope_bytes": 92,
+        "standalone_envelopes": 12,
+        "standalone_total_bytes": 369
+      },
+      "demo-overworld": {
+        "standalone_envelope_bytes": 89,
+        "standalone_envelopes": 12,
+        "standalone_total_bytes": 547
+      },
+      "demo-village": {
+        "standalone_envelope_bytes": 80,
+        "standalone_envelopes": 11,
+        "standalone_total_bytes": 419
+      }
+    },
+    "saved_bytes": 201,
+    "saved_percent": 8.4,
+    "separate_total_bytes": 2389,
+    "song_table_bytes": 75,
+    "songs": 5
+  },
+  "projection_basis": "Projections use 442.2 bytes per track, the measured MARGINAL cost of one more track inside a collection (515/560/357/337 bytes across the five arrangements, maximum 560). The marginal figure is used rather than an average because the header, instrument table, sample stub and tempo envelope are paid once however many songs reference them.",
+  "scenarios": [
+    {
+      "bank_kib": 24.0,
+      "banks_required": 3,
+      "binding_limit": "the 8 KiB bank size",
+      "collections_needed": 2,
+      "projected_minutes": 9.4,
+      "projected_music_bytes": 13266,
+      "projected_music_kib": 13.0,
+      "runtime_bytes_total": 8271,
+      "runtime_copies": 3,
+      "sfx_copies": 3,
+      "total_prg_bytes": 24576,
+      "tracks": 30
+    },
+    {
+      "bank_kib": 40.0,
+      "banks_required": 5,
+      "binding_limit": "the 8 KiB bank size",
+      "collections_needed": 3,
+      "projected_minutes": 15.7,
+      "projected_music_bytes": 22110,
+      "projected_music_kib": 21.6,
+      "runtime_bytes_total": 13785,
+      "runtime_copies": 5,
+      "sfx_copies": 5,
+      "total_prg_bytes": 40960,
+      "tracks": 50
+    },
+    {
+      "bank_kib": 64.0,
+      "banks_required": 8,
+      "binding_limit": "the 8 KiB bank size",
+      "collections_needed": 5,
+      "projected_minutes": 23.5,
+      "projected_music_bytes": 33165,
+      "projected_music_kib": 32.4,
+      "runtime_bytes_total": 22056,
+      "runtime_copies": 8,
+      "sfx_copies": 8,
+      "total_prg_bytes": 65536,
+      "tracks": 75
+    },
+    {
+      "bank_kib": 80.0,
+      "banks_required": 10,
+      "binding_limit": "the 8 KiB bank size",
+      "collections_needed": 6,
+      "projected_minutes": 31.4,
+      "projected_music_bytes": 44220,
+      "projected_music_kib": 43.2,
+      "runtime_bytes_total": 27570,
+      "runtime_copies": 10,
+      "sfx_copies": 10,
+      "total_prg_bytes": 81920,
+      "tracks": 100
+    }
+  ],
+  "sound_effects": {
+    "effects": 22,
+    "stream_bytes": 750,
+    "table_bytes": 46,
+    "total_bytes": 796
+  }
+}

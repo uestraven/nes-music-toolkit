@@ -1,0 +1,175 @@
+{
+  "concurrent": {
+    "noise_volume": 15,
+    "pulse1_volume": 11,
+    "stream0": "battle.fire",
+    "stream1": "battle.heal"
+  },
+  "duration_and_termination": [
+    {
+      "channel": "noise",
+      "compiled_frames": 34,
+      "id": "battle.defeat",
+      "sounded_frames": 26
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 32,
+      "id": "battle.fire",
+      "sounded_frames": 30
+    },
+    {
+      "channel": "pulse1",
+      "compiled_frames": 21,
+      "id": "battle.heal",
+      "sounded_frames": 19
+    },
+    {
+      "channel": "pulse1",
+      "compiled_frames": 16,
+      "id": "battle.ice",
+      "sounded_frames": 14
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 10,
+      "id": "battle.impact",
+      "sounded_frames": 8
+    },
+    {
+      "channel": "pulse1",
+      "compiled_frames": 18,
+      "id": "battle.magic",
+      "sounded_frames": 16
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 7,
+      "id": "battle.miss",
+      "sounded_frames": 5
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 20,
+      "id": "battle.status",
+      "sounded_frames": 18
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 10,
+      "id": "battle.sword",
+      "sounded_frames": 8
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 22,
+      "id": "battle.thunder",
+      "sounded_frames": 20
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 8,
+      "id": "ui.cancel",
+      "sounded_frames": 7
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 8,
+      "id": "ui.confirm",
+      "sounded_frames": 7
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 2,
+      "id": "ui.cursor",
+      "sounded_frames": 1
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 8,
+      "id": "ui.invalid",
+      "sounded_frames": 7
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 6,
+      "id": "ui.menu_close",
+      "sounded_frames": 5
+    },
+    {
+      "channel": "pulse2",
+      "compiled_frames": 6,
+      "id": "ui.menu_open",
+      "sounded_frames": 5
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 20,
+      "id": "world.chest_open",
+      "sounded_frames": 14
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 20,
+      "id": "world.door_open",
+      "sounded_frames": 18
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 3,
+      "id": "world.footstep",
+      "sounded_frames": 1
+    },
+    {
+      "channel": "noise",
+      "compiled_frames": 5,
+      "id": "world.interact",
+      "sounded_frames": 2
+    },
+    {
+      "channel": "pulse1",
+      "compiled_frames": 14,
+      "id": "world.item_get",
+      "sounded_frames": 13
+    },
+    {
+      "channel": "pulse1",
+      "compiled_frames": 20,
+      "id": "world.save",
+      "sounded_frames": 18
+    }
+  ],
+  "invalid_identifier": {
+    "effects_defined": 22,
+    "index_tried": 30,
+    "registers_changed": [
+      "$400C",
+      "$400E"
+    ],
+    "result": "an out-of-range index DID change the APU (36 values, registers $400C, $400E). famistudio_sfx_play does not range-check its argument, so this is a property of the runtime and a constraint on the game integration, not a defect this compiler can fix. The toolkit's obligation is that it never emits a call with an undefined index, which the catalogue bound and the collection tests assert",
+    "values_differing": 36
+  },
+  "music_interruption_and_restoration": {
+    "effect": "battle.defeat",
+    "registers_changed": [
+      "$4000",
+      "$4002",
+      "$4003",
+      "$400C",
+      "$400E"
+    ],
+    "values_differing_after": 0,
+    "values_differing_during": 153
+  },
+  "replacement": {
+    "differs_from_first_alone": true,
+    "first": "battle.defeat",
+    "replaced_matches_second_alone": true,
+    "second": "battle.impact"
+  },
+  "unobservable": {
+    "analogue_output": "The emulator models registers and timing, not the APU's analogue mixer. Nothing here is evidence about how an effect sounds.",
+    "arbitration_against_equal_volume": "Ties go to the effect, and between two streams to the higher-numbered one, because each is mixed against the running buffer. Verified by reading the runtime, not by listening.",
+    "triangle_effect_volume": "An effect's triangle slot is a GATE, not a level: the runtime copies it to $4008 and the arbitration for the triangle has no volume comparison at all -- any nonzero triangle slot wins. So the loudness of a triangle effect cannot be observed or heard."
+  }
+}

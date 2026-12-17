@@ -1,0 +1,190 @@
+{
+  "checks": {
+    "a 18-song collection compiles": {
+      "detail": "793 bytes, 1 instruments",
+      "pass": true
+    },
+    "all 18 indices play their own song": {
+      "detail": "periods matched within one",
+      "pass": true
+    },
+    "an out-of-range index from silence plays nothing": {
+      "detail": "pulse1 volume 0",
+      "pass": true
+    },
+    "an out-of-range index leaves the playing song alone": {
+      "detail": "period 604 before, 604 after",
+      "pass": true
+    },
+    "index 17 plays correctly": {
+      "detail": "expected period 119, observed 119",
+      "pass": true
+    },
+    "no forbidden accesses": {
+      "detail": "none",
+      "pass": true
+    },
+    "no mapper IRQ enabled": {
+      "detail": "0",
+      "pass": true
+    },
+    "the compiler refuses song 18": {
+      "detail": "collection 'bench' already holds 18 songs, which is the most one blob can hold. famistudio",
+      "pass": true
+    },
+    "the last song record is addressable in Y": {
+      "detail": "index 17 sits at offset 243",
+      "pass": true
+    }
+  },
+  "pass": true,
+  "qualified_ceiling": 18,
+  "refusal_message": "collection 'bench' already holds 18 songs, which is the most one blob can hold. famistudio_music_play computes the song offset as 14*index+5 in the Y register alone for a five-channel build, so index 18 would need offset 257 and Y would wrap. Split the soundtrack across several collections -- see docs/SOUNDTRACK_CAPACITY.md",
+  "requested_count": 18,
+  "songs": [
+    {
+      "correct": true,
+      "expected_period": 854,
+      "index": 0,
+      "midi": 48,
+      "observed_period": 854,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 761,
+      "index": 1,
+      "midi": 50,
+      "observed_period": 761,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 678,
+      "index": 2,
+      "midi": 52,
+      "observed_period": 678,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 604,
+      "index": 3,
+      "midi": 54,
+      "observed_period": 604,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 538,
+      "index": 4,
+      "midi": 56,
+      "observed_period": 538,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 479,
+      "index": 5,
+      "midi": 58,
+      "observed_period": 479,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 427,
+      "index": 6,
+      "midi": 60,
+      "observed_period": 427,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 380,
+      "index": 7,
+      "midi": 62,
+      "observed_period": 380,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 338,
+      "index": 8,
+      "midi": 64,
+      "observed_period": 338,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 301,
+      "index": 9,
+      "midi": 66,
+      "observed_period": 301,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 268,
+      "index": 10,
+      "midi": 68,
+      "observed_period": 268,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 239,
+      "index": 11,
+      "midi": 70,
+      "observed_period": 239,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 213,
+      "index": 12,
+      "midi": 72,
+      "observed_period": 213,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 189,
+      "index": 13,
+      "midi": 74,
+      "observed_period": 189,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 169,
+      "index": 14,
+      "midi": 76,
+      "observed_period": 169,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 150,
+      "index": 15,
+      "midi": 78,
+      "observed_period": 150,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 134,
+      "index": 16,
+      "midi": 80,
+      "observed_period": 134,
+      "volume": 15
+    },
+    {
+      "correct": true,
+      "expected_period": 119,
+      "index": 17,
+      "midi": 82,
+      "observed_period": 119,
+      "volume": 15
+    }
+  ]
+}

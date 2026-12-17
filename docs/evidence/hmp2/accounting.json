@@ -1,0 +1,170 @@
+{
+  "budget_control": {
+    "budget": 2152,
+    "message": "collection 'budgetprobe' compiles to 2188 bytes and the budget is 2152",
+    "refused": true,
+    "true_size": 2188,
+    "understated_size": 2116
+  },
+  "collections": [
+    {
+      "assembled": 2188,
+      "difference": 0,
+      "instruments": 18,
+      "reported": 2188,
+      "songs": 5,
+      "sources": [
+        "music/demo_village.nmt",
+        "music/demo_overworld.nmt",
+        "music/demo_battle.nmt",
+        "music/demo_character.nmt",
+        "music/demo_dungeon.nmt"
+      ]
+    },
+    {
+      "assembled": 934,
+      "difference": 0,
+      "instruments": 9,
+      "reported": 934,
+      "songs": 2,
+      "sources": [
+        "music/demo_village.nmt",
+        "music/demo_overworld.nmt"
+      ]
+    }
+  ],
+  "instrument_record": {
+    "delta": 9,
+    "instrument_record_bytes": 8,
+    "one_instrument": 78,
+    "two_instruments": 87
+  },
+  "songs": [
+    {
+      "assembled": 419,
+      "breakdown": {
+        "channels": 189,
+        "envelopes": 80,
+        "fixed_overhead": 26,
+        "instrument_table": 32,
+        "phrases": 92
+      },
+      "difference": 0,
+      "instruments": 4,
+      "reported": 419,
+      "source": "music/demo_village.nmt"
+    },
+    {
+      "assembled": 547,
+      "breakdown": {
+        "channels": 266,
+        "envelopes": 89,
+        "fixed_overhead": 26,
+        "instrument_table": 40,
+        "phrases": 126
+      },
+      "difference": 0,
+      "instruments": 5,
+      "reported": 547,
+      "source": "music/demo_overworld.nmt"
+    },
+    {
+      "assembled": 665,
+      "breakdown": {
+        "channels": 358,
+        "envelopes": 101,
+        "fixed_overhead": 26,
+        "instrument_table": 48,
+        "phrases": 132
+      },
+      "difference": 0,
+      "instruments": 6,
+      "reported": 665,
+      "source": "music/demo_battle.nmt"
+    },
+    {
+      "assembled": 389,
+      "breakdown": {
+        "channels": 160,
+        "envelopes": 63,
+        "fixed_overhead": 26,
+        "instrument_table": 24,
+        "phrases": 116
+      },
+      "difference": 0,
+      "instruments": 3,
+      "reported": 389,
+      "source": "music/demo_character.nmt"
+    },
+    {
+      "assembled": 369,
+      "breakdown": {
+        "channels": 138,
+        "envelopes": 92,
+        "fixed_overhead": 26,
+        "instrument_table": 32,
+        "phrases": 81
+      },
+      "difference": 0,
+      "instruments": 4,
+      "reported": 369,
+      "source": "music/demo_dungeon.nmt"
+    },
+    {
+      "assembled": 491,
+      "breakdown": {
+        "channels": 300,
+        "envelopes": 69,
+        "fixed_overhead": 26,
+        "instrument_table": 40,
+        "phrases": 56
+      },
+      "difference": 0,
+      "instruments": 5,
+      "reported": 491,
+      "source": "music/demo_wayfarer.nmt"
+    },
+    {
+      "assembled": 349,
+      "breakdown": {
+        "channels": 251,
+        "envelopes": 40,
+        "fixed_overhead": 26,
+        "instrument_table": 32,
+        "phrases": 0
+      },
+      "difference": 0,
+      "instruments": 4,
+      "reported": 349,
+      "source": "music/bench1_quartet.nmt"
+    },
+    {
+      "assembled": 455,
+      "breakdown": {
+        "channels": 162,
+        "envelopes": 35,
+        "fixed_overhead": 26,
+        "instrument_table": 24,
+        "phrases": 208
+      },
+      "difference": 0,
+      "instruments": 3,
+      "reported": 455,
+      "source": "music/bench3_patterns.nmt"
+    },
+    {
+      "assembled": 226,
+      "breakdown": {
+        "channels": 123,
+        "envelopes": 53,
+        "fixed_overhead": 26,
+        "instrument_table": 24,
+        "phrases": 0
+      },
+      "difference": 0,
+      "instruments": 3,
+      "reported": 226,
+      "source": "music/bench7_expression.nmt"
+    }
+  ]
+}

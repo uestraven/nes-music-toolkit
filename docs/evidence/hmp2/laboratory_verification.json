@@ -1,0 +1,243 @@
+{
+  "apu_registers": [
+    "$4000",
+    "$4001",
+    "$4002",
+    "$4003",
+    "$4004",
+    "$4005",
+    "$4006",
+    "$4007",
+    "$4008",
+    "$400A",
+    "$400B",
+    "$400C",
+    "$400E",
+    "$400F",
+    "$4010",
+    "$4015",
+    "$4017"
+  ],
+  "banks": [
+    {
+      "bank_row": "BANK 1/5  PULSE",
+      "first_item": "01/11 MYSTERY ARPEGGIO",
+      "info": "C3-C6  SUSTAINED",
+      "items": "11",
+      "name": "PULSE"
+    },
+    {
+      "bank_row": "BANK 2/5  TRIANGLE",
+      "first_item": "01/05 LOW MELODY",
+      "info": "C2-C5  SUSTAINED",
+      "items": "05",
+      "name": "TRIANGLE"
+    },
+    {
+      "bank_row": "BANK 3/5  NOISE",
+      "first_item": "01/07 CYMBAL",
+      "info": "PERIOD 0-2  PERCUSSIVE",
+      "items": "07",
+      "name": "NOISE"
+    },
+    {
+      "bank_row": "BANK 4/5  MUSIC",
+      "first_item": "01/05 HEARTHLIGHT",
+      "info": "1280 FRAMES  21 SEC",
+      "items": "05",
+      "name": "MUSIC"
+    },
+    {
+      "bank_row": "BANK 5/5  EFFECTS",
+      "first_item": "01/22 ENEMY DEFEATED",
+      "info": "NOISE,PULSE1  34F  BATTLE",
+      "items": "22",
+      "name": "EFFECTS"
+    }
+  ],
+  "checks": {
+    "$4017 written only with the inhibit value": {
+      "detail": "$40",
+      "pass": true
+    },
+    "A makes a channel sound": {
+      "detail": "was silent before",
+      "pass": true
+    },
+    "A produces APU traffic": {
+      "detail": "504 writes",
+      "pass": true
+    },
+    "B silences every channel": {
+      "detail": "",
+      "pass": true
+    },
+    "an effect audibly changes the output over the bed": {
+      "detail": "154 register values differ from frame 0 onwards (registers $4000, $4002, $4003, $4004, $4006, $4007, $400C, $400E)",
+      "pass": true
+    },
+    "bank EFFECTS item selection wraps": {
+      "detail": "'01/22 ENEMY DEFEATED' then '01/22 ENEMY DEFEATED'",
+      "pass": true
+    },
+    "bank EFFECTS lists 22 distinct items": {
+      "detail": "22 distinct of 22",
+      "pass": true
+    },
+    "bank MUSIC item selection wraps": {
+      "detail": "'01/05 HEARTHLIGHT' then '01/05 HEARTHLIGHT'",
+      "pass": true
+    },
+    "bank MUSIC lists 5 distinct items": {
+      "detail": "5 distinct of 5",
+      "pass": true
+    },
+    "bank NOISE item selection wraps": {
+      "detail": "'01/07 CYMBAL' then '01/07 CYMBAL'",
+      "pass": true
+    },
+    "bank NOISE lists 7 distinct items": {
+      "detail": "7 distinct of 7",
+      "pass": true
+    },
+    "bank PULSE item selection wraps": {
+      "detail": "'01/11 MYSTERY ARPEGGIO' then '01/11 MYSTERY ARPEGGIO'",
+      "pass": true
+    },
+    "bank PULSE lists 11 distinct items": {
+      "detail": "11 distinct of 11",
+      "pass": true
+    },
+    "bank TRIANGLE item selection wraps": {
+      "detail": "'01/05 LOW MELODY' then '01/05 LOW MELODY'",
+      "pass": true
+    },
+    "bank TRIANGLE lists 5 distinct items": {
+      "detail": "5 distinct of 5",
+      "pass": true
+    },
+    "bank row is drawn": {
+      "detail": "'BANK 1/5  PULSE'",
+      "pass": true
+    },
+    "bank selection wraps to the first": {
+      "detail": "BANK 1/5  PULSE",
+      "pass": true
+    },
+    "boots and advances one frame/frame": {
+      "detail": "60 frames in 60",
+      "pass": true
+    },
+    "five banks, each named": {
+      "detail": "PULSE, TRIANGLE, NOISE, MUSIC, EFFECTS",
+      "pass": true
+    },
+    "info row is drawn": {
+      "detail": "'C3-C6  SUSTAINED'",
+      "pass": true
+    },
+    "item row is drawn": {
+      "detail": "'01/11 MYSTERY ARPEGGIO'",
+      "pass": true
+    },
+    "no forbidden accesses": {
+      "detail": "none",
+      "pass": true
+    },
+    "no mapper IRQ enabled": {
+      "detail": "0",
+      "pass": true
+    },
+    "reached the EFFECTS bank": {
+      "detail": "BANK 5/5  EFFECTS",
+      "pass": true
+    },
+    "status row shows the bed off": {
+      "detail": "'BED OFF    STOPPED'",
+      "pass": true
+    },
+    "the bed reports as on": {
+      "detail": "BED ON     PLAYING",
+      "pass": true
+    },
+    "the music bed is audible": {
+      "detail": "",
+      "pass": true
+    },
+    "title row is drawn": {
+      "detail": "'NES AUDIO LABORATORY'",
+      "pass": true
+    }
+  },
+  "effect_differential": {
+    "differing_values": 154,
+    "first_differing_frame": 0
+  },
+  "frame_counter_writes": [
+    "$40"
+  ],
+  "items": {
+    "EFFECTS": [
+      "01/22 ENEMY DEFEATED",
+      "02/22 FIRE",
+      "03/22 HEALING",
+      "04/22 ICE",
+      "05/22 IMPACT",
+      "06/22 MAGIC CAST",
+      "07/22 MISS",
+      "08/22 STATUS EFFECT",
+      "09/22 SWORD SWING",
+      "10/22 LIGHTNING",
+      "11/22 CANCEL",
+      "12/22 CONFIRM",
+      "13/22 CURSOR MOVE",
+      "14/22 INVALID SELECTION",
+      "15/22 MENU CLOSE",
+      "16/22 MENU OPEN",
+      "17/22 CHEST OPENING",
+      "18/22 DOOR OPENING",
+      "19/22 FOOTSTEP",
+      "20/22 INTERACTION",
+      "21/22 ITEM ACQUIRED",
+      "22/22 SAVE CONFIRMED"
+    ],
+    "MUSIC": [
+      "01/05 HEARTHLIGHT",
+      "02/05 THE LONG ROAD",
+      "03/05 CLASH OF BANNERS",
+      "04/05 WHAT THE RIVER TOOK",
+      "05/05 BENEATH THE VAULTS"
+    ],
+    "NOISE": [
+      "01/07 CYMBAL",
+      "02/07 CLOSED HAT",
+      "03/07 OPEN HAT",
+      "04/07 KICK",
+      "05/07 SNARE",
+      "06/07 TICK",
+      "07/07 TOM"
+    ],
+    "PULSE": [
+      "01/11 MYSTERY ARPEGGIO",
+      "02/11 BELL CHIME",
+      "03/11 BRASS FANFARE",
+      "04/11 WARM HARMONY",
+      "05/11 CLEAR LEAD",
+      "06/11 DRAMATIC LEAD",
+      "07/11 WOODEN FLUTE",
+      "08/11 SOFT LEAD",
+      "09/11 STRING PAD",
+      "10/11 HARPSICHORD",
+      "11/11 PLUCKED STRING"
+    ],
+    "TRIANGLE": [
+      "01/05 LOW MELODY",
+      "02/05 PERCUSSIVE BASS",
+      "03/05 SHORT BASS",
+      "04/05 SUSTAINED BASS",
+      "05/05 WALKING BASS"
+    ]
+  },
+  "pass": true,
+  "rom": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/build/bench/lab/lab.nes"
+}
