@@ -220,6 +220,55 @@ zero margin.
 | Auditionable items in the ROM | 50 across 5 banks |
 | Compositions measured PERIODIC | 6 of 6 |
 
+### 4.4 The qualification gate
+
+`make qualify` — clean tree, serial, every step holding an exclusive lock on
+`build/.lock`.
+
+| Step | Result |
+|---|---|
+| Environment and vendored-runtime hash | verified |
+| Host compile: 13 compositions, 23 instruments, 22 effects, collection, capacity | pass |
+| Benchmarks and playback oracles | pass |
+| Negative controls | **18 of 18** discriminating and targeted |
+| Laboratory ROM | **28 of 28** checks; 50 auditionable items in 5 banks |
+| Sound effect qualification | 22 effects timed, **0 skipped**; replacement, concurrency, interruption, restoration and the invalid-identifier bound all checked |
+| CPU budget, five arrangements | all **PERIODIC**, all pass |
+| Artifact sets | 9 artifacts each, 6 assets |
+| Audio previews | 50 previews, 100 files |
+| Executive review package | 145 files, 31 MB |
+| Regression suite | **201 tests, OK, zero skips** |
+
+The run initially reported two skips — the HMP-1 `HostArtifactsV2` tests, which
+check `demo_wayfarer`'s artifact manifest, an asset the gate's five-arrangement
+set did not build. §15 does not allow a qualification run to accept a skip
+silently, so the gate's asset set now includes the HMP-1 demonstration (which
+the review package should carry in any case, being the baseline the five are
+compared against) and both tests pass.
+
+### 4.5 What the gate found that nothing faster did
+
+Five attempts were needed, and every failure was in verification code added
+during this milestone — never in the compiler, the data or the ROMs:
+
+1. a pre-loaded instrument library colliding with a composition's own
+   `#IMPORT`, which broke the collection step outright;
+2. four negative controls that changed no output byte, or whose target check
+   returned zero on the chosen score;
+3. `check_envelope_loop` excluding every envelope with a release point, which
+   made it vacuous on the exact score its control targeted;
+4. the same check ignoring the channel volume track, which scales every
+   envelope value — it called a correct engine broken on `bench7_expression`;
+5. a control whose patch was a no-op because the library's sustain loops are
+   deliberately constant, so moving a loop point inside one changes nothing
+   observable.
+
+None was reachable by the host-only check, which runs 166 tests in under a
+second and builds nothing. The lesson recorded for HMP-4: **verify verification
+code standalone before running the gate.** The control set costs eight minutes
+to check and the gate costs sixty-five, and three of the five attempts would
+have been avoided by paying the eight.
+
 ---
 
 ## 5. Regression protection

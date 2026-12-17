@@ -47,9 +47,14 @@ CA65    ?= $(HOME)/.local/cc65-2.19/bin/ca65
 LD65    ?= $(HOME)/.local/cc65-2.19/bin/ld65
 
 MUSIC       := $(wildcard music/*.nmt)
+# The five HMP-2 arrangements plus the accepted HMP-1 demonstration. Wayfarer
+# is included because the review package should carry it -- it is the baseline
+# the five are compared against -- and because two HMP-1 regression tests check
+# its artifact manifest and would otherwise SKIP, which section 15 does not
+# allow a qualification run to accept.
 DEMOS       := music/demo_village.nmt music/demo_overworld.nmt \
                music/demo_battle.nmt music/demo_character.nmt \
-               music/demo_dungeon.nmt
+               music/demo_dungeon.nmt music/demo_wayfarer.nmt
 INSTRUMENTS := $(wildcard instruments/*.nmtinst)
 EFFECTS     := $(wildcard sfx/*.nmtsfx)
 
