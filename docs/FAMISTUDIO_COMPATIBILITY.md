@@ -135,6 +135,33 @@ Four differences are classified as inaudible, each argued from the engine:
 `PLAYBACK` equivalence requires comparing register traffic from two built ROMs
 and is **never** claimed from the canonical representation alone.
 
+## 4b. Authoring direction
+
+The matrix above is about **features**. Authoring **direction** is a separate
+claim, and only one direction is qualified:
+
+| Direction | Status | Why |
+|---|---|---|
+| NMT-MML authored → FamiStudio Text → back | **FORMAT-VERIFIED** | six compositions, zero material differences, §4 |
+| FamiStudio **opened and re-exported unmodified** → NMT | **BLOCKED** | needs the application; requested as step 4 of the external package |
+| FamiStudio **edited** → NMT | **BLOCKED** | needs the application; requested as step 5 |
+| **FamiStudio-authored first** → NMT | **UNQUALIFIED** | no FamiStudio-authored composition exists to test with |
+
+**The last row is the important admission.** Every file in `interchange/` was
+written by this toolkit, so round-tripping one proves only that the toolkit can
+read its own output back. Nothing here has been authored in FamiStudio and
+brought in, so the reverse authoring direction is **not qualified and is not
+assumed to work** — the importer may well handle it, but that is a prediction,
+not a result. Step 7 of the external qualification package requests exactly
+one short FamiStudio-authored piece to settle it. Until one is returned, this
+row stays UNQUALIFIED and **NMT-MML remains the only qualified authoring
+path**.
+
+The third row is why step 4 of that package must happen **before** step 5: an
+unmodified export isolates what the application does on its own, and without
+that baseline an edited export cannot be attributed — a difference could come
+from the edit or from the application, and there would be no way to tell.
+
 ## 5. Source authority (WP J)
 
 | Asset | Authoritative source | Reproducible output |

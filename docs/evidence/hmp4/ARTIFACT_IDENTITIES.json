@@ -4,7 +4,7 @@
   "classification": "FORMAT-VERIFIED",
   "application_verified": false,
   "note": "Produced by the gate run of 2026-12-17 (make qualify, exit 0, 252 tests, zero skips). FamiStudio has never been executed; nothing here is application-level qualification.",
-  "source_revision": "5e44caae50d70c9972643008737c024cfe8e133d",
+  "source_revision": "293eb0db1190dda61c74ef13cc25721f63679221",
   "artifacts": {
     "WP_A_BLOCKED.json": {
       "bytes": 4165,
@@ -22,5 +22,16 @@
       "bytes": 3854,
       "sha256": "b6a27c68bcae57788da10d50a1c358413fdbbaf46305af0f997bd35d75e64cd0"
     }
+  },
+  "handoff_archive": {
+    "path": "handoff/HMP4-External-Qualification.zip",
+    "bytes": 30740,
+    "sha256": "c8cebf18becdc812047fd7c8011b68f57bcafe5925e6ead9819f196e73544703",
+    "member_count": 18,
+    "built_by": "make handoff",
+    "reproducible": false,
+    "reproducibility_note": "The zip records file modification times, so a rebuild changes the container hash while every member keeps the hash recorded in the package's own CHECKSUMS.md. Verify members, not the container.",
+    "members_verified_from_extraction": true,
+    "purpose": "the external FamiStudio qualification package supplied to the Executive; closing WP A depends on its return"
   }
 }

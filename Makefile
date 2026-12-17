@@ -55,13 +55,15 @@ MUSIC       := $(wildcard music/*.nmt)
 DEMOS       := music/demo_village.nmt music/demo_overworld.nmt \
                music/demo_battle.nmt music/demo_character.nmt \
                music/demo_dungeon.nmt music/demo_wayfarer.nmt
+HANDOFF_ZIP := HMP4-External-Qualification.zip
 INSTRUMENTS := $(wildcard instruments/*.nmtinst)
 EFFECTS     := $(wildcard sfx/*.nmtsfx)
 
 .PHONY: help check env music instruments sfx collection lab preview \
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
-        roundtrip interop-controls qualify-imported external-package interop
+        roundtrip interop-controls qualify-imported external-package interop \
+        handoff
 
 # -----------------------------------------------------------------------------
 help:
@@ -93,6 +95,7 @@ help:
 	@echo "  make external-package  package for external application testing"
 	@echo "  make qualify-imported  imported music vs the production gate (~8 min)"
 	@echo "  make interop           all of the above except qualify-imported"
+	@echo "  make handoff           build handoff/$(HANDOFF_ZIP)"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -184,6 +187,18 @@ external-package: roundtrip
 
 # Everything host-only, for iteration. Excludes qualify-imported on purpose.
 interop: roundtrip interop-controls external-package
+
+# The archive supplied to the Executive. The zip is not byte-reproducible --
+# it records modification times -- so verify the member checksums inside it,
+# not the container's own hash.
+handoff: external-package
+	@rm -f handoff/$(HANDOFF_ZIP)
+	@mkdir -p handoff
+	@cd build/external_qualification && zip -r -q -X \
+	  ../../handoff/$(HANDOFF_ZIP) . -x '.*'
+	@cd handoff && sha256sum $(HANDOFF_ZIP)
+	@echo "verify members after extracting:"
+	@echo "  grep -E '^[0-9a-f]{64}  ' CHECKSUMS.md | sha256sum -c -"
 
 check: music instruments sfx collection
 	@$(PY) tests/run_tests.py --fast

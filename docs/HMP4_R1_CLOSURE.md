@@ -205,13 +205,42 @@ classification, the same assembled-size accounting.
 | Sound effect qualification | 22 effects timed, **0 skipped with a reason** |
 | Resource accounting vs `ld65` | 9 songs + 2 collections **agree to the byte** |
 | Collection boundary | **18-song ceiling qualified**, 9/9 checks, nineteenth refused |
-| CPU, six arrangements | all **PERIODIC**, worst 2,861 / 3,000 preferred |
+| CPU, six arrangements | all **PERIODIC**; overall worst **3,443** with sound effects (`demo-004-battle`), 57 cycles inside the 3,500 hard limit — identical to HMP-2 |
 | Round trip | 6 compositions, **0 material differences**, all SEMANTIC |
 | Imported music | ACCEPTED and REJECTED **both as expected** |
 | Audio previews | 51 previews, 102 files |
 | Review package | **183 files**, 33.3 MB, nothing missing |
 
 Evidence with SHA-256 identities: `docs/evidence/hmp4/`.
+
+### 6.3 CPU reconciliation against HMP-2
+
+Headquarters asked that the 2,861-cycle figure be reconciled before any rerun.
+It was reconciled from the existing artifact, `build/gen/cpu_demos.json`, with
+no measurement repeated.
+
+**2,861 is not an overall maximum. It is the lowest of the six**, and quoting
+it as the fleet worst case was a reporting error in the submission summary,
+not a change in any measurement.
+
+| Track | Identifier | Music only | With SFX stress | HMP-2 accepted |
+|---|---|--:|--:|---|
+| Hearthlight | `demo-002-village` | 3,016 | 3,380 | matches |
+| The Long Road | `demo-003-overworld` | 3,110 | 3,324 | matches |
+| **Clash of Banners** | `demo-004-battle` | 3,086 | **3,443** | matches |
+| What the River Took | `demo-005-character` | 2,782 | 3,173 | matches |
+| Beneath the Vaults | `demo-006-dungeon` | 2,821 | 3,083 | matches |
+| The Wayfarer's Road | `demo-001-wayfarer` | 2,582 | 2,861 | matches |
+
+All twelve figures agree with `docs/HMP2_CLOSURE.md` exactly. The overall
+maximum is **3,443 cycles**, `demo-004-battle` under sound-effect stress, **57
+cycles inside the 3,500 hard limit** — still the tightest margin in the set and
+still reported as such. The HMP-4 interchange work changed no production
+output byte and no measured figure, which is the expected result: the
+interchange path is not the production path.
+
+`demo_wayfarer` is the only track inside the 3,000 preferred target; the other
+five are ACCEPTED_OVER_PREFERRED, unchanged from HMP-2.
 
 One figure worth disambiguating, because two correct numbers look like a
 contradiction: the capacity document reports the **five**-arrangement
@@ -245,6 +274,52 @@ If the application opens these files and a round trip survives one real edit,
 most of §2's FORMAT-VERIFIED rows become APPLICATION-VERIFIED in one pass. If
 it refuses them, that is the more valuable result, and the file that refused
 will say why.
+
+---
+
+## 7.1 Handoff, as directed
+
+| | |
+|---|---|
+| Archive | `handoff/HMP4-External-Qualification.zip` |
+| SHA-256 | `c8cebf18becdc812047fd7c8011b68f57bcafe5925e6ead9819f196e73544703` |
+| Size | 30,740 bytes, 18 files |
+| Build | `make handoff` |
+
+Contents: `MANIFEST.json`, `CHECKSUMS.md`, six representative interchange
+files, the six original `.nmt` sources plus the three instrument definitions,
+`tools/verify_returned.sh`, the Executive `README.md`, and an empty `return/`.
+
+`CHECKSUMS.md` now covers **`README.md` and `MANIFEST.json` as well** — a
+package whose instructions are not hashed is not self-verifying. All 18
+entries were verified **from an extraction of the archive**, not from the
+directory it was built in. The container itself is **not byte-reproducible**,
+because a zip records modification times; verify members, not the container.
+
+Two steps were added to the checklist at Headquarters' direction:
+
+**Step 4 — export unmodified, before any editing.** Open the file and export
+it untouched. This is the application-generated round-trip baseline, and it has
+to come first: without it an edited export cannot be attributed, because a
+difference could come from the edit or from the application and there would be
+no way to tell which. The README says so in those terms, and a test asserts the
+unmodified step still precedes the edit step.
+
+**Step 7 — a short FamiStudio-authored composition, now required.** Every file
+in `interchange/` was written by this toolkit, so round-tripping one proves
+only that the toolkit can read its own output back. Nothing available here can
+qualify the reverse authoring direction.
+
+**That direction is therefore recorded as UNQUALIFIED**, in
+`docs/FAMISTUDIO_COMPATIBILITY.md` §4b, rather than assumed to work — no
+FamiStudio-authored composition exists to test with, and the importer's ability
+to handle one is a prediction, not a result. NMT-MML remains the only qualified
+authoring path. The manifest states the consequence of the step not being
+completed, so an honest "not done" is a usable answer.
+
+`verify_returned.sh` takes one argument as well as two: with one it imports and
+validates only, which is what a FamiStudio-authored file needs, since it has no
+toolkit original to compare against. Both modes were exercised.
 
 ---
 

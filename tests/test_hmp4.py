@@ -314,6 +314,66 @@ class HostQualificationClassification(unittest.TestCase):
         self.assertGreaterEqual(len(doc["alternatives_investigated"]), 4)
 
 
+class HostExternalQualificationPackage(unittest.TestCase):
+    """The package is the only route to closing WP A, so its two mandated
+    steps must not quietly disappear from the checklist."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_external_package
+        cls.mod = make_external_package
+        cls.manifest = make_external_package.build(
+            out_name="build/test_external_qualification")
+        cls.out = ROOT / "build/test_external_qualification"
+        cls.readme = (cls.out / "README.md").read_text()
+
+    def test_the_unmodified_export_is_requested_before_any_edit(self):
+        """Without this baseline an edited export cannot be attributed: a
+        difference could come from the edit or from the application."""
+        unmodified = self.readme.find("WITHOUT changing anything")
+        edited = self.readme.find("Now edit something")
+        self.assertNotEqual(unmodified, -1, "no unmodified-export step")
+        self.assertNotEqual(edited, -1, "no edit step")
+        self.assertLess(unmodified, edited,
+                        "the unmodified export must be requested first")
+        self.assertIn("demo_village_unmodified.txt", self.readme)
+
+    def test_a_famistudio_authored_composition_is_required(self):
+        self.assertIn("REQUIRED: compose something", self.readme)
+        self.assertIn("required, not optional", self.readme)
+        entry = self.manifest["expected_return"][
+            "return/famistudio_original.txt"]
+        self.assertTrue(entry["required"])
+        # And the consequence of not getting one must be stated, not implied.
+        self.assertIn("UNQUALIFIED", entry["if_not_supplied"])
+
+    def test_the_reverse_direction_is_recorded_as_unqualified(self):
+        matrix = (ROOT / "docs/FAMISTUDIO_COMPATIBILITY.md").read_text()
+        self.assertIn("FamiStudio-authored first", matrix)
+        self.assertIn("UNQUALIFIED", matrix)
+
+    def test_the_checksums_cover_the_instructions_too(self):
+        """A package whose instructions are not hashed is not
+        self-verifying."""
+        checksums = (self.out / "CHECKSUMS.md").read_text()
+        for name in ("README.md", "MANIFEST.json"):
+            self.assertIn("  %s\n" % name, checksums, name)
+        listed = re.findall(r"^([0-9a-f]{64})  (\S+)$", checksums,
+                            re.MULTILINE)
+        self.assertEqual(len(listed), 18, "expected 18 hashed members")
+        for digest, rel in listed:
+            path = self.out / rel
+            self.assertTrue(path.exists(), rel)
+            import hashlib
+            self.assertEqual(
+                hashlib.sha256(path.read_bytes()).hexdigest(), digest, rel)
+
+    def test_the_package_never_claims_the_application_ran(self):
+        self.assertIn("cannot run FamiStudio", self.readme)
+        self.assertIn("not APPLICATION-VERIFIED", self.readme)
+
+
 # --------------------------------------------------- unsupported features
 class HostUnsupportedFeatureRejection(unittest.TestCase):
     """HMP-4 §7: silent feature removal is forbidden; strict is the default."""
