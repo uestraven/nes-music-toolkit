@@ -63,7 +63,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff returned playback
+        handoff returned playback gme
 
 # -----------------------------------------------------------------------------
 help:
@@ -98,6 +98,7 @@ help:
 	@echo "  make handoff           build handoff/$(HANDOFF_ZIP)"
 	@echo "  make returned          analyse returned qualification artifacts"
 	@echo "  make playback          APU register equivalence, two built ROMs"
+	@echo "  make gme               build the emulator audio backend"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -189,6 +190,12 @@ external-package: roundtrip
 
 # Everything host-only, for iteration. Excludes qualify-imported on purpose.
 interop: roundtrip interop-controls external-package
+
+# Build the vendored Game Music Emu, which is the emulator audio backend.
+# Without it only MODEL-RENDERED playback is available, which by HMP-5 AC-05
+# cannot establish audio fidelity.
+gme:
+	@$(PY) tools/build_gme.py
 
 # PLAYBACK equivalence: build two ROMs and diff their APU register traffic.
 # This is the only comparison in the toolkit that speaks to what the hardware

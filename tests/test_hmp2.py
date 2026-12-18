@@ -861,11 +861,47 @@ class HostVendoredIntegrity(unittest.TestCase):
         for name in ("famistudio", "nesemu"):
             self.assertIn(name, text.lower(), name)
 
-    def test_no_new_third_party_code_was_vendored(self):
+    def test_no_unreviewed_third_party_code_was_vendored(self):
+        """Every vendored tree must have had a licence review recorded.
+
+        `gme` was added in HMP-5: Game Music Emu, LGPL 2.1, the emulator audio
+        backend WP A selected. Its review is in docs/LICENSES.md, including the
+        obligation that it be loaded dynamically and never statically linked.
+        Anything appearing here that is not in this list has not been reviewed.
+        """
+        reviewed = ["famistudio", "gme"]
         trees = sorted(p.name for p in (ROOT / "third_party").iterdir()
                        if p.is_dir())
-        self.assertEqual(trees, ["famistudio"],
+        self.assertEqual(trees, reviewed,
                          "a new vendored tree needs a licence review")
+        text = (ROOT / "docs/LICENSES.md").read_text().lower()
+        for name in reviewed:
+            self.assertIn(name, text, "%s is not in the licence register"
+                          % name)
+
+    def test_vendored_trees_are_unmodified(self):
+        """The pinned upstream hashes must still match."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import verify_vendored
+        for row in verify_vendored.verify():
+            with self.subTest(component=row["component"]):
+                self.assertIsNotNone(row["expected"],
+                                     "%s is not pinned" % row["component"])
+                self.assertTrue(row["matches"],
+                                "%s upstream tree changed: %s"
+                                % (row["component"], row["sha256"]))
+
+    def test_the_lgpl_library_is_never_statically_linked(self):
+        """The one way to get the LGPL wrong here. It is loaded through ctypes
+        at run time, so the obligation is met by construction -- but a future
+        change could quietly break it."""
+        source = (ROOT / "nmt/playback.py").read_text()
+        self.assertIn("ctypes.CDLL", source)
+        for forbidden in ("libgme.a", "-static", "BUILD_SHARED_LIBS=OFF"):
+            self.assertNotIn(forbidden, source, forbidden)
+        build = (ROOT / "tools/build_gme.py").read_text()
+        self.assertIn("-DBUILD_SHARED_LIBS=ON", build)
+        self.assertNotIn("BUILD_SHARED_LIBS=OFF", build)
 
 
 class HostOriginality(unittest.TestCase):

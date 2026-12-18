@@ -55,6 +55,44 @@ a shared package so a fix in one place reaches both.
 
 ---
 
+### Game Music Emu 0.6.3
+
+| | |
+|---|---|
+| Files | `third_party/gme/**` (135 upstream files, layout kept intact) |
+| Upstream | https://github.com/libgme/game-music-emu, tag `0.6.3` |
+| Pin | release tarball SHA-256 `4c5a7614acaea44e5cb1423817d2889deb82674ddbc4e3e1291614304b86fca0` |
+| Vendored tree hash | `76dd2acec35ecc0858f0680d39a05aeb3c064786d48700ce763c538f3c786762` (upstream files only) |
+| Licence | **LGPL 2.1 or later**, Copyright (C) Shay Green and contributors |
+| Modified | **No.** Unmodified upstream tree; `tools/verify_vendored.py` asserts the tree hash |
+| Notice | `third_party/gme/license.txt` (and `license.gpl2.txt`, which it references) |
+| Provenance record | `third_party/gme/VENDORED.md` |
+
+**Why it is here.** HMP-5 WP C requires audio obtained by executing the
+compiled runtime rather than synthesised from a model. This library carries
+Blargg's `Nes_Cpu` and `Nes_Apu` and runs an NSF's own init and play routines,
+so it executes our compiled FamiStudio Sound Engine over our compiled music
+data. WP A directs us to prefer established, appropriately licensed emulator
+technology over writing our own APU, and this is that technology.
+
+**LGPL obligations, and how they are met.** The LGPL permits a differently
+licensed application to use the library provided the library remains
+replaceable and its source is available:
+
+| Obligation | How it is satisfied |
+|---|---|
+| Source availability | the complete unmodified source is in `third_party/gme`, and its tree hash is recorded and tested |
+| Replaceability | loaded as a **shared library** through `ctypes` at run time (`nmt/playback.py`). **Never statically linked** |
+| Notice with binaries | `license.txt` must be shipped beside `libgme.so` / `libgme.dylib` in any distribution package |
+| Modification marking | none to mark; the tree is unmodified. Build flags are passed on the command line by `tools/build_gme.py`, not patched in |
+
+**A distribution package must not statically link it.** That is the one way to
+get this wrong, and `nmt/playback.py` loads it dynamically precisely so the
+question cannot arise.
+
+The non-NES emulators the library also contains — SNES, Genesis, Game Boy and
+others — are built but never loaded. They carry the same licence.
+
 ## 2. Build dependency — not vendored, pinned
 
 ### cc65 2.19
