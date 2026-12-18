@@ -94,6 +94,58 @@ pulse 1 writes duty bits **2** and `demo_battle`'s writes **3**, exactly as the
 instruments specify. The audio check corroborates where it can and says so
 where it cannot.
 
+## 4b. Frame alignment is calibrated once and frozen
+
+The rendered audio runs **one frame behind** the score: the engine's PLAY
+routine writes a frame's registers and the audio for those writes appears over
+the following frame.
+
+**The correction is established independently of any result it is then used to
+evaluate.** That matters more than the figure:
+
+| | |
+|---|---|
+| Calibrated from | onset timing — detected attacks land at the scored frame **+1** — on every composition that has a percussive channel |
+| Corroborated by | `perc.snare`'s nine-frame decay, which correlates at **0.473** against the score's own frames and at exactly **1.000** one frame later |
+| Frozen as | `CALIBRATED_FRAME_OFFSET = 1`, a property of the **backend**, not of a composition |
+
+**An earlier version got this wrong in a way worth recording.** Where a
+composition had no percussive channel, it calibrated by trying shifts of −1 to
++2 and keeping whichever gave the best envelope correlation — using the result
+under test to decide how to take the measurement. That path has been removed. A
+composition that cannot measure its own offset now uses the frozen value and
+says so; one that measures a *different* offset **reports a discrepancy rather
+than adopting it**, and a test asserts that `self.frame_offset` is only ever
+assigned from the frozen constant.
+
+## 4c. The signed-envelope question, assessed
+
+While building this it was reported that `oracle._expand_envelope` clamps to
+0..15 and that this would be wrong for pitch and arpeggio envelopes, whose
+values are signed. **The first half is true and the second never happened.**
+The impact assessment:
+
+| Call site | Envelope | Clamp |
+|---|---|---|
+| `check_volume_envelope` | `inst.volume` | correct — the APU's volume field is four bits and the engine's lookup saturates |
+| `check_duty_envelope` | `inst.duty` | harmless — duty is 0..3, so the clamp never bites |
+| `check_envelope_loop` | a volume envelope | correct |
+| `check_duty_transitions` | `inst.duty` | uses `_expand_envelope_raw`, the unclamped variant |
+| `check_pitch_envelope`, `check_arpeggio` | — | **never expand at all**; they read `env.values` directly |
+
+So **no earlier qualification result depended on the incorrect
+interpretation**, nothing needed reverification, and no unrelated evidence was
+invalidated. The oracle already carried `_expand_envelope_raw` for exactly this
+distinction. A test asserts the clamping version is never reachable from a
+pitch or arpeggio envelope, and another preserves negative-value expansion.
+
+**The shared-logic blind spot was a real problem, and was fixed.** This tool
+originally aliased the oracle's expander. Two verifiers that share a model of
+the engine do not corroborate each other — if the model is wrong they agree and
+are both wrong. The expansion here is now independent, and a test asserts the
+two agree across **all 23 library instruments**, so a divergence would be
+visible rather than cancelling out.
+
 ## 5. Sound effects are not covered by this tool
 
 An NSF carries **music only**. Nothing in an NSF can trigger an effect, so
@@ -105,6 +157,18 @@ with replacement, concurrency, interruption and restoration all checked, and
 
 Claiming effect coverage from an NSF render would be a false claim, so this
 tool does not attempt it and its report says so.
+
+**The distinction to carry forward**, because the two are not the same claim:
+
+| Claim | Status |
+|---|---|
+| SFX **register behaviour** — timing, replacement, concurrency, interruption, restoration | **VERIFIED** on the ROM path: 22 effects, `sfx_oracle.py`, plus CPU cost under effect stress |
+| SFX **rendered audio**, independently verified | **OPEN LIMITATION.** No backend available here renders music and effects together |
+
+This is accepted rather than worked around. Replacing Game Music Emu or
+widening the HMP-5 architecture to close it is not authorised and is not
+proposed; the limitation is recorded so that no later report quietly reads
+register verification as audio verification.
 
 ## 6. Negative controls
 
@@ -148,6 +212,7 @@ engine does.** The fix in nearly every case was to reuse
   and must not be inferred.
 - **Duty 3, and 25% against 75%,** cannot be resolved from magnitude spectra.
 - **Sound effects** are outside this backend entirely.
-- The frame offset is **measured per composition** and is +1 where a
-  percussive channel exists. Where none does it is calibrated from an envelope
-  shift, and that calibration is reported with its correlation.
+- **Rendered SFX audio** is unverified and unverifiable through this backend;
+  only the register behaviour is qualified. See §5.
+- The frame offset is frozen at +1 for the backend. A composition may measure
+  its own and report disagreement; it may not adopt a different one.

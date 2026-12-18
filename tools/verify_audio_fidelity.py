@@ -45,14 +45,61 @@ import audio_features as af                                     # noqa: E402
 import oracle                                                   # noqa: E402
 from nmt import mml, playback, produce                          # noqa: E402
 
-# Reused rather than reimplemented. `oracle._expand_envelope` already models
-# the engine's [attack][sustain loop][release tail] independently of the
-# compiler, and was itself corrected by measurement -- an envelope expanded
-# past its release point predicted a value the engine never produced. A third
-# implementation here would be a third chance to get it wrong.
-expand_envelope = oracle._expand_envelope
+# INDEPENDENT OF THE ORACLE, AND CHECKED AGAINST IT RATHER THAN SHARED WITH IT.
+#
+# The first version here simply aliased `oracle._expand_envelope`. That removes
+# one chance to get the expansion wrong and introduces a worse problem: if the
+# oracle's model of [attack][sustain loop][release tail] were mistaken, the
+# register-level check and the audio check would make the SAME mistake and
+# agree with each other. Two verifiers sharing a model do not corroborate; they
+# form a common blind spot.
+#
+# So the expansion here is this tool's own, and `tests/test_hmp5.py` asserts
+# that it agrees with the oracle's across every instrument in the library.
+# Independence plus an equality test gives what sharing cannot: a disagreement
+# between the two would be visible instead of cancelling out.
+def expand_envelope(env, frames, clamp=True):
+    """The values a SUSTAINING note produces, frame by frame.
+
+    `clamp` applies the APU's four-bit volume saturation. It is OFF for pitch
+    and arpeggio envelopes, whose values are signed -- the distinction the
+    oracle draws between `_expand_envelope` and `_expand_envelope_raw`.
+    """
+    out = []
+    for n in range(frames):
+        value = _envelope_value_at(env, n)
+        out.append(max(0, min(15, value)) if clamp else value)
+    return out
+
+
+def _envelope_value_at(env, n):
+    """A possibly SIGNED envelope's value at frame n of a held note."""
+    values = env.values
+    end = env.release if env.release is not None else len(values)
+    loop = env.loop if env.loop is not None else end - 1
+    i = 0
+    for _ in range(n):
+        i += 1
+        if i >= end:
+            i = loop
+    return values[min(i, len(values) - 1)]
 
 MELODIC = ("pulse1", "pulse2", "triangle")
+
+# THE BACKEND'S FRAME ALIGNMENT, calibrated once and frozen.
+#
+# The engine's PLAY routine writes a frame's registers and the audio for those
+# writes appears over the FOLLOWING frame, so rendered audio runs one frame
+# behind the score. Calibrated from onset timing -- detected attacks land at
+# the scored frame plus one -- on every composition that has a percussive
+# channel, and corroborated independently: perc.snare's nine-frame decay
+# correlates at 0.473 against the score's own frames and at exactly 1.000 one
+# frame later.
+#
+# IT IS FROZEN HERE SO THAT NO CHECK CAN CHOOSE ITS OWN ALIGNMENT. A
+# composition that measures a different offset reports that as a discrepancy
+# instead of adopting it.
+CALIBRATED_FRAME_OFFSET = 1
 
 # NES duty settings. 25% and 75% are the same waveform inverted, so their
 # magnitude spectra are identical and no magnitude-based measurement can tell
@@ -83,7 +130,8 @@ class Fidelity:
         self.loops = loops
         self.checks = []
         self.renders = {}
-        self.frame_offset = 0
+        self.frame_offset = CALIBRATED_FRAME_OFFSET
+        self.measured_offset = None
         self.offset_evidence = "not measured"
         # Which channel each event belongs to, so the instrument in force can
         # be resolved from the event alone.
@@ -138,56 +186,33 @@ class Fidelity:
                     deltas.append(min(near, key=abs))
             if len(deltas) >= 4:
                 deltas.sort()
-                self.frame_offset = deltas[len(deltas) // 2]
+                measured = deltas[len(deltas) // 2]
+                # The measurement is REPORTED; the frozen value is APPLIED.
+                self.measured_offset = measured
+                self.frame_offset = CALIBRATED_FRAME_OFFSET
                 self.offset_evidence = (
-                    "median of %d onset-to-scored-attack deltas on %s"
-                    % (len(deltas), channel))
+                    "median of %d onset-to-scored-attack deltas on %s gives "
+                    "%+d; the backend's calibrated offset is %+d"
+                    % (len(deltas), channel, measured,
+                       CALIBRATED_FRAME_OFFSET))
                 return
-        # No percussive channel: calibrate from an envelope instead. Leaving
-        # the offset at zero is not a safe default -- demo_character has no
-        # noise channel and a sustaining triangle, so it measured zero while
-        # every other composition measured one, and a steep envelope then
-        # correlated at 0.533 purely from being a frame out.
-        best = None
-        for channel in ("pulse1", "pulse2", "noise", "triangle"):
-            samples = self.renders.get(channel)
-            if not samples:
-                continue
-            for event in self.notes_on(channel):
-                inst = self.instrument_of(event)
-                if inst is None or inst.volume is None:
-                    continue
-                full = expand_envelope(inst.volume, max(1, event.duration))
-                top = max(full) if full else 0
-                if top <= 0:
-                    continue
-                span = len([1 for v in full if v >= top * 0.1])
-                if span < 5 or (top - min(full[:span])) / float(top) < 0.5:
-                    continue
-                following = [e.frame for e in self.notes_on(channel)
-                             if e.frame > event.frame]
-                if following and following[0] - event.frame < span:
-                    continue
-                for shift in (-1, 0, 1, 2):
-                    measured = af.frame_rms(samples, self.rate,
-                                            event.frame + shift, span)
-                    r = af.pearson(measured, full[:span])
-                    if r is not None and (best is None or r > best[0]):
-                        best = (r, shift, channel, event.frame)
-                if best and best[0] > 0.99:
-                    break
-            if best and best[0] > 0.99:
-                break
-        if best:
-            self.frame_offset = best[1]
-            self.offset_evidence = (
-                "envelope shift giving the best correlation (r = %.3f) on %s "
-                "at frame %d; no percussive channel to use onsets"
-                % (best[0], best[2], best[3]))
-        else:
-            self.frame_offset = 0
-            self.offset_evidence = "neither onsets nor an envelope could " \
-                                   "calibrate it; assumed zero"
+        # NO CORRELATION-BASED FALLBACK, DELIBERATELY.
+        #
+        # An earlier version calibrated this by trying shifts of -1..+2 and
+        # keeping whichever gave the best envelope correlation. That is
+        # precisely what a verifier must not do: it shifts the measurement
+        # until the measurement passes, using the result under test to decide
+        # how to take it.
+        #
+        # The offset is a property of the BACKEND, not of a composition, so a
+        # composition that cannot measure its own uses the frozen calibration
+        # and says which it used.
+        self.frame_offset = CALIBRATED_FRAME_OFFSET
+        self.measured_offset = None
+        self.offset_evidence = (
+            "no channel with enough decaying attacks to measure from; using "
+            "the backend's calibrated offset of %+d"
+            % CALIBRATED_FRAME_OFFSET)
 
     def steady_pitch_offset(self, event, fallback=0.3):
         """Frames into the note where the PITCH ENVELOPE IS ZERO.
@@ -233,6 +258,10 @@ class Fidelity:
 
     @staticmethod
     def _envelope_at(env, n):
+        return _envelope_value_at(env, n)
+
+    @staticmethod
+    def _envelope_at_unused(env, n):
         """A SIGNED envelope's value at frame n. oracle._expand_envelope
         clamps to 0..15, which is correct for volume and wrong for pitch and
         arpeggio, both of which go negative."""
@@ -1042,11 +1071,12 @@ class Fidelity:
         self.render_all()
         self.measure_frame_offset()
         self.check(
-            "the audio's frame alignment is measured, not assumed",
-            abs(self.frame_offset) <= 2,
-            "scored frames run %+d frame(s) from the rendered audio (%s)"
-            % (self.frame_offset, self.offset_evidence),
-            {"frame_offset": self.frame_offset})
+            "the audio's frame alignment agrees with the frozen calibration",
+            self.measured_offset in (None, CALIBRATED_FRAME_OFFSET),
+            self.offset_evidence,
+            {"applied_offset": self.frame_offset,
+             "measured_offset": self.measured_offset,
+             "calibrated_offset": CALIBRATED_FRAME_OFFSET})
         self.check_tempo()
         self.check_pitch()
         self.check_duty()

@@ -13,6 +13,7 @@ skip themselves when the dependency is absent, and say which.
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import sys
 import unittest
@@ -275,6 +276,67 @@ class HostFidelityMethod(unittest.TestCase):
             predicted = self.vf.theoretical_h2_over_h1(duty)
             with self.subTest(duty=duty):
                 self.assertAlmostEqual(ratios[1], predicted, places=2)
+
+    def test_the_expansion_agrees_with_the_oracle_without_sharing_it(self):
+        """Independence plus an equality test, rather than a shared helper.
+
+        Two verifiers that share a model of the engine do not corroborate each
+        other: if the model is wrong they agree and are both wrong. So the
+        audio tool expands envelopes with its own code and this test asserts
+        the two agree across the whole library -- a disagreement would be
+        visible instead of cancelling out.
+        """
+        import oracle
+        from nmt import instrument as inst_mod
+        library = inst_mod.Library.load(ROOT / "instruments")
+        checked = 0
+        for key in library:
+            inst = library.get(key)
+            for field in ("volume", "duty"):
+                env = getattr(inst, field)
+                if env is None:
+                    continue
+                checked += 1
+                with self.subTest(instrument=inst.name, envelope=field):
+                    self.assertEqual(
+                        self.vf.expand_envelope(env, 40),
+                        oracle._expand_envelope(env, 40),
+                        "%s's %s envelope expands differently" % (inst.name,
+                                                                  field))
+        self.assertGreater(checked, 20)
+
+    def test_the_oracle_never_clamps_a_signed_envelope(self):
+        """The impact assessment, kept as a test.
+
+        oracle._expand_envelope clamps to 0..15, which is correct for volume
+        and would be wrong for pitch and arpeggio. It is never applied to
+        either: the oracle has _expand_envelope_raw for that case and uses
+        env.values directly in its pitch and arpeggio checks. This asserts the
+        clamping version is not reachable from a signed envelope.
+        """
+        import re
+        source = (ROOT / "tools/oracle.py").read_text()
+        calls = re.findall(r"_expand_envelope\((\w+(?:\.\w+)?)", source)
+        for argument in calls:
+            with self.subTest(argument=argument):
+                self.assertNotIn("pitch", argument)
+                self.assertNotIn("arpeggio", argument)
+
+    def test_the_frame_offset_cannot_be_chosen_per_result(self):
+        """A verifier must not shift measurements until they pass.
+
+        The alignment is a property of the backend, frozen as a constant. A
+        composition may MEASURE its own and report a disagreement, but it may
+        not adopt one.
+        """
+        source = (ROOT / "tools/verify_audio_fidelity.py").read_text()
+        self.assertEqual(self.vf.CALIBRATED_FRAME_OFFSET, 1)
+        self.assertIn("NO CORRELATION-BASED FALLBACK", source)
+        # The applied offset must only ever be the frozen constant.
+        assignments = re.findall(r"self\.frame_offset = (.+)", source)
+        for value in assignments:
+            with self.subTest(assignment=value):
+                self.assertIn("CALIBRATED_FRAME_OFFSET", value)
 
     def test_a_signed_envelope_is_not_clamped_to_zero(self):
         """oracle._expand_envelope clamps to 0..15, which is right for volume

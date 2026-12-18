@@ -8,11 +8,13 @@
     "frame_offset": 1,
     "checks": [
       {
-        "check": "the audio's frame alignment is measured, not assumed",
+        "check": "the audio's frame alignment agrees with the frozen calibration",
         "result": "PASS",
-        "detail": "scored frames run +1 frame(s) from the rendered audio (median of 16 onset-to-scored-attack deltas on noise)",
+        "detail": "median of 16 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
         "measured": {
-          "frame_offset": 1
+          "applied_offset": 1,
+          "measured_offset": 1,
+          "calibrated_offset": 1
         }
       },
       {
@@ -264,11 +266,13 @@
     "frame_offset": 1,
     "checks": [
       {
-        "check": "the audio's frame alignment is measured, not assumed",
+        "check": "the audio's frame alignment agrees with the frozen calibration",
         "result": "PASS",
-        "detail": "scored frames run +1 frame(s) from the rendered audio (median of 64 onset-to-scored-attack deltas on noise)",
+        "detail": "median of 64 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
         "measured": {
-          "frame_offset": 1
+          "applied_offset": 1,
+          "measured_offset": 1,
+          "calibrated_offset": 1
         }
       },
       {
@@ -528,11 +532,13 @@
     "frame_offset": 1,
     "checks": [
       {
-        "check": "the audio's frame alignment is measured, not assumed",
+        "check": "the audio's frame alignment agrees with the frozen calibration",
         "result": "PASS",
-        "detail": "scored frames run +1 frame(s) from the rendered audio (envelope shift giving the best correlation (r = 0.999) on pulse2 at frame 24; no percussive channel to use onsets)",
+        "detail": "no channel with enough decaying attacks to measure from; using the backend's calibrated offset of +1",
         "measured": {
-          "frame_offset": 1
+          "applied_offset": 1,
+          "measured_offset": null,
+          "calibrated_offset": 1
         }
       },
       {
@@ -763,11 +769,13 @@
     "frame_offset": 1,
     "checks": [
       {
-        "check": "the audio's frame alignment is measured, not assumed",
+        "check": "the audio's frame alignment agrees with the frozen calibration",
         "result": "PASS",
-        "detail": "scored frames run +1 frame(s) from the rendered audio (median of 8 onset-to-scored-attack deltas on noise)",
+        "detail": "median of 8 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
         "measured": {
-          "frame_offset": 1
+          "applied_offset": 1,
+          "measured_offset": 1,
+          "calibrated_offset": 1
         }
       },
       {
@@ -993,11 +1001,13 @@
     "frame_offset": 1,
     "checks": [
       {
-        "check": "the audio's frame alignment is measured, not assumed",
+        "check": "the audio's frame alignment agrees with the frozen calibration",
         "result": "PASS",
-        "detail": "scored frames run +1 frame(s) from the rendered audio (median of 32 onset-to-scored-attack deltas on noise)",
+        "detail": "median of 32 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
         "measured": {
-          "frame_offset": 1
+          "applied_offset": 1,
+          "measured_offset": 1,
+          "calibrated_offset": 1
         }
       },
       {
@@ -1235,11 +1245,13 @@
     "frame_offset": 1,
     "checks": [
       {
-        "check": "the audio's frame alignment is measured, not assumed",
+        "check": "the audio's frame alignment agrees with the frozen calibration",
         "result": "PASS",
-        "detail": "scored frames run +1 frame(s) from the rendered audio (median of 34 onset-to-scored-attack deltas on noise)",
+        "detail": "median of 34 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
         "measured": {
-          "frame_offset": 1
+          "applied_offset": 1,
+          "measured_offset": 1,
+          "calibrated_offset": 1
         }
       },
       {
