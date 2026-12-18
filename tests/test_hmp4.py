@@ -374,6 +374,87 @@ class HostExternalQualificationPackage(unittest.TestCase):
         self.assertIn("not APPLICATION-VERIFIED", self.readme)
 
 
+class HostReturnedAudioAnalysis(unittest.TestCase):
+    """The returned external artifacts were audio, not Text exports. The tool
+    that reads them must not overstate what audio can establish."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import analyse_returned_audio
+        cls.mod = analyse_returned_audio
+
+    def _write_wav(self, path, samples, rate=44100):
+        import array
+        import wave
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(array.array("h", samples).tobytes())
+
+    def test_the_duration_check_discriminates(self):
+        """A tempo misread is the failure this is for, so it must fail on a
+        wrong length and pass on a right one."""
+        import math
+        import tempfile
+        score_path = ROOT / "build/gen/demo_village.json"
+        if not score_path.exists():
+            self.skipTest("run `make music` first")
+        score = ir.Score.from_json(score_path.read_text())
+        rate = 44100
+        right = int(round(score.length_frames * rate / self.mod.NTSC_FPS))
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        for name, count in (("right.wav", right),
+                            ("wrong.wav", int(right * 1.5))):
+            tone = [int(8000 * math.sin(2 * math.pi * 440 * i / rate))
+                    for i in range(count)]
+            self._write_wav(tmp / name, tone)
+        ok = self.mod.analyse(tmp / "right.wav", score_path)
+        bad = self.mod.analyse(tmp / "wrong.wav", score_path)
+        duration = [c for c in ok["checks"] if "duration" in c["check"]][0]
+        self.assertEqual(duration["result"], "PASS")
+        duration = [c for c in bad["checks"] if "duration" in c["check"]][0]
+        self.assertEqual(duration["result"], "FAIL")
+
+    def test_a_render_never_claims_a_format_round_trip(self):
+        import math
+        import tempfile
+        score_path = ROOT / "build/gen/demo_village.json"
+        if not score_path.exists():
+            self.skipTest("run `make music` first")
+        score = ir.Score.from_json(score_path.read_text())
+        rate = 44100
+        count = int(round(score.length_frames * rate / self.mod.NTSC_FPS))
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self._write_wav(tmp / "a.wav",
+                        [int(8000 * math.sin(2 * math.pi * 440 * i / rate))
+                         for i in range(count)])
+        report = self.mod.analyse(tmp / "a.wav", score_path)
+        self.assertFalse(report["establishes_format_round_trip"])
+        self.assertEqual(report["classification"],
+                         "APPLICATION-RENDERED AUDIO")
+        # The verdict must stay scoped to timing even when every check passes.
+        self.assertIn("TEMPO AND LENGTH", report["verdict"])
+        self.assertIn("Covers timing only", report["verdict_scope"])
+
+    def test_diff_reports_a_file_as_identical_to_itself(self):
+        import tempfile
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self._write_wav(tmp / "x.wav", [100, -100] * 5000)
+        result = self.mod.diff(tmp / "x.wav", tmp / "x.wav")
+        self.assertTrue(result["identical"])
+        self.assertIsNone(result["first_differing_sample"])
+
+    def test_the_returned_assessment_is_preserved(self):
+        path = ROOT / "docs/evidence/hmp4/RETURNED_ARTIFACTS.md"
+        self.assertTrue(path.exists(), "the assessment is a deliverable")
+        text = path.read_text()
+        # The two conclusions that must not be softened later.
+        self.assertIn("remains BLOCKED", text)
+        self.assertIn("Nothing is promoted to APPLICATION-VERIFIED", text)
+
+
 # --------------------------------------------------- unsupported features
 class HostUnsupportedFeatureRejection(unittest.TestCase):
     """HMP-4 §7: silent feature removal is forbidden; strict is the default."""

@@ -63,7 +63,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff
+        handoff returned
 
 # -----------------------------------------------------------------------------
 help:
@@ -96,6 +96,7 @@ help:
 	@echo "  make qualify-imported  imported music vs the production gate (~8 min)"
 	@echo "  make interop           all of the above except qualify-imported"
 	@echo "  make handoff           build handoff/$(HANDOFF_ZIP)"
+	@echo "  make returned          analyse returned qualification artifacts"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -187,6 +188,21 @@ external-package: roundtrip
 
 # Everything host-only, for iteration. Excludes qualify-imported on purpose.
 interop: roundtrip interop-controls external-package
+
+# Analyse artifacts returned from an external qualification run. An audio-only
+# return cannot qualify the interchange format: see
+# docs/evidence/hmp4/RETURNED_ARTIFACTS.md.
+returned:
+	@for n in village battle; do \
+	  $(PY) tools/analyse_returned_audio.py \
+	    --wav handoff/return/demo_$${n}_unmodified.wav \
+	    --score build/gen/demo_$${n}.json --profile \
+	    --json-out build/gen/returned_$${n}_unmodified.json; \
+	  $(PY) tools/analyse_returned_audio.py \
+	    --diff handoff/return/demo_$${n}_unmodified.wav \
+	           handoff/return/demo_$${n}_edited.wav \
+	    --json-out build/gen/returned_$${n}_diff.json; \
+	done
 
 # The archive supplied to the Executive. The zip is not byte-reproducible --
 # it records modification times -- so verify the member checksums inside it,

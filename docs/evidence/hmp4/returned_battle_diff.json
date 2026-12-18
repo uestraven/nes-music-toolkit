@@ -1,0 +1,116 @@
+{
+  "bands_of_32_frames": [
+    {
+      "from_frame": 0,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 32,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 64,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 96,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 128,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 160,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 192,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 224,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 256,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 288,
+      "max_percent_of_peak": 47.9
+    },
+    {
+      "from_frame": 320,
+      "max_percent_of_peak": 47.7
+    },
+    {
+      "from_frame": 352,
+      "max_percent_of_peak": 48.0
+    },
+    {
+      "from_frame": 384,
+      "max_percent_of_peak": 47.6
+    },
+    {
+      "from_frame": 416,
+      "max_percent_of_peak": 47.8
+    },
+    {
+      "from_frame": 448,
+      "max_percent_of_peak": 47.8
+    },
+    {
+      "from_frame": 480,
+      "max_percent_of_peak": 48.2
+    },
+    {
+      "from_frame": 512,
+      "max_percent_of_peak": 48.0
+    },
+    {
+      "from_frame": 544,
+      "max_percent_of_peak": 47.7
+    },
+    {
+      "from_frame": 576,
+      "max_percent_of_peak": 48.0
+    },
+    {
+      "from_frame": 608,
+      "max_percent_of_peak": 48.0
+    },
+    {
+      "from_frame": 640,
+      "max_percent_of_peak": 47.9
+    },
+    {
+      "from_frame": 672,
+      "max_percent_of_peak": 48.8
+    },
+    {
+      "from_frame": 704,
+      "max_percent_of_peak": 48.2
+    },
+    {
+      "from_frame": 736,
+      "max_percent_of_peak": 48.2
+    }
+  ],
+  "a": "demo_battle_unmodified.wav",
+  "b": "demo_battle_edited.wav",
+  "samples_compared": 563551,
+  "length_equal": true,
+  "identical": false,
+  "first_differing_sample": 211339,
+  "first_differing_frame": 288,
+  "last_differing_frame": 767,
+  "differing_frame_count": 480,
+  "differing_frame_runs": [
+    [
+      288,
+      767
+    ]
+  ],
+  "max_abs_difference_percent_of_peak": 48.85
+}

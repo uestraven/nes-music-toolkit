@@ -4,7 +4,7 @@
   "classification": "FORMAT-VERIFIED",
   "application_verified": false,
   "note": "Produced by the gate run of 2026-12-17 (make qualify, exit 0, 252 tests, zero skips). FamiStudio has never been executed; nothing here is application-level qualification.",
-  "source_revision": "293eb0db1190dda61c74ef13cc25721f63679221",
+  "source_revision": "e01a0f82b6e4f4d5624fe666a3a7f35f8ab9c638",
   "artifacts": {
     "WP_A_BLOCKED.json": {
       "bytes": 4165,
@@ -17,6 +17,22 @@
     "interop_controls.json": {
       "bytes": 6838,
       "sha256": "272bca84cb6a7737bac0a25bb09c59c6e1b61a01b72da95c05a1eaeb07308d09"
+    },
+    "returned_battle_diff.json": {
+      "bytes": 2137,
+      "sha256": "90b78279db583bd38368338860b32968efdd3c59b5c8bb13e3730fd946960c71"
+    },
+    "returned_battle_unmodified.json": {
+      "bytes": 1276,
+      "sha256": "38c66761ce53611cd7dcf8f0d5abd88a3ef80e3dbc802a1ad5ae0bce59be3fe5"
+    },
+    "returned_village_diff.json": {
+      "bytes": 3273,
+      "sha256": "b2c2a77ffee93aea5d3b18441808df66630a14fa81c91782b98bf80ab882f9c0"
+    },
+    "returned_village_unmodified.json": {
+      "bytes": 1230,
+      "sha256": "9959870dd6eede4ea3675a4f6e22993454a84055ff9d96dee1ad4bed48a4bba1"
     },
     "roundtrip.json": {
       "bytes": 3854,
@@ -33,5 +49,36 @@
     "reproducibility_note": "The zip records file modification times, so a rebuild changes the container hash while every member keeps the hash recorded in the package's own CHECKSUMS.md. Verify members, not the container.",
     "members_verified_from_extraction": true,
     "purpose": "the external FamiStudio qualification package supplied to the Executive; closing WP A depends on its return"
+  },
+  "returned_artifacts": {
+    "received": "2026-12-18",
+    "requested_type": "FamiStudio Text exports (.txt)",
+    "received_type": "16-bit mono PCM WAV renders",
+    "qualification_effect": "NONE -- the central acceptance criterion remains BLOCKED; nothing promoted to APPLICATION-VERIFIED",
+    "self_identifying": false,
+    "why_not_self_identifying": "a Text export carries Version= and the application's own formatting; a WAV carries nothing that names its producer",
+    "assessment": "docs/evidence/hmp4/RETURNED_ARTIFACTS.md",
+    "files": {
+      "customsong.wav": {
+        "bytes": 2019436,
+        "sha256": "98f66c9cc46f4d2d071a363d231ea774cf15b210908eeadb2dc2163114061b3a"
+      },
+      "demo_battle_edited.wav": {
+        "bytes": 1127146,
+        "sha256": "d75d0682e0496095e9e8e092df1934d275d967ca368b753d4ff0979b5226c394"
+      },
+      "demo_battle_unmodified.wav": {
+        "bytes": 1127146,
+        "sha256": "94e1cb321d74fcacca609e0e76208fa4e080a7e5f603eb82e09139e7be8959b3"
+      },
+      "demo_village_edited.wav": {
+        "bytes": 1878550,
+        "sha256": "b517d3f9340b6025d18636dc648be13e01290a93d4a51bf544a7c1020c947150"
+      },
+      "demo_village_unmodified.wav": {
+        "bytes": 1878550,
+        "sha256": "37136033557e29bea1afe1b1402a031c736ab259ce4136fdcde49e2710bdb939"
+      }
+    }
   }
 }

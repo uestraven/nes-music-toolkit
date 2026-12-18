@@ -1,0 +1,180 @@
+{
+  "bands_of_32_frames": [
+    {
+      "from_frame": 0,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 32,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 64,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 96,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 128,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 160,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 192,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 224,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 256,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 288,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 320,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 352,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 384,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 416,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 448,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 480,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 512,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 544,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 576,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 608,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 640,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 672,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 704,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 736,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 768,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 800,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 832,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 864,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 896,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 928,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 960,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 992,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 1024,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 1056,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 1088,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 1120,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 1152,
+      "max_percent_of_peak": 0.0
+    },
+    {
+      "from_frame": 1184,
+      "max_percent_of_peak": 57.4
+    },
+    {
+      "from_frame": 1216,
+      "max_percent_of_peak": 56.5
+    },
+    {
+      "from_frame": 1248,
+      "max_percent_of_peak": 0.0
+    }
+  ],
+  "a": "demo_village_unmodified.wav",
+  "b": "demo_village_edited.wav",
+  "samples_compared": 939253,
+  "length_equal": true,
+  "identical": false,
+  "first_differing_sample": 868812,
+  "first_differing_frame": 1184,
+  "last_differing_frame": 1245,
+  "differing_frame_count": 62,
+  "differing_frame_runs": [
+    [
+      1184,
+      1245
+    ]
+  ],
+  "max_abs_difference_percent_of_peak": 57.45
+}

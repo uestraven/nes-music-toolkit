@@ -143,9 +143,21 @@ claim, and only one direction is qualified:
 | Direction | Status | Why |
 |---|---|---|
 | NMT-MML authored → FamiStudio Text → back | **FORMAT-VERIFIED** | six compositions, zero material differences, §4 |
-| FamiStudio **opened and re-exported unmodified** → NMT | **BLOCKED** | needs the application; requested as step 4 of the external package |
-| FamiStudio **edited** → NMT | **BLOCKED** | needs the application; requested as step 5 |
-| **FamiStudio-authored first** → NMT | **UNQUALIFIED** | no FamiStudio-authored composition exists to test with |
+| FamiStudio **opened and re-exported unmodified** → NMT | **BLOCKED** | audio returned instead of a Text export; see below |
+| FamiStudio **edited** → NMT | **BLOCKED** | audio returned instead of a Text export; see below |
+| **FamiStudio-authored first** → NMT | **UNQUALIFIED** | a FamiStudio-authored piece was returned **as audio**, which cannot be imported |
+
+**External qualification artifacts were returned on 2026-12-18 and did not
+change any row.** Five WAV renders arrived where FamiStudio Text exports were
+asked for. Audio carries no envelopes, loop point, releases or pattern
+structure, and — unlike a Text export, which carries `Version=` and the
+application's own formatting — **nothing in a WAV identifies which application
+produced it**. The assessment is
+`docs/evidence/hmp4/RETURNED_ARTIFACTS.md`; the short version is that the
+timing model is corroborated to within one sample on both compositions, the
+`demo_village` edit is provably surgical (bit-identical across 1,184 of 1,280
+frames), and `demo_battle` shows a change spanning every frame after 288 whose
+cause **only the Text export can establish**.
 
 **The last row is the important admission.** Every file in `interchange/` was
 written by this toolkit, so round-tripping one proves only that the toolkit can
