@@ -236,10 +236,24 @@ def qualify(source, name=None, profile="production", sfx=True, verbose=True):
     costs, machine = measure_service(rom, mapfile, frames)
 
     segs, _exports = benchlib.parse_map(mapfile)
+    # The fingerprint of everything this measurement depends on: the source,
+    # every instrument library it imports, the compiler modules and the
+    # toolchain. Without it a cached measurement can only be matched to a
+    # composition BY NAME, and a name does not change when the music does --
+    # so a stale figure would be shown against an edited composition as though
+    # it had been measured.
+    try:
+        from nmt import produce as _produce
+        measurement_key, measurement_inputs = _produce.cache_key(source)
+    except Exception as exc:                        # never block a measurement
+        measurement_key, measurement_inputs = None, {"error": str(exc)}
+
     report = {
         "asset_id": score.asset_id,
         "title": score.title,
         "source": str(source),
+        "measurement_key": measurement_key,
+        "measurement_inputs": measurement_inputs,
         "profile": profile,
         "configuration": {
             "placement": "switchable bank, one far call per frame",

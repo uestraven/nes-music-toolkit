@@ -1,0 +1,258 @@
+{
+  "left": "demo_battle.nmt",
+  "right": "returned_demo_battle_unmodified.json",
+  "frames": 776,
+  "writes_left": 6579,
+  "writes_right": 6579,
+  "length_equal": true,
+  "differing_writes": 24,
+  "audibly_differing_writes": 0,
+  "registers_involved": [
+    "$4004"
+  ],
+  "identical": false,
+  "equivalence": "PLAYBACK-EQUIVALENT",
+  "differences": [
+    {
+      "index": 17,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 25,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 33,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 41,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 49,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 57,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 65,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 73,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 81,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 89,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 97,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 105,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 113,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 121,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 129,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 137,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 145,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 153,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 161,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 169,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 177,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 185,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 193,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    },
+    {
+      "index": 201,
+      "register": "$4004",
+      "left_value": 112,
+      "right_value": 48,
+      "channel": "pulse2",
+      "left_volume": 0,
+      "right_volume": 0,
+      "silent_on_both_sides": true
+    }
+  ],
+  "note": "Cycle timestamps are ignored on purpose; see the module docstring. Frame-level ordering is preserved because the sequences are compared in order."
+}

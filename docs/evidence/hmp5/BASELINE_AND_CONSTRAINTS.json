@@ -1,0 +1,59 @@
+{
+  "milestone": "HMP-5",
+  "baseline": {
+    "branched_from": "3117f977ea5780d4227b7684ff865b0bf4d23a35",
+    "hmp4_completion_tag": "hmp4-complete (created during HMP-5 closure work)",
+    "note": "hmp4-complete did not exist when HMP-5 began: HMP-4-R1 section 8 forbade a completion tag before acceptance and none was authorised afterwards."
+  },
+  "dmc_inactive": {
+    "requirement": "DPCM disabled under the qualified production configuration",
+    "audio_check": {
+      "method": "render each demonstration with every voice muted except DMC",
+      "compositions": 6,
+      "peak_amplitude": 0
+    },
+    "register_check": {
+      "method": "APU register traffic from a built ROM",
+      "apu_writes": 3333,
+      "writes_to_4010_4013": 1,
+      "the_one_write": "$4010 = 0, the engine's init clearing the DMC rate and IRQ flag",
+      "writes_to_4012_or_4013": 0,
+      "s4015_values": [
+        0,
+        15
+      ],
+      "s4015_writes_with_dmc_bit_set": 0
+    },
+    "verdict": "INACTIVE, confirmed by audio and by register traffic"
+  },
+  "nsf_vs_engine": {
+    "qualified_by_nsf_execution": [
+      "the music data is well-formed and plays",
+      "the sound engine drives the APU as intended",
+      "pitches, envelopes, timing and loops, per channel"
+    ],
+    "not_qualified_by_nsf_execution": [
+      "behaviour inside the NES JRPG Engine",
+      "the engine's NMI and frame budget",
+      "bank switching and the fixed-bank trampoline",
+      "sound effects mixed over music",
+      "CPU cost in the real frame"
+    ],
+    "why": "an NSF player calls PLAY on a clean frame with nothing else running; the game engine calls the same routine inside a frame already carrying rendering, logic and input, through a bank trampoline. Those costs stay on the ROM path.",
+    "record": "docs/PLAYBACK_BACKENDS.md section 2"
+  },
+  "gme": {
+    "version": "0.6.3",
+    "licence": "LGPL 2.1 or later",
+    "tarball_sha256": "4c5a7614acaea44e5cb1423817d2889deb82674ddbc4e3e1291614304b86fca0",
+    "upstream_tree_sha256": "76dd2acec35ecc0858f0680d39a05aeb3c064786d48700ce763c538f3c786762",
+    "upstream": "https://github.com/libgme/game-music-emu",
+    "linking": "dynamic, via ctypes; never statically linked",
+    "records": [
+      "docs/LICENSES.md",
+      "third_party/gme/VENDORED.md",
+      "docs/PLAYBACK_BACKENDS.md section 4"
+    ]
+  },
+  "source_revision": "6952f9b490390b68162a86db8d1ac4d4f93f3787"
+}

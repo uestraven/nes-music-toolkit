@@ -512,8 +512,15 @@ class HostArtifacts(unittest.TestCase):
                 continue
             found += 1
             with self.subTest(component=child.name):
-                self.assertTrue((child / "LICENSE").exists(),
-                                "%s has no LICENSE" % child.name)
+                # Upstream projects do not agree on the filename: the
+                # FamiStudio engine ships LICENSE, Game Music Emu ships
+                # license.txt. Either satisfies the obligation; neither being
+                # present does not.
+                names = ("LICENSE", "LICENSE.txt", "license.txt", "COPYING",
+                         "COPYING.LESSER")
+                self.assertTrue(any((child / n).exists() for n in names),
+                                "%s carries no licence notice (looked for %s)"
+                                % (child.name, ", ".join(names)))
                 self.assertTrue((child / "VENDORED.md").exists(),
                                 "%s has no VENDORED.md recording its upstream "
                                 "revision" % child.name)

@@ -1,0 +1,35 @@
+{
+  "host": {
+    "platform": "Linux-5.10.276-293.1163.amzn2int.x86_64-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpu_count": 8,
+    "python": "3.15.2"
+  },
+  "targets": {
+    "cached_playback_start_s": 0.5,
+    "open_to_play_s": 3.0,
+    "studio_start_s": 5.0
+  },
+  "measurements": {
+    "cold_compile_s": 0.144,
+    "cached_playback_start_s": 0.019,
+    "cached_artifact_reused": true,
+    "open_to_play_s": 0.303,
+    "rendered_seconds": 21.3,
+    "render_speed_x_realtime": 70.3,
+    "studio_start_s": 0.04,
+    "studio_page_s": 0.001,
+    "studio_page_bytes": 16076,
+    "audio_export_s": 0.205,
+    "audio_export_x_realtime": 104.0,
+    "peak_memory_mib": 42.9,
+    "distribution_mib": 2.55,
+    "distribution_files": 262
+  },
+  "within_target": {
+    "cached_playback_start_s": true,
+    "open_to_play_s": true,
+    "studio_start_s": true
+  }
+}

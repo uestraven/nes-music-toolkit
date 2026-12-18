@@ -6,13 +6,19 @@
     nmt famistudio IR.json -o OUT.s             IR -> FamiStudio engine data
     nmt fstext    IR.json -o OUT.txt            IR -> FamiStudio text format
     nmt report    IR.json                       human-readable score summary
+
+    nmt play      SOURCE.nmt                    compile and audition it
+    nmt render    SOURCE.nmt -o OUT.wav         compile and render to audio
+    nmt inspect   SOURCE.nmt                    structure, instruments, status
+    nmt studio                                  open NMT Studio in a browser
 """
 import argparse
 import json
 import pathlib
 import sys
 
-from . import ir, mml, emit_famistudio, emit_fstext
+from . import (ir, mml, emit_famistudio, emit_fstext, import_fstext, compare,
+               playback, produce)
 
 
 def _load(path):
@@ -49,7 +55,81 @@ def main(argv=None):
     r = sub.add_parser("report")
     r.add_argument("source")
 
+    i = sub.add_parser("import-fstext",
+                       help="FamiStudio Text -> canonical IR (strict)")
+    i.add_argument("source")
+    i.add_argument("-o", "--out", required=True)
+    i.add_argument("--allow-lossy", action="store_true",
+                   help="record unsupported features as losses instead of "
+                        "refusing; must be asked for deliberately")
+    i.add_argument("--max-timing-error", type=int, default=0,
+                   help="frames of groove quantization to tolerate")
+    i.add_argument("--from-application", metavar="VERSION",
+                   help="the file came back from a real run of the "
+                        "application, e.g. 'FamiStudio 4.5.5'. Records "
+                        "provenance only; it never upgrades what is claimed "
+                        "about the conversion itself")
+    i.add_argument("--json-out", help="write the conversion diagnostics report")
+
+    pl = sub.add_parser("play", help="compile a composition and audition it")
+    pl.add_argument("source")
+    pl.add_argument("--loops", type=int, default=1,
+                    help="how many times to play the loop")
+    pl.add_argument("--loop", action="store_true",
+                    help="keep looping (a long finite audition)")
+    pl.add_argument("--mute", action="append", default=[],
+                    metavar="CHANNEL",
+                    help="silence a channel: pulse1, pulse2, triangle, noise")
+    pl.add_argument("--solo", metavar="CHANNEL",
+                    help="play only this channel")
+    pl.add_argument("--rebuild", action="store_true",
+                    help="ignore the cached playback artifact")
+    pl.add_argument("--keep", metavar="OUT.wav",
+                    help="also keep the rendered audio here")
+
+    rn = sub.add_parser("render", help="render a composition to audio")
+    rn.add_argument("source")
+    rn.add_argument("-o", "--output", required=True)
+    rn.add_argument("--loops", type=int, default=1)
+    rn.add_argument("--mute", action="append", default=[], metavar="CHANNEL")
+    rn.add_argument("--solo", metavar="CHANNEL")
+    rn.add_argument("--rate", type=int, default=44100)
+    rn.add_argument("--fade-ms", type=int, default=None,
+                    help="listening fade for this export only; it does not "
+                         "change the composition")
+    rn.add_argument("--rebuild", action="store_true")
+    rn.add_argument("--json-out")
+
+    ins = sub.add_parser("inspect", help="structure, instruments and status")
+    ins.add_argument("source")
+    ins.add_argument("--json-out")
+
+    st = sub.add_parser("studio", help="open NMT Studio")
+    st.add_argument("--port", type=int, default=None)
+    st.add_argument("--no-browser", action="store_true")
+
+    d = sub.add_parser("compare",
+                       help="semantic comparison of two canonical scores")
+    d.add_argument("left")
+    d.add_argument("right")
+    d.add_argument("--frame-tolerance", type=int, default=0)
+    d.add_argument("--json-out")
+
     args = ap.parse_args(argv)
+
+    if args.cmd == "import-fstext":
+        return _import_fstext(args)
+    if args.cmd == "compare":
+        return _compare(args)
+    if args.cmd == "studio":
+        return _studio(args)
+    if args.cmd in ("play", "render", "inspect"):
+        try:
+            return {"play": _play, "render": _render,
+                    "inspect": _inspect}[args.cmd](args)
+        except (produce.ProduceError, playback.PlaybackError) as exc:
+            sys.stderr.write("error: %s\n" % exc)
+            return 2
 
     try:
         score = _load(args.source)
@@ -87,6 +167,211 @@ def main(argv=None):
     elif args.cmd == "report":
         _report(score)
     return 0
+
+
+def _studio(args):
+    """Open NMT Studio.
+
+    Bound to loopback. The browser is what plays the audio, which is why this
+    is a served page rather than a desktop toolkit: no audio library has to
+    exist anywhere in the stack.
+    """
+    from . import studio
+    port = args.port or studio.DEFAULT_PORT
+    url = "http://%s:%d/" % (studio.DEFAULT_HOST, port)
+    state = playback.available_backends()
+    if not state["emulator"]["available"]:
+        print("warning: the emulator playback backend is not built, so "
+              "nothing will be audible.")
+        print("         run `make gme` first. %s"
+              % state["emulator"]["why_not"])
+    httpd, _thread = studio.serve(port=port)
+    print("NMT Studio on %s" % url)
+    print("  serving %d composition(s) from music/"
+          % len(studio.compositions()))
+    print("  bound to %s only -- not reachable from other machines"
+          % studio.DEFAULT_HOST)
+    print("  press Ctrl-C to stop")
+    if not args.no_browser:
+        from . import platform as plat
+        plat.open_browser(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        httpd.server_close()
+    return 0
+
+
+def _channels_to_mute(args):
+    """--solo and --mute resolved into the set of channels to silence."""
+    names = [c for c in playback.CHANNELS if c != "dmc"]
+    if getattr(args, "solo", None):
+        if args.solo not in names:
+            raise playback.PlaybackError(
+                "unknown channel %r; choose from %s"
+                % (args.solo, ", ".join(names)))
+        # DMC is muted too: it should be silent anyway, and soloing a channel
+        # means that channel alone.
+        return [c for c in playback.CHANNELS if c != args.solo]
+    for channel in args.mute:
+        if channel not in names:
+            raise playback.PlaybackError(
+                "unknown channel %r; choose from %s"
+                % (channel, ", ".join(names)))
+    return list(args.mute)
+
+
+def _play(args):
+    loops = 30 if args.loop else args.loops
+    render, info, played, why_not = produce.play(
+        args.source, loops=loops, mute=_channels_to_mute(args),
+        force=args.rebuild, keep=args.keep)
+    print("%s: %.1f s, %s, artifact %s"
+          % (args.source, render.seconds, render.provenance,
+             "cached" if info["cached"] else "rebuilt"))
+    for note in render.notes:
+        print("  %s" % note)
+    if played:
+        print("  played through the host audio device")
+    else:
+        print("  NOT PLAYED: %s" % why_not)
+        print("  the audio was rendered and kept; auditioning on this host "
+              "cannot be confirmed")
+    return 0 if played else 3
+
+
+def _render(args):
+    render, info = produce.render(
+        args.source, loops=args.loops, mute=_channels_to_mute(args),
+        rate=args.rate, force=args.rebuild, fade_msec=args.fade_ms)
+    path = render.write_wav(args.output)
+    print("%s: %.1f s, %d Hz, %s"
+          % (path, render.seconds, render.rate, render.provenance))
+    for note in render.notes:
+        print("  %s" % note)
+    if args.json_out:
+        report = render.report()
+        report["cache"] = {"reused": info["cached"], "key": info["key"]}
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(report, indent=2) + "\n")
+        print("  wrote %s" % args.json_out)
+    return 0
+
+
+def _inspect(args):
+    score = _load(args.source)
+    flat = score.flatten()
+    notes = sum(1 for evs in flat.values() for e in evs if e.kind == "note")
+    report = {
+        "source": str(args.source),
+        "asset_id": score.asset_id,
+        "title": score.title,
+        "author": score.author,
+        "revision": score.source_revision,
+        "tempo_bpm": score.tempo_bpm,
+        "time_signature": score.time_signature,
+        "key": score.key,
+        "length_frames": score.length_frames,
+        "loop_frame": score.loop_frame,
+        "seconds": round(score.length_frames / playback.NTSC_FPS, 3),
+        "total_notes": notes,
+        "channels": sorted(k for k, v in flat.items() if v),
+        "instruments": [i.name for i in score.instruments],
+        "phrases": sorted(score.phrases),
+        "backends": playback.available_backends(),
+    }
+    print("%s -- %s" % (report["title"] or "(untitled)",
+                        report["asset_id"] or "(no asset id)"))
+    print("  tempo           %s BPM, %s" % (report["tempo_bpm"],
+                                            report["time_signature"]))
+    print("  length          %d frames, %.2f s (loop at %d)"
+          % (report["length_frames"], report["seconds"],
+             report["loop_frame"]))
+    print("  notes           %d across %s"
+          % (notes, ", ".join(report["channels"])))
+    print("  instruments     %d: %s" % (len(report["instruments"]),
+                                        ", ".join(report["instruments"])))
+    if report["phrases"]:
+        print("  phrases         %d reusable" % len(report["phrases"]))
+    for name, state in report["backends"].items():
+        print("  backend %-8s %s (%s)"
+              % (name, "available" if state["available"] else "UNAVAILABLE",
+                 state["why_not"] or state["provenance"]))
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(report, indent=2) + "\n")
+        print("  wrote %s" % args.json_out)
+    return 0
+
+
+def _import_fstext(args):
+    """Import FamiStudio Text, strict by default (HMP-4 section 7)."""
+    try:
+        result = import_fstext.import_file(
+            args.source, lossy=args.allow_lossy,
+            max_timing_error_frames=args.max_timing_error,
+            application_source=args.from_application)
+    except import_fstext.ImportRefused as exc:
+        sys.stderr.write("REFUSED: %s\n" % exc.diagnostic)
+        sys.stderr.write(
+            "This is the strict production import mode. Re-run with "
+            "--allow-lossy to record the loss and continue, which is a "
+            "deliberate choice and is reported.\n")
+        return 2
+    except (import_fstext.ImportError_, ir.IRError) as exc:
+        sys.stderr.write("error: %s\n" % exc)
+        return 2
+    pathlib.Path(args.out).write_text(result.score.to_json())
+    print("%s: %s, %d frames, %d instrument(s), channels %s"
+          % (args.out, result.classification, result.score.length_frames,
+             len(result.score.instruments),
+             ",".join(sorted(result.score.channels))))
+    print("  APPLICATION QUALIFICATION: %s"
+          % result.report()["application_qualification"])
+    if result.losses:
+        print("  %d recorded loss(es) under --allow-lossy:" % len(result.losses))
+        for loss in result.losses:
+            print("    %s" % loss)
+    if result.stats.get("groove_uniform") is False:
+        print("  groove %s is uneven; maximum timing error %d frame(s)"
+              % (result.stats.get("groove"),
+                 result.stats.get("max_timing_error_frames", 0)))
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(result.report(), indent=2, sort_keys=True))
+        print("  wrote %s" % args.json_out)
+    return 0
+
+
+def _compare(args):
+    """Semantic comparison; exit 1 on a material difference."""
+    try:
+        left, right = _load(args.left), _load(args.right)
+    except (mml.MMLError, ir.IRError) as exc:
+        sys.stderr.write("error: %s\n" % exc)
+        return 2
+    if right.channels and left.phrases:
+        left = left.flat_score()
+    report = compare.compare(left, right,
+                             frame_tolerance=args.frame_tolerance)
+    print("equivalence: %s" % report["equivalence"])
+    print("  %s" % report["summary"])
+    for group, label in (("material_differences", "MATERIAL"),
+                         ("tolerated_differences", "tolerated"),
+                         ("cosmetic_differences", "cosmetic")):
+        for d in report[group][:12]:
+            print("  %-10s %-9s @%-6s %s.%s: %r vs %r"
+                  % (label, d["channel"] or "-", d["frame"], d["kind"],
+                     d["field"], d["left"], d["right"]))
+    print("  PLAYBACK equivalence is not established here: it requires "
+          "comparing register traffic from two built ROMs.")
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(report, indent=2, sort_keys=True))
+        print("  wrote %s" % args.json_out)
+    return 1 if report["material_differences"] else 0
 
 
 def _report(score):

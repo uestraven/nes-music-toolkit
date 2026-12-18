@@ -5,15 +5,22 @@ language an AI agent can write, a canonical representation, a compiler that
 targets a real NES playback engine, and the measurement and auditioning tools
 to prove what it produced.
 
-**Status: HMP-1 complete.** The language, the canonical representation, the
-compiler, the CPU budget gate and the playback qualification framework are
-implemented and measured. There is still **no production engine integration**,
-which no milestone to date authorises.
+**Status: HMP-5 implementation complete — Executive validation pending.**
+The language, the canonical representation, the compiler, the instrument and
+sound design system, the CPU budget gate, FamiStudio interchange in both
+directions, **emulator-rendered audio** and **NMT Studio** are implemented and
+measured. There is still **no production engine integration**, which no
+milestone authorises.
 
-> **Start here:** [`docs/HMP1_CLOSURE.md`](docs/HMP1_CLOSURE.md) — what HMP-1
-> delivered, the five defects it found and fixed, and the recommended HMP-2
-> scope. [`docs/HMP0_FEASIBILITY_REPORT.md`](docs/HMP0_FEASIBILITY_REPORT.md)
-> is the architecture decision it rests on.
+```sh
+./install.sh                 # builds the playback backend, once
+python3 nmt-cli.py studio    # open a .nmt, press Play
+```
+
+> **Start here:** [`docs/HMP5_CLOSURE.md`](docs/HMP5_CLOSURE.md) — what HMP-5
+> delivered, what is measured, and what is honestly still pending.
+> [`docs/NMT_STUDIO_USER_GUIDE.md`](docs/NMT_STUDIO_USER_GUIDE.md) is the
+> Executive's operating guide.
 
 ---
 
@@ -90,7 +97,19 @@ the prize is smaller than the work.
 
 | Document | Covers |
 |---|---|
-| [**HMP1_CLOSURE**](docs/HMP1_CLOSURE.md) | **what HMP-1 delivered, the defects it found, the HMP-2 scope** |
+| [**HMP5_CLOSURE**](docs/HMP5_CLOSURE.md) | **the current state: NMT Studio, emulator-rendered audio, what is pending** |
+| [NMT_STUDIO_USER_GUIDE](docs/NMT_STUDIO_USER_GUIDE.md) | how the Executive uses it |
+| [NMT_STUDIO_INSTALLATION](docs/NMT_STUDIO_INSTALLATION.md) | install and launch, per platform |
+| [NMT_STUDIO_ARCHITECTURE](docs/NMT_STUDIO_ARCHITECTURE.md) | module boundaries, and what each may not decide |
+| [HMP5_PLAYBACK_ARCHITECTURE](docs/HMP5_PLAYBACK_ARCHITECTURE.md) | the backend evaluation, measured |
+| [AUDIO_FIDELITY_QUALIFICATION](docs/AUDIO_FIDELITY_QUALIFICATION.md) | what the audio evidence establishes, and what it does not |
+| [PLAYBACK_BACKENDS](docs/PLAYBACK_BACKENDS.md) | provenance, distribution duties, the NSF/engine boundary |
+| [CHANNEL_ISOLATION](docs/CHANNEL_ISOLATION.md) | muting versus recompiling, and why it matters |
+| [MUSIC_COMMISSIONING_WORKFLOW](docs/MUSIC_COMMISSIONING_WORKFLOW.md) | Music Agent to Executive, and the MUS-001 request |
+| [HMP4_R1_CLOSURE](docs/HMP4_R1_CLOSURE.md) | interoperability, its nine defects, the application qualification |
+| [HMP2_CLOSURE](docs/HMP2_CLOSURE.md) | what HMP-2 delivered, and the eight defects it found |
+| [HMP2_R1_CORRECTION](docs/HMP2_R1_CORRECTION.md) | the resource accounting correction, and what the figures became |
+| [HMP1_CLOSURE](docs/HMP1_CLOSURE.md) | what HMP-1 delivered, the defects it found, the HMP-2 scope |
 | [HMP0_FEASIBILITY_REPORT](docs/HMP0_FEASIBILITY_REPORT.md) | the architecture decision, the engine audit, the comparison, the risks |
 | [MUSIC_LANGUAGE](docs/MUSIC_LANGUAGE.md) | the composition language specification, v2 |
 | [CANONICAL_REPRESENTATION](docs/CANONICAL_REPRESENTATION.md) | NMT-IR v2, and the v1 migration |
@@ -98,7 +117,12 @@ the prize is smaller than the work.
 | [CPU_BUDGET](docs/CPU_BUDGET.md) | the production CPU profile, the accounting, the coverage classes |
 | [BANK_ARCHITECTURE](docs/BANK_ARCHITECTURE.md) | the switchable-bank placement, measured, and the soundtrack capacity |
 | [BENCHMARKS](docs/BENCHMARKS.md) | method, results, and how to reproduce every figure |
-| [FAMISTUDIO_INTEROP](docs/FAMISTUDIO_INTEROP.md) | the interoperability assessment and the supported subset |
+| [FAMISTUDIO_COMPATIBILITY](docs/FAMISTUDIO_COMPATIBILITY.md) | **the interchange matrix: what is format-verified, unsupported, or blocked** |
+| [FAMISTUDIO_INTEROP](docs/FAMISTUDIO_INTEROP.md) | the interoperability policy and why the text format was chosen |
+| [FAMISTUDIO_SFX_INTEROP](docs/FAMISTUDIO_SFX_INTEROP.md) | why sound effect interchange is unsupported in both directions |
+| [SOUNDTRACK_CAPACITY](docs/SOUNDTRACK_CAPACITY.md) | how many tracks fit, measured, on the corrected bank model |
+| [INSTRUMENT_FORMAT](docs/INSTRUMENT_FORMAT.md) | NMT-INST v1, and the five runtime capability findings |
+| [SFX_FORMAT](docs/SFX_FORMAT.md) | NMT-SFX v1, traced from the runtime that consumes it |
 | [INTEGRATION_CONTRACT](docs/INTEGRATION_CONTRACT.md) | the proposed engine interface. **Designed, not implemented** |
 | [REPOSITORY_ARCHITECTURE](docs/REPOSITORY_ARCHITECTURE.md) | this layout, and the rules it enforces |
 | [NESMDB_EVALUATION](docs/NESMDB_EVALUATION.md) | Work Package J |

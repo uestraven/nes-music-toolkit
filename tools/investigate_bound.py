@@ -104,6 +104,42 @@ def investigate(source, max_passes=6, verbose=True):
         if not diffs and first_stable is None:
             first_stable = i + 2
 
+    # ---- MULTI-LOOP PERIODICITY ----------------------------------------
+    # Comparing only CONSECUTIVE passes cannot see a state that repeats every
+    # two loops. demo_original_song's per-pass maxima are 2848 / 2916 / 2848:
+    # passes 1 and 3 agree while 2 differs, which is what a two-pass period
+    # looks like -- and equal maxima alone do not prove one, so it has to be
+    # measured frame by frame.
+    #
+    # A DEMONSTRATED REPEATING STATE IS NOT A MERELY REPEATED MAXIMUM. A period
+    # of k is only claimed when the repeat is observed at least TWICE, which
+    # needs k + 2 passes: one coincidence is a coincidence.
+    multi = None
+    for period in range(2, max(2, len(series) // 2) + 1):
+        confirmations = [i for i in range(len(series) - period)
+                         if series[i] == series[i + period]]
+        if len(confirmations) >= 2:
+            multi = {
+                "period_passes": period,
+                "confirmations": len(confirmations),
+                "compared": ["pass %d vs %d" % (i + 2, i + 2 + period)
+                             for i in confirmations],
+            }
+            break
+    report["multi_loop_periodicity"] = multi
+    if multi and first_stable is None:
+        report["conclusion"] = (
+            "no two CONSECUTIVE passes are identical, but the cost series "
+            "repeats every %d passes and that repeat is demonstrated %d "
+            "times (%s). The playback has a repeating state with a period of "
+            "%d loops, which is a measured periodicity rather than a repeated "
+            "maximum -- but the qualifier compares consecutive passes and so "
+            "reports SAMPLED"
+            % (multi["period_passes"], multi["confirmations"],
+               ", ".join(multi["compared"]), multi["period_passes"]))
+        report["bound_class_if_compared_later"] = \
+            "PERIODIC over %d loops" % multi["period_passes"]
+
     report["first_stable_pass_pair"] = first_stable
     if first_stable is not None:
         report["conclusion"] = (
@@ -112,11 +148,11 @@ def investigate(source, max_passes=6, verbose=True):
             "a transient that had not finished settling by pass 2"
             % first_stable)
         report["bound_class_if_compared_later"] = "PERIODIC"
-    else:
+    elif not report.get("multi_loop_periodicity"):
         report["conclusion"] = (
-            "no two consecutive passes out of %d are identical, so the cost "
-            "series does not settle and SAMPLED is the correct bound"
-            % len(series))
+            "no two consecutive passes out of %d are identical and the series "
+            "does not repeat at any period up to %d, so SAMPLED is the correct "
+            "bound" % (len(series), max(2, len(series) // 2)))
         report["bound_class_if_compared_later"] = "SAMPLED"
 
     # What the music is doing at the frames that differ, so the cause can be

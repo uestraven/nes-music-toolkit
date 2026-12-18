@@ -226,6 +226,7 @@ class Parser:
         # cost of a library is paid per instrument used and not per instrument
         # offered.
         self.library = library if library is not None else inst_mod.Library()
+        self.imported_paths = []
         self.imported = []
         self._used_defs = {}             # IR name -> InstrumentDef
         self._search_root = pathlib.Path(search_root) if search_root \
@@ -369,8 +370,16 @@ class Parser:
                            lineno, 1, self.source)
         tried = []
         target = None
+        # The repository's canonical instrument directory is tried LAST, after
+        # every existing location, so no composition that resolves today
+        # resolves differently -- this can only succeed where it previously
+        # failed. It exists so that a delivery whose library is imported into
+        # `instruments/` resolves when the composition names it by bare file
+        # name, which is what a Music Agent naturally writes.
+        library_dir = pathlib.Path(__file__).resolve().parent.parent \
+            / "instruments"
         for base in (self._search_root, self._search_root.parent,
-                     pathlib.Path.cwd()):
+                     pathlib.Path.cwd(), library_dir):
             candidate = (base / spec)
             tried.append(candidate.as_posix())
             if candidate.exists():
@@ -385,6 +394,11 @@ class Parser:
         except inst_mod.InstrumentError as exc:
             raise MMLError("#IMPORT %r: %s" % (spec, exc), lineno, 1,
                            self.source)
+        # Recorded so a playback cache can tell when an instrument library
+        # changed underneath a composition. Without this the cache key covers
+        # the .nmt and misses the .nmtinst files it depends on, and editing an
+        # instrument would replay stale audio.
+        self.imported_paths.append(target)
         for key in loaded:
             try:
                 self.library.add(loaded.get(key))
@@ -1384,6 +1398,26 @@ def parse_file(path, library=None):
     path = pathlib.Path(path)
     parser = Parser(path.read_text(), source=str(path), library=library)
     return _finish(parser, parser.parse())
+
+
+def source_files(path, library=None):
+    """Every file a parse of `path` actually read: the source and each
+    instrument library it imported, resolved.
+
+    A playback cache keyed on the composition alone is wrong -- editing an
+    instrument would replay stale audio -- so the key has to cover these too.
+    """
+    path = pathlib.Path(path)
+    parser = Parser(path.read_text(), source=str(path), library=library)
+    parser.parse()
+    seen, out = set(), []
+    for candidate in [path] + list(parser.imported_paths):
+        resolved = candidate.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        out.append(candidate)
+    return out
 
 
 def parse_string(text, source="<string>", library=None, search_root=None):

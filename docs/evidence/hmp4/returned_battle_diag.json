@@ -1,0 +1,33 @@
+{
+  "application_qualification": "The INPUT was produced by the FamiStudio application (FamiStudio 4.5.5), returned from an external qualification run, so the file's provenance is application-generated. The CONVERSION reported here is still this toolkit's own work and is FORMAT-VERIFIED. Playback equivalence requires comparing register traffic from two built ROMs and is not claimed here.",
+  "application_source": "FamiStudio 4.5.5",
+  "application_verified": false,
+  "classification": "FORMAT-VERIFIED",
+  "diagnostics": [
+    {
+      "channel": "",
+      "classification": "FORMAT-VERIFIED",
+      "corrective_action": "none required -- the channel is ignored",
+      "feature": "empty channel 'DPCM'",
+      "line": 243,
+      "pattern": "",
+      "reason": "FamiStudio writes every channel of the project configuration whether or not it holds anything; this one is empty and carries no music",
+      "song": "Clash of Banners"
+    }
+  ],
+  "losses": [],
+  "stats": {
+    "frames_per_pattern": 256,
+    "groove": [
+      1
+    ],
+    "groove_uniform": true,
+    "instruments": 6,
+    "max_timing_error_frames": 0,
+    "note_length": 1,
+    "notes": 196,
+    "pattern_instances": 12,
+    "patterns": 12,
+    "songs": 1
+  }
+}

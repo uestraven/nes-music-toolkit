@@ -65,7 +65,36 @@ def friendly_name(midi):
 
 
 def _attr(name, value):
-    return ' %s="%s"' % (name, value)
+    """One attribute, with quotes in the value escaped as the reader expects.
+
+    A value containing `"` is written `""`, matching the writer's
+    `GenerateAttribute`.
+    """
+    return ' %s="%s"' % (name, str(value).replace('"', '""'))
+
+
+def _attr_if(name, value):
+    """An attribute, OMITTED ENTIRELY when its value is empty.
+
+    THE READER CANNOT PARSE AN EMPTY VALUE. Its `AttributeRegex` is
+
+        ([^"=\\s]+)\\s*=\\s*"((?:""|[^"])+)"
+
+    and the value group requires at least one character; on `Copyright=""` the
+    `""` alternative consumes both quotes and no closing quote remains, so the
+    attribute does not match. `SplitLine` then finds residue after substituting
+    the attributes it did match, returns null, and the WHOLE LINE is discarded.
+    For the `Project` line that is fatal: `LooksLikeFamiStudioText` tests
+    exactly `SplitLine(lines[0]) == "Project"`, so a file with an empty
+    attribute on line 1 **is not recognised as FamiStudio Text at all**.
+
+    Upstream has `GenerateAttributeIfNonEmpty` for precisely this reason. This
+    exporter emitted `Copyright=""` unconditionally, which means every file it
+    has ever produced would have been rejected by the application. Found at
+    HMP-4 by reading the reader's grammar; the application itself still has not
+    been run (`docs/evidence/hmp4/WP_A_BLOCKED.json`).
+    """
+    return _attr(name, value) if str(value) else ""
 
 
 def emit(score):
@@ -90,8 +119,8 @@ def emit(score):
         _attr("Version", "4.5.5"),
         _attr("TempoMode", "FamiStudio"),
         _attr("Name", score.title or "Untitled"),
-        _attr("Author", score.author or ""),
-        _attr("Copyright", "")))
+        _attr_if("Author", score.author or ""),
+        _attr_if("Copyright", "")))
 
     for inst in score.instruments:
         add('\tInstrument%s' % _attr("Name", inst.name))
@@ -137,9 +166,20 @@ def emit(score):
         per_pattern = {}
         for ev in events:
             per_pattern.setdefault(ev.frame // PATTERN_FRAMES, []).append(ev)
+        # CHANNEL-WIDE running state, deliberately outside the pattern loop.
+        # Both of these cross pattern boundaries in the music: a volume set in
+        # one pattern is still in force in the next, and so is an instrument
+        # selection. Resetting them per pattern lost the volume that a slide
+        # starts from -- bench7_expression sets volume 8 at frame 240 and
+        # slides at frame 288, which are in different 256-frame patterns, and
+        # the slide exported as 15 -> 15, a slide with nothing to slide.
+        # This is the same mistake as HMP-4 defect 6, where rest gaps were
+        # measured within one pattern.
+        current_instrument = None
+        current_volume = 15          # full volume: what a channel with no
+                                     # volume track plays at
         for p in sorted(per_pattern):
             add('\t\t\tPattern%s' % _attr("Name", "p%02d" % p))
-            current_instrument = None
             pending = {}
             for ev in per_pattern[p]:
                 t = ev.frame % PATTERN_FRAMES
@@ -148,6 +188,7 @@ def emit(score):
                     continue
                 if ev.kind == "volume":
                     pending.setdefault(t, {})["Volume"] = ev.value
+                    current_volume = ev.value
                     continue
                 if ev.kind == "duty":
                     pending.setdefault(t, {})["DutyCycle"] = ev.value
@@ -168,6 +209,15 @@ def emit(score):
                     else:
                         slot["Value"] = friendly_name(ev.note)
                     slot["Duration"] = ev.duration
+                    if ev.release_at is not None:
+                        # The reader accepts `Release="N"` on a musical note:
+                        # `if (note.IsMusical && parameters.TryGetValue(
+                        # "Release", ...)) note.Release = int.Parse(...)`.
+                        # It was not being written at all, so every note
+                        # release was silently dropped on export -- and "note
+                        # releases" is a feature HMP-4 section 6 requires to be
+                        # qualified.
+                        slot["Release"] = ev.release_at
                     if ev.instrument or current_instrument:
                         slot["Instrument"] = ev.instrument or current_instrument
                     continue
@@ -179,9 +229,20 @@ def emit(score):
                     pending.setdefault(t, {})["Value"] = "Stop"
                     continue
                 if ev.kind == "volume_slide":
+                    # FamiStudio's two attributes are START and TARGET, not
+                    # target twice: Channel.ComputeVolumeSlideNoteParams does
+                    # `volumeDelta = note.Volume - note.VolumeSlideTarget`.
+                    # Writing ev.value into both gave a delta of zero, so every
+                    # exported volume slide was a slide that did not slide --
+                    # silently, which is what §7 forbids.
+                    #
+                    # The start is the channel volume currently in force, which
+                    # the canonical representation carries as preceding
+                    # `volume` events rather than on the slide itself.
                     slot = pending.setdefault(t, {})
-                    slot["Volume"] = ev.value
+                    slot["Volume"] = current_volume
                     slot["VolumeSlideTarget"] = ev.value
+                    current_volume = ev.value
                     continue
                 if ev.kind in ("tempo", "loop", "release", "arpeggio"):
                     # Tempo and loop are song-level; release and channel
@@ -190,9 +251,9 @@ def emit(score):
                     continue
             for t in sorted(pending):
                 line = '\t\t\t\tNote%s' % _attr("Time", t)
-                for key in ("Value", "Duration", "Instrument", "SlideTarget",
-                            "Volume", "VibratoDepth", "VibratoSpeed",
-                            "DutyCycle"):
+                for key in ("Value", "Duration", "Release", "Instrument",
+                            "SlideTarget", "Volume", "VolumeSlideTarget",
+                            "VibratoDepth", "VibratoSpeed", "DutyCycle"):
                     if key in pending[t]:
                         line += _attr(key, pending[t][key])
                 add(line)

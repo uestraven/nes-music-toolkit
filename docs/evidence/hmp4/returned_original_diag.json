@@ -1,0 +1,43 @@
+{
+  "application_qualification": "The INPUT was produced by the FamiStudio application (FamiStudio 4.5.5), returned from an external qualification run, so the file's provenance is application-generated. The CONVERSION reported here is still this toolkit's own work and is FORMAT-VERIFIED. Playback equivalence requires comparing register traffic from two built ROMs and is not claimed here.",
+  "application_source": "FamiStudio 4.5.5",
+  "application_verified": false,
+  "classification": "FORMAT-VERIFIED",
+  "diagnostics": [
+    {
+      "channel": "",
+      "classification": "FORMAT-VERIFIED",
+      "corrective_action": "none required -- the channel is ignored",
+      "feature": "empty channel 'DPCM'",
+      "line": 77,
+      "pattern": "",
+      "reason": "FamiStudio writes every channel of the project configuration whether or not it holds anything; this one is empty and carries no music",
+      "song": "Song 1"
+    },
+    {
+      "channel": "",
+      "classification": "FORMAT-VERIFIED",
+      "corrective_action": "none required. Give it envelopes and this becomes a refusal, because then the meaning does differ per wave",
+      "feature": "instrument 'Instrument 1' used across waves noise, pulse, triangle",
+      "line": 2,
+      "pattern": "",
+      "reason": "it is played on noise, pulse1, pulse2, triangle, which an NMT instrument cannot span, but it defines NO envelopes -- so there is nothing whose meaning could differ between waves, and it is kept as a single instrument typed 'pulse'. The engine takes envelope values from the instrument and interprets them per channel, so a bare instrument behaves the same on all four.",
+      "song": "Song 1"
+    }
+  ],
+  "losses": [],
+  "stats": {
+    "frames_per_pattern": 160,
+    "groove": [
+      10
+    ],
+    "groove_uniform": true,
+    "instruments": 1,
+    "max_timing_error_frames": 0,
+    "note_length": 10,
+    "notes": 37,
+    "pattern_instances": 16,
+    "patterns": 16,
+    "songs": 1
+  }
+}

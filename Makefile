@@ -55,12 +55,16 @@ MUSIC       := $(wildcard music/*.nmt)
 DEMOS       := music/demo_village.nmt music/demo_overworld.nmt \
                music/demo_battle.nmt music/demo_character.nmt \
                music/demo_dungeon.nmt music/demo_wayfarer.nmt
+HANDOFF_ZIP := HMP4-External-Qualification.zip
 INSTRUMENTS := $(wildcard instruments/*.nmtinst)
 EFFECTS     := $(wildcard sfx/*.nmtsfx)
 
 .PHONY: help check env music instruments sfx collection lab preview \
         artifacts cpu cpu-demos oracles controls test qualify clean \
-        clean-artifacts capacity sfxqual review
+        clean-artifacts capacity sfxqual review \
+        roundtrip interop-controls qualify-imported external-package interop \
+        handoff returned playback gme fidelity studio export \
+        studio-controls dist
 
 # -----------------------------------------------------------------------------
 help:
@@ -86,8 +90,29 @@ help:
 	@echo "  make test          the whole regression suite"
 	@echo "  make review        assemble the Executive review package"
 	@echo ""
+	@echo "FAMISTUDIO INTEROPERABILITY (format level only):"
+	@echo "  make roundtrip         export, reimport, compare semantically"
+	@echo "  make interop-controls  thirteen interchange negative controls"
+	@echo "  make external-package  package for external application testing"
+	@echo "  make qualify-imported  imported music vs the production gate (~8 min)"
+	@echo "  make interop           all of the above except qualify-imported"
+	@echo "  make handoff           build handoff/$(HANDOFF_ZIP)"
+	@echo "  make returned          analyse returned qualification artifacts"
+	@echo "  make playback          APU register equivalence, two built ROMs"
+	@echo "  make gme               build the emulator audio backend"
+	@echo "  make fidelity          audio fidelity qualification + controls"
+	@echo ""
+	@echo "AUDITIONING (nmt-cli.py):"
+	@echo "  nmt play SOURCE.nmt        compile and audition"
+	@echo "  nmt render SOURCE.nmt -o X.wav   render to audio"
+	@echo "  nmt inspect SOURCE.nmt     structure and status"
+	@echo "  make studio                open NMT Studio in a browser"
+	@echo "  make export                every output format for the demos"
+	@echo "  make studio-controls       negative controls for the studio"
+	@echo "  make dist                  build the Executive distribution"
+	@echo ""
 	@echo "GATE:"
-	@echo "  make qualify       clean tree, everything, serially (~30 min)"
+	@echo "  make qualify       clean tree, everything, serially (~70 min)"
 	@echo ""
 	@echo "  make clean         remove build/ entirely"
 
@@ -146,6 +171,113 @@ boundary:
 	@$(LOCK) "collection boundary" -- $(PY) tools/verify_collection_boundary.py \
 	  --json-out build/gen/collection_boundary.json
 
+# -----------------------------------------------------------------------------
+# HMP-4 FamiStudio interoperability. Everything here is FORMAT-VERIFIED at
+# best: the application has never been executed (docs/evidence/hmp4/
+# WP_A_BLOCKED.json), so no target below may be read as application-level
+# qualification.
+
+# Fast, host only: export every composition, read it back, compare semantically.
+roundtrip:
+	@$(LOCK) "interop round trip" -- $(PY) tools/roundtrip.py $(DEMOS) \
+	  --json-out build/gen/roundtrip.json
+
+# Fast, host only: thirteen negative controls, each with a named detector.
+interop-controls:
+	@$(LOCK) "interop negative controls" -- $(PY) tools/interop_controls.py \
+	  --json-out build/gen/interop_controls.json
+
+# Builds and measures two ROMs on the emulator -- roughly eight minutes. It is
+# the only way to show that imported music faces the same production gate as
+# authored music, including being REJECTED by it (HMP-4 section 12).
+qualify-imported:
+	@$(LOCK) "imported music qualification" -- $(PY) tools/qualify_imported.py \
+	  --json-out build/gen/imported_qualification.json
+
+# The package the Executive needs to close the blocked application gate.
+external-package: roundtrip
+	@$(LOCK) "external qualification package" -- \
+	  $(PY) tools/make_external_package.py
+
+# Everything host-only, for iteration. Excludes qualify-imported on purpose.
+interop: roundtrip interop-controls external-package
+
+# Build the vendored Game Music Emu, which is the emulator audio backend.
+# Without it only MODEL-RENDERED playback is available, which by HMP-5 AC-05
+# cannot establish audio fidelity.
+gme:
+	@$(PY) tools/build_gme.py
+
+# Every production and review output for each demonstration. One compile per
+# composition, reused for the assembly, the NSF, the ROM and every render.
+export: gme
+	@$(LOCK) "exports" -- $(PY) tools/audition.py
+	@$(LOCK) "exports: formats" -- $(PY) tools/export_all.py $(DEMOS) \
+	  -o build/export --json-out build/gen/export.json
+
+# Negative controls for the studio, the cache and qualification evidence.
+studio-controls:
+	@$(LOCK) "studio controls" -- $(PY) tools/studio_controls.py \
+	  --json-out build/gen/studio_controls.json
+
+# The Executive distribution package.
+dist: gme
+	@$(LOCK) "distribution" -- $(PY) tools/make_distribution.py \
+	  --all-platforms --json-out build/gen/distribution.json
+
+# Open NMT Studio. Bound to loopback; the browser plays the audio.
+studio: gme
+	@$(PY) nmt-cli.py studio
+
+# Audio fidelity: emulator-rendered audio against the canonical
+# representation, per channel in isolation. See WP C.
+fidelity: gme
+	@$(LOCK) "audio fidelity" -- $(PY) tools/verify_audio_fidelity.py \
+	  $(DEMOS) --json-out build/gen/fidelity.json
+	@$(LOCK) "audio fidelity controls" -- \
+	  $(PY) tools/verify_audio_fidelity.py --controls \
+	  --json-out build/gen/fidelity_controls.json
+
+# PLAYBACK equivalence: build two ROMs and diff their APU register traffic.
+# This is the only comparison in the toolkit that speaks to what the hardware
+# is told to do; every other one works on the canonical representation.
+playback:
+	@$(LOCK) "playback: village" -- $(PY) tools/compare_playback.py \
+	  music/demo_village.nmt \
+	  build/gen/returned_demo_village_unmodified.json \
+	  --json-out build/gen/playback_village.json
+	@$(LOCK) "playback: battle" -- $(PY) tools/compare_playback.py \
+	  music/demo_battle.nmt \
+	  build/gen/returned_demo_battle_unmodified.json \
+	  --json-out build/gen/playback_battle.json
+
+# Analyse artifacts returned from an external qualification run. An audio-only
+# return cannot qualify the interchange format: see
+# docs/evidence/hmp4/RETURNED_ARTIFACTS.md.
+returned:
+	@for n in village battle; do \
+	  $(PY) tools/analyse_returned_audio.py \
+	    --wav handoff/return/demo_$${n}_unmodified.wav \
+	    --score build/gen/demo_$${n}.json --profile \
+	    --json-out build/gen/returned_$${n}_unmodified.json; \
+	  $(PY) tools/analyse_returned_audio.py \
+	    --diff handoff/return/demo_$${n}_unmodified.wav \
+	           handoff/return/demo_$${n}_edited.wav \
+	    --json-out build/gen/returned_$${n}_diff.json; \
+	done
+
+# The archive supplied to the Executive. The zip is not byte-reproducible --
+# it records modification times -- so verify the member checksums inside it,
+# not the container's own hash.
+handoff: external-package
+	@rm -f handoff/$(HANDOFF_ZIP)
+	@mkdir -p handoff
+	@cd build/external_qualification && zip -r -q -X \
+	  ../../handoff/$(HANDOFF_ZIP) . -x '.*'
+	@cd handoff && sha256sum $(HANDOFF_ZIP)
+	@echo "verify members after extracting:"
+	@echo "  grep -E '^[0-9a-f]{64}  ' CHECKSUMS.md | sha256sum -c -"
+
 check: music instruments sfx collection
 	@$(PY) tests/run_tests.py --fast
 
@@ -189,8 +321,9 @@ review:
 # prerequisites, and the whole point is that these run one at a time, from a
 # clean tree, in this order.
 qualify: clean
-	@echo "=== HMP-2 QUALIFICATION: clean tree, serial, locked ==="
+	@echo "=== HMP-2 + HMP-4 + HMP-5 QUALIFICATION: clean, serial, locked ==="
 	@$(MAKE) --no-print-directory env
+	@$(MAKE) --no-print-directory gme
 	@$(LOCK) "qualify: host compile" -- $(MAKE) --no-print-directory \
 	  music instruments sfx collection capacity
 	@$(LOCK) "qualify: benchmarks and oracles" -- $(PY) tools/run_benchmarks.py
@@ -208,12 +341,47 @@ qualify: clean
 	  --json-out build/gen/collection_boundary.json
 	@$(LOCK) "qualify: cpu budget" -- $(PY) tools/cpu_budget.py $(DEMOS) \
 	  --json-out build/gen/cpu_demos.json
+	@$(LOCK) "qualify: interop round trip" -- $(PY) tools/roundtrip.py $(DEMOS) \
+	  --json-out build/gen/roundtrip.json
+	@$(LOCK) "qualify: interop negative controls" -- \
+	  $(PY) tools/interop_controls.py \
+	  --json-out build/gen/interop_controls.json
+	@$(LOCK) "qualify: imported music qualification" -- \
+	  $(PY) tools/qualify_imported.py \
+	  --json-out build/gen/imported_qualification.json
+	@$(LOCK) "qualify: external qualification package" -- \
+	  $(PY) tools/make_external_package.py
+	@$(LOCK) "qualify: instrument auditions" -- $(PY) tools/audition.py
+	@$(LOCK) "qualify: audio fidelity" -- \
+	  $(PY) tools/verify_audio_fidelity.py $(DEMOS) \
+	  --json-out build/gen/fidelity.json
+	@$(LOCK) "qualify: audio fidelity controls" -- \
+	  $(PY) tools/verify_audio_fidelity.py --controls \
+	  --json-out build/gen/fidelity_controls.json
+	@$(LOCK) "qualify: studio controls" -- $(PY) tools/studio_controls.py \
+	  --json-out build/gen/studio_controls.json
+	@$(LOCK) "qualify: exports" -- $(PY) tools/export_all.py $(DEMOS) \
+	  -o build/export --json-out build/gen/export.json
+	@# The isolated and faded variants exist so that the two labels WP I
+	@# requires -- "this is an audition artifact" and "this fade affects this
+	@# export only" -- are actually exercised. Without them their tests SKIP,
+	@# and a skipped test is not a passing one.
+	@$(LOCK) "qualify: audition export" -- $(PY) tools/export_all.py \
+	  music/demo_village.nmt -o build/export_solo --solo triangle \
+	  --fade-ms 1500 --no-rom --no-mp3
+	@$(LOCK) "qualify: distribution" -- $(PY) tools/make_distribution.py \
+	  --all-platforms --json-out build/gen/distribution.json
+	@$(LOCK) "qualify: host performance" -- \
+	  $(PY) tools/measure_performance.py \
+	  --json-out build/gen/performance.json
 	@$(LOCK) "qualify: artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
 	@$(LOCK) "qualify: audio previews" -- $(PY) tools/make_previews.py $(DEMOS)
 	@$(LOCK) "qualify: review package" -- $(PY) tools/make_review.py
 	@$(LOCK) "qualify: regression suite" -- $(PY) tests/run_tests.py
 	@echo ""
-	@echo "=== HMP-2 QUALIFICATION COMPLETE ==="
+	@echo "=== QUALIFICATION COMPLETE ==="
+	@echo "FamiStudio interoperability is FORMAT-VERIFIED only: the application"
+	@echo "has not been executed. See docs/evidence/hmp4/WP_A_BLOCKED.json."
 	@echo "No skipped test may be accepted: check the suite's own skip report."
 
 # -----------------------------------------------------------------------------

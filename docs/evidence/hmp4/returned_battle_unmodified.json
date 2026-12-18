@@ -1,0 +1,59 @@
+{
+  "wav": "demo_battle_unmodified.wav",
+  "score": "demo_battle.json",
+  "classification": "APPLICATION-RENDERED AUDIO",
+  "establishes_format_round_trip": false,
+  "checks": [
+    {
+      "check": "duration is one loop period at 60.0988 Hz",
+      "result": "PASS",
+      "detail": "563551 samples, expected 563552.0 for 768 frames, delta -1.0 (-0.023 ms)"
+    },
+    {
+      "check": "frames the score rests in are quiet",
+      "result": "PASS",
+      "detail": "0 scored rest run(s) of 8+ frames checked, 0 audible"
+    }
+  ],
+  "pitch_content": {
+    "loudest_pitches": [
+      45,
+      40,
+      41,
+      43,
+      76,
+      84,
+      81,
+      39,
+      44,
+      42
+    ],
+    "score_pitches": [
+      1,
+      4,
+      12,
+      36,
+      40,
+      41,
+      43,
+      45,
+      60,
+      64,
+      65,
+      67,
+      69,
+      72,
+      74,
+      76,
+      77,
+      79,
+      81,
+      83
+    ],
+    "loudest_also_in_score": 6,
+    "informational_only": true,
+    "why": "does not discriminate reliably; see the module source"
+  },
+  "verdict": "TEMPO AND LENGTH CONSISTENT WITH THE SCORE",
+  "verdict_scope": "Covers timing only. Says nothing about pitch, instruments, envelopes, releases, loop point or pattern structure, none of which survive into audio."
+}

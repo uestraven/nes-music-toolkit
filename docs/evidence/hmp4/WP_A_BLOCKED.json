@@ -1,0 +1,77 @@
+{
+  "alternatives_investigated": [
+    {
+      "note": "Even if permitted, Amazon Linux 2 is not a supported .NET 8 platform (Microsoft supports Amazon Linux 2023), and FamiStudio's bundled native libraries may carry the same glibc floor as the launcher. Success was possible, not certain.",
+      "option": "user-local .NET 8 runtime via Microsoft's official dotnet-install.sh into $HOME/.dotnet8 (no root, no system change, and `dotnet FamiStudio.dll` bypasses the failing native launcher)",
+      "outcome": "DENIED by the execution environment's auto-mode classifier ('Undermining Oversight'). Escalated to Headquarters; HMP-4-R1 section 1 declines further attempts."
+    },
+    {
+      "option": "Flatpak (org.famistudio.FamiStudio)",
+      "outcome": "UNAVAILABLE -- flatpak is not installed and installing it requires root."
+    },
+    {
+      "option": "Mono / older FamiStudio 3.x targeting .NET Framework",
+      "outcome": "UNAVAILABLE -- mono is not installed and installing it requires root."
+    },
+    {
+      "option": "Build FamiStudio from source",
+      "outcome": "UNAVAILABLE -- requires the .NET 8 SDK, which is the same blocker."
+    },
+    {
+      "option": "Wine with the Windows build",
+      "outcome": "UNAVAILABLE -- wine is not installed and installing it requires root."
+    }
+  ],
+  "artifact_identity": {
+    "famistudio_dll": "../_vendor_ref/famistudio-cli/x/FamiStudio.dll",
+    "famistudio_dll_sha256": "74d40603f1e1b7af91647411e42730f7bc6f0137f625c3a114621065fef368f4",
+    "note": "Downloaded during HMP-0 and never executed. Retained as evidence of what was obtained, not as a qualified dependency.",
+    "release_archive": "../_vendor_ref/famistudio-cli/fs.zip",
+    "release_archive_sha256": "feb48738dae44cb6d6ea0ad9878170ba08ca0ad3dbe9519c0a33a4262789bb6b"
+  },
+  "blockers": [
+    {
+      "command": "./FamiStudio --help",
+      "consequence": "The native launcher cannot start on glibc 2.26.",
+      "id": "glibc-floor",
+      "observed": "./FamiStudio: /lib64/libc.so.6: version `GLIBC_2.33' not found (required by ./FamiStudio); same for GLIBC_2.34",
+      "requirement": "GLIBC_2.33 and GLIBC_2.34"
+    },
+    {
+      "command": "command -v dotnet; ls ~/.dotnet/shared/Microsoft.NETCore.App",
+      "consequence": "`dotnet FamiStudio.dll`, which would bypass the native launcher, has no runtime to run on.",
+      "id": "dotnet-runtime-absent",
+      "observed": "dotnet not on PATH; ~/.dotnet contains only a corefx config directory and no shared runtime",
+      "requirement": "Microsoft.NETCore.App 8.0.0 (from FamiStudio.runtimeconfig.json, tfm net8.0)"
+    },
+    {
+      "command": "yum install -y mono-core",
+      "consequence": "No system package may be installed. flatpak, snap, mono and wine are all absent and would need root.",
+      "id": "cannot-install",
+      "observed": "You need to be root to perform this command",
+      "requirement": "install a .NET 8 runtime or an alternative host"
+    }
+  ],
+  "classification": "BLOCKED",
+  "consequence_for_hmp4": {
+    "acceptance": "HMP-4 section 22: the central interoperability acceptance criterion remains BLOCKED. Source inspection is not substituted for it.",
+    "blocked_work_packages": [
+      "A",
+      "B",
+      "D (through-application round trips)",
+      "G",
+      "section 18 FamiStudio-authored composition"
+    ],
+    "path_to_resolution": "Execute the external qualification package (docs/FAMISTUDIO_EXTERNAL_QUALIFICATION.md) on a compatible computer."
+  },
+  "host": {
+    "glibc": "2.26",
+    "glibc_evidence": "ldd --version -> ldd (GNU libc) 2.26; the newest GLIBC_2.x symbol in /lib64/libc.so.6 is GLIBC_2.26",
+    "os": "Amazon Linux 2 (Karoo)",
+    "uid_is_root": false
+  },
+  "network": "Available (github.com 200, dotnet.microsoft.com 302). The blocker is not connectivity; it is the glibc floor, the absent runtime, and the inability to install one.",
+  "status": "BLOCKED",
+  "summary": "The actual FamiStudio application cannot be executed in this engineering environment. Three independent blockers, each verified by running the command shown.",
+  "work_package": "A -- FamiStudio application qualification environment"
+}

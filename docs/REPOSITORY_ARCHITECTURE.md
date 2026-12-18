@@ -15,7 +15,10 @@ nes-music-toolkit/
 ├── docs/
 │   ├── HMP0_FEASIBILITY_REPORT.md
 │   ├── MUSIC_LANGUAGE.md         the composition language specification
-│   ├── FAMISTUDIO_INTEROP.md
+│   ├── FAMISTUDIO_INTEROP.md     the interchange policy
+│   ├── FAMISTUDIO_COMPATIBILITY.md   [HMP-4] the interchange matrix
+│   ├── FAMISTUDIO_SFX_INTEROP.md [HMP-4] effects: unsupported, and why
+│   ├── HMP4_R1_CLOSURE.md        [HMP-4] the current milestone report
 │   ├── INTEGRATION_CONTRACT.md   the proposed engine interface
 │   ├── BENCHMARKS.md             method, results, reproduction
 │   ├── NESMDB_EVALUATION.md
@@ -36,7 +39,9 @@ nes-music-toolkit/
 │   ├── mml.py                    the composition language front end
 │   ├── emit_famistudio.py        production back end
 │   ├── emit_nmtc.py              floor-engine back end + period tables
-│   ├── emit_fstext.py            FamiStudio Text interchange
+│   ├── emit_fstext.py            FamiStudio Text interchange, out
+│   ├── import_fstext.py          [HMP-4] FamiStudio Text interchange, in
+│   ├── compare.py                [HMP-4] semantic equivalence
 │   └── cli.py
 ├── nmt-cli.py                    launcher; hyphenated so it cannot be imported
 ├── bench/                        benchmark and demonstration programs
@@ -54,12 +59,20 @@ nes-music-toolkit/
 │   ├── run_benchmarks.py         build and measure everything
 │   ├── apurender.py              register trace -> WAV
 │   ├── make_nsf.py               NSF packaging
-│   └── make_artifacts.py         the hashed review package
+│   ├── make_artifacts.py         the hashed review package
+│   ├── verify_accounting.py      [HMP-2-R1] ld65 as the size authority
+│   ├── verify_collection_boundary.py  [HMP-2-R1] the 18-song ceiling
+│   ├── roundtrip.py              [HMP-4] export, reimport, compare
+│   ├── interop_controls.py       [HMP-4] interchange negative controls
+│   ├── qualify_imported.py       [HMP-4] imported music vs the gate
+│   └── make_external_package.py  [HMP-4] the external qualification package
 ├── third_party/                  vendored dependencies, one directory each
 │   └── famistudio/{famistudio_ca65.s, NoteTables/, LICENSE, VENDORED.md}
 ├── tests/
 │   ├── test_toolkit.py           HMP-0 coverage, retained
 │   ├── test_hmp1.py              HMP-1 coverage
+│   ├── test_hmp2.py              HMP-2 coverage
+│   ├── test_hmp4.py              [HMP-4] interoperability coverage
 │   └── run_tests.py
 └── build/                        GENERATED. Never committed
     ├── gen/                      compiled IR and emitted assembly
