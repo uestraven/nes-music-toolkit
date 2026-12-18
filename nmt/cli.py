@@ -58,6 +58,11 @@ def main(argv=None):
                         "refusing; must be asked for deliberately")
     i.add_argument("--max-timing-error", type=int, default=0,
                    help="frames of groove quantization to tolerate")
+    i.add_argument("--from-application", metavar="VERSION",
+                   help="the file came back from a real run of the "
+                        "application, e.g. 'FamiStudio 4.5.5'. Records "
+                        "provenance only; it never upgrades what is claimed "
+                        "about the conversion itself")
     i.add_argument("--json-out", help="write the conversion diagnostics report")
 
     d = sub.add_parser("compare",
@@ -117,7 +122,8 @@ def _import_fstext(args):
     try:
         result = import_fstext.import_file(
             args.source, lossy=args.allow_lossy,
-            max_timing_error_frames=args.max_timing_error)
+            max_timing_error_frames=args.max_timing_error,
+            application_source=args.from_application)
     except import_fstext.ImportRefused as exc:
         sys.stderr.write("REFUSED: %s\n" % exc.diagnostic)
         sys.stderr.write(
@@ -133,8 +139,8 @@ def _import_fstext(args):
           % (args.out, result.classification, result.score.length_frames,
              len(result.score.instruments),
              ",".join(sorted(result.score.channels))))
-    print("  APPLICATION QUALIFICATION: BLOCKED -- the FamiStudio application "
-          "could not be executed. This conversion is FORMAT-VERIFIED only.")
+    print("  APPLICATION QUALIFICATION: %s"
+          % result.report()["application_qualification"])
     if result.losses:
         print("  %d recorded loss(es) under --allow-lossy:" % len(result.losses))
         for loss in result.losses:

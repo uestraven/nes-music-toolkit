@@ -1,6 +1,13 @@
 # HMP-4-R1 closure report
 
-**Status: IMPLEMENTATION COMPLETE — APPLICATION QUALIFICATION PENDING.**
+**Status: APPLICATION QUALIFICATION BEGUN — ONE ROUND TRIP VERIFIED.**
+
+*Updated 2026-12-18.* An external qualification run returned FamiStudio Text
+exports from FamiStudio 4.5.5. `demo_battle` is now **APPLICATION-VERIFIED**
+with playback equivalence measured, and the run exposed **two further defects**
+— numbers 8 and 9 — that no amount of self-round-tripping could have found.
+Full assessment: `docs/evidence/hmp4/RETURNED_ARTIFACTS.md`. The sections below
+describe the implementation as submitted; §10 records what the return changed.
 
 That is the submission boundary HMP-4-R1 §8 authorised, and it is the honest
 description of this package: everything implementable without executing
@@ -359,3 +366,83 @@ and HMP-4-R1 §1 forbade further attempts. None were made. No screenshot,
 application output or editing evidence has been fabricated, and nothing in
 this package claims that a generated file has been opened, interpreted or
 edited by FamiStudio, because none has.
+
+
+---
+
+## 10. What the external return changed
+
+An external run of FamiStudio 4.5.5 returned five Text exports on 2026-12-18.
+Four are genuine FamiStudio Text, self-identified by `Project Version="4.5.5"`
+and by `Color=` attributes this toolkit's exporter does not write. One,
+`demo_village_unmodified.txt`, is a **FamiTracker 0.4.2** export — the wrong
+menu item — and cannot be read by a FamiStudio Text importer.
+
+### 10.1 Two more defects, both invisible until now
+
+**Defect 8 — the importer could not read ANY genuine FamiStudio export.**
+FamiStudio writes every channel of the project configuration whether or not it
+holds anything, so a 2A03 project always ends with a bare `Channel
+Type="DPCM"`. The importer refused it on sight. Our exporter omits DPCM
+entirely, so no fixture had ever contained the line.
+
+**This is the exact mirror of defect 1**, where the exporter's `Copyright=""`
+made every file it produced unopenable. Same cause: **each side was only ever
+tested against the other**, and a round trip between two of our own components
+cannot find a disagreement with the application. One side could not write a
+file the application would open; the other could not read a file the
+application had written. Both passed every gate.
+
+**Defect 9 — a silent instrument mis-typing.** A FamiStudio instrument is not
+bound to a channel; an NMT instrument is wave-typed. Every returned project
+plays one instrument across channels of different wave types, including the
+authored piece's default `Instrument 1` on all four — the most natural thing a
+FamiStudio author can do. The importer took whichever channel it met first and
+silently mis-typed the instrument everywhere else, which §7 forbids. It now
+refuses, naming the instrument, the channels, the waves and the remedy. It
+refuses rather than splitting because the same envelopes mean different things
+per wave, so splitting would manufacture several instruments that sound unlike
+each other from one the composer heard as one sound.
+
+### 10.2 The qualified round trip
+
+`demo_battle`, opened in FamiStudio 4.5.5 and re-exported unmodified:
+
+| | |
+|---|---|
+| Equivalence | **SEMANTIC**, 0 material differences over 263 events |
+| APU writes, each ROM | **1,675** |
+| Differing writes | **24**, all `$4004`, all value pair (112, 48) |
+| Volume at every difference | **0 on both sides** |
+
+The differences are duty bits on a silenced pulse 2 before its first note. This
+is the first **APPLICATION-VERIFIED** row in the project and the first
+**PLAYBACK**-level equivalence claim — §4 of the matrix had reserved that
+wording for exactly this evidence.
+
+FamiStudio also dropped two all-default duty envelopes. Because noise duty is
+the mode bit, a carry-over from `perc.kick` would have been audible, so it was
+measured: the `$400E` value sequences are identical, `{140: 51, 1: 96, 4: 48}`
+on both sides. `nmt/compare.py` now treats an all-default envelope as
+equivalent to an absent one, citing that measurement — and only all-default,
+since a missing volume envelope means full volume rather than silence.
+
+### 10.3 The reverse authoring direction
+
+The authored piece imports under `--allow-lossy` and **builds**: 600 frames,
+worst frame **3,331 of 3,500**, inside the hard limit and above the 3,000
+preferred target. Its bound class is **SAMPLED**, so under the HMP-2
+carry-forward it is **PROVISIONAL** rather than unconditionally
+production-qualified. The direction moves from UNQUALIFIED to **SUPPORTED
+UNDER CONDITIONS**.
+
+### 10.4 What is still outstanding
+
+Two small re-exports would close every remaining row: `demo_village`
+unmodified via *File → Export → FamiStudio Text* rather than the FamiTracker
+exporter, and the authored piece with its instrument duplicated per wave as the
+diagnostic asks.
+
+Tests are now **268 total, 225 host-only**, all passing, with seven new ones
+covering defects 8 and 9, the provenance rule, and the measured
+all-default-envelope equivalence.

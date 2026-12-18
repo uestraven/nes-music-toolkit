@@ -8,15 +8,21 @@ Implementation: `nmt/emit_fstext.py` (export), `nmt/import_fstext.py` (import),
 | Category | Meaning |
 |---|---|
 | **FORMAT-VERIFIED** | Checked against FamiStudio's own documented reader, `FamistudioTextFile.cs` at `5695ff65d22acbc40f862c5142a643e5ccb8c9bc`, line by line, and exercised by the toolkit's own tests and negative controls. |
-| **APPLICATION-VERIFIED** | The actual FamiStudio application performed the operation. **Nothing in this matrix carries this status.** |
+| **APPLICATION-VERIFIED** | The actual FamiStudio application performed the operation. **§4b now carries this status for `demo_battle`; no row in §1 does.** |
 | **UNSUPPORTED** | Refused with a diagnostic, or classified as unavailable. |
 | **BLOCKED** | Cannot be determined in the engineering environment. |
 
-**The application has never been run.** Its Linux build requires GLIBC 2.33 and
-2.34 against a host at 2.26, the .NET 8 runtime is absent, and installing one
-requires root — see `docs/evidence/hmp4/WP_A_BLOCKED.json`. Every row below is
-therefore **FORMAT-VERIFIED at best**, and a format-level round trip is not
-application-level qualification (HMP-4 §22).
+**The application has still never been run here.** Its Linux build requires
+GLIBC 2.33 and 2.34 against a host at 2.26, the .NET 8 runtime is absent, and
+installing one requires root — see `docs/evidence/hmp4/WP_A_BLOCKED.json`.
+
+**It has, however, been run externally.** On 2026-12-18 an external
+qualification run returned FamiStudio Text exports carrying
+`Project Version="4.5.5"`, and §4b records what they establish. The
+per-feature rows in §1 below remain **FORMAT-VERIFIED**, because one
+composition's round trip does not qualify each feature individually, and a
+format-level round trip is still not application-level qualification
+(HMP-4 §22).
 
 The sharpest illustration is in this repository's own history: until HMP-4 the
 exporter emitted `Copyright=""`, which FamiStudio's reader cannot parse, so it
@@ -138,41 +144,33 @@ and is **never** claimed from the canonical representation alone.
 ## 4b. Authoring direction
 
 The matrix above is about **features**. Authoring **direction** is a separate
-claim, and only one direction is qualified:
+claim.
 
-| Direction | Status | Why |
+| Direction | Status | Evidence |
 |---|---|---|
-| NMT-MML authored → FamiStudio Text → back | **FORMAT-VERIFIED** | six compositions, zero material differences, §4 |
-| FamiStudio **opened and re-exported unmodified** → NMT | **BLOCKED** | audio returned instead of a Text export; see below |
-| FamiStudio **edited** → NMT | **BLOCKED** | audio returned instead of a Text export; see below |
-| **FamiStudio-authored first** → NMT | **UNQUALIFIED** | a FamiStudio-authored piece was returned **as audio**, which cannot be imported |
+| NMT-MML authored → FamiStudio Text → back | **APPLICATION-VERIFIED** for `demo_battle` | opened in FamiStudio 4.5.5 and re-exported: SEMANTIC, 0 material differences over 263 events, and identical APU traffic bar 24 silent-channel duty writes |
+| FamiStudio **opened and re-exported unmodified** → NMT | **APPLICATION-VERIFIED** for `demo_battle`; outstanding for `demo_village` | the village return came back as a **FamiTracker 0.4.2** export, not FamiStudio Text |
+| FamiStudio **edited** → NMT | **application step done**; strict import refuses | both edited files reuse one instrument across waves — see below |
+| **FamiStudio-authored first** → NMT | **SUPPORTED UNDER CONDITIONS** | a real authored piece imports under `--allow-lossy` and builds: worst frame 3,331 / 3,500, bound class **SAMPLED**, therefore **PROVISIONAL** |
 
-**External qualification artifacts were returned on 2026-12-18 and did not
-change any row.** Five WAV renders arrived where FamiStudio Text exports were
-asked for. Audio carries no envelopes, loop point, releases or pattern
-structure, and — unlike a Text export, which carries `Version=` and the
-application's own formatting — **nothing in a WAV identifies which application
-produced it**. The assessment is
-`docs/evidence/hmp4/RETURNED_ARTIFACTS.md`; the short version is that the
-timing model is corroborated to within one sample on both compositions, the
-`demo_village` edit is provably surgical (bit-identical across 1,184 of 1,280
-frames), and `demo_battle` shows a change spanning every frame after 288 whose
-cause **only the Text export can establish**.
+**This is the first APPLICATION-VERIFIED row in the project**, and the first
+time PLAYBACK equivalence has been claimed — register traffic from two built
+ROMs, 1,675 writes each, differing only where pulse 2's volume is zero.
 
-**The last row is the important admission.** Every file in `interchange/` was
-written by this toolkit, so round-tripping one proves only that the toolkit can
-read its own output back. Nothing here has been authored in FamiStudio and
-brought in, so the reverse authoring direction is **not qualified and is not
-assumed to work** — the importer may well handle it, but that is a prediction,
-not a result. Step 7 of the external qualification package requests exactly
-one short FamiStudio-authored piece to settle it. Until one is returned, this
-row stays UNQUALIFIED and **NMT-MML remains the only qualified authoring
-path**.
+**The condition on the last two rows is one rule.** A FamiStudio instrument is
+not bound to a channel; an NMT instrument is wave-typed. Every returned project
+played one instrument on channels of different wave types — `bass.short` on all
+four, `bass.walking` on pulse 1 and triangle, and the authored piece's default
+`Instrument 1` on all four, which is the most natural thing a FamiStudio author
+can do. Strict import **refuses** and says which instrument, which channels and
+what to do (duplicate it per wave and re-export). It refuses rather than
+splitting because the same envelopes mean different things per wave — triangle
+volume is a gate, noise duty is the mode bit, a pitch envelope is inert on noise
+— so splitting would manufacture instruments that sound unlike each other from
+one the composer heard as one sound.
 
-The third row is why step 4 of that package must happen **before** step 5: an
-unmodified export isolates what the application does on its own, and without
-that baseline an edited export cannot be attributed — a difference could come
-from the edit or from the application, and there would be no way to tell.
+Full assessment, including the two defects this return exposed:
+`docs/evidence/hmp4/RETURNED_ARTIFACTS.md`.
 
 ## 5. Source authority (WP J)
 
@@ -202,9 +200,14 @@ inventing one — which §13 forbids. The existing NMT-SFX workflow is retained.
 
 ## 7. What would change these rows
 
-Only running the application. Every row says FORMAT-VERIFIED because the
-evidence is FamiStudio's own parser, read carefully; none says
-APPLICATION-VERIFIED because the application has not accepted, interpreted or
-produced any of it. `build/external_qualification/` exists to close exactly
-that gap, and its README is a twenty-minute checklist needing no source
-reading.
+Running the application, which has now happened once. That single external run
+promoted §4b, and it did so by exposing **two defects that self-round-tripping
+could never have found**: the importer refused the empty `Channel Type="DPCM"`
+line FamiStudio always writes, so it could not read any genuine export at all;
+and one instrument played across channels of different wave types was silently
+mis-typed. Both were invisible while the toolkit only ever read its own output.
+
+To promote the per-feature rows in §1, each feature needs its own exercise in
+the application rather than one composition's round trip. The remaining
+authoring-direction rows need two small re-exports, named at the end of
+`docs/evidence/hmp4/RETURNED_ARTIFACTS.md`.

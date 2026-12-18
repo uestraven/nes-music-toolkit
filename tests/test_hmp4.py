@@ -291,10 +291,14 @@ class HostQualificationClassification(unittest.TestCase):
         for category in ("FORMAT-VERIFIED", "APPLICATION-VERIFIED",
                          "UNSUPPORTED", "BLOCKED"):
             self.assertIn(category, text, category)
-        # It must state plainly that nothing is application-verified. If a row
-        # is ever promoted, this fails and the promotion has to be justified.
-        self.assertIn("Nothing in this matrix carries this status", text)
-        self.assertIn("has never been run", text)
+        # The per-feature rows must stay FORMAT-VERIFIED: one composition's
+        # round trip through the application does not qualify each feature
+        # individually, and §1 is a per-feature table.
+        self.assertIn("no row in §1 does", text)
+        self.assertIn("still never been run here", text)
+        # Where a row IS promoted, the promotion must name its evidence.
+        self.assertIn("APPLICATION-VERIFIED", text)
+        self.assertIn("RETURNED_ARTIFACTS.md", text)
 
     def test_the_sfx_assessment_is_recorded_as_unsupported(self):
         """WP I: a bounded assessment, not an open investigation."""
@@ -348,10 +352,15 @@ class HostExternalQualificationPackage(unittest.TestCase):
         # And the consequence of not getting one must be stated, not implied.
         self.assertIn("UNQUALIFIED", entry["if_not_supplied"])
 
-    def test_the_reverse_direction_is_recorded_as_unqualified(self):
+    def test_the_reverse_direction_records_its_condition(self):
+        """It is no longer UNQUALIFIED -- a real authored piece came back and
+        builds -- but it is conditional, and the condition must be stated."""
         matrix = (ROOT / "docs/FAMISTUDIO_COMPATIBILITY.md").read_text()
         self.assertIn("FamiStudio-authored first", matrix)
-        self.assertIn("UNQUALIFIED", matrix)
+        self.assertIn("SUPPORTED UNDER CONDITIONS", matrix)
+        # The condition, and the reason it is a refusal rather than a split.
+        self.assertIn("wave-typed", matrix)
+        self.assertIn("SAMPLED", matrix)
 
     def test_the_checksums_cover_the_instructions_too(self):
         """A package whose instructions are not hashed is not
@@ -450,9 +459,141 @@ class HostReturnedAudioAnalysis(unittest.TestCase):
         path = ROOT / "docs/evidence/hmp4/RETURNED_ARTIFACTS.md"
         self.assertTrue(path.exists(), "the assessment is a deliverable")
         text = path.read_text()
-        # The two conclusions that must not be softened later.
-        self.assertIn("remains BLOCKED", text)
-        self.assertIn("Nothing is promoted to APPLICATION-VERIFIED", text)
+        # The findings that must not be softened later. Two defects, the
+        # measured register result, and the one step still outstanding.
+        self.assertIn("could not read ANY genuine FamiStudio export", text)
+        self.assertIn("silent instrument mis-typing", text)
+        self.assertIn("1,675", text)
+        self.assertIn("FamiTracker", text)
+
+
+class HostRealApplicationExports(unittest.TestCase):
+    """Defects 8 and 9: both found only when the real application wrote the
+    file, and both invisible while the toolkit read only its own output."""
+
+    RETURNED = ROOT / "handoff/return"
+
+    # A minimal project shaped the way FamiStudio actually writes one: every
+    # channel of the configuration present, DPCM last and empty.
+    FIXTURE = '\n'.join([
+        'Project Version="4.5.5" TempoMode="FamiStudio" Name="T" Author="A"',
+        '\tInstrument Name="i1" Color="3eb3f9"',
+        '\t\tEnvelope Type="Volume" Length="2" Values="15,0"',
+        '\tSong Name="S" Length="1" LoopPoint="0" PatternLength="16"'
+        ' BeatLength="4" NoteLength="1" Groove="1" GroovePaddingMode="Middle"',
+        '\t\tChannel Type="Square1"',
+        '\t\t\tPattern Name="P"',
+        '\t\t\t\tNote Time="0" Value="C4" Duration="4" Instrument="i1"',
+        '\t\t\tPatternInstance Time="0" Pattern="P"',
+        '\t\tChannel Type="Square2"',
+        '\t\tChannel Type="Triangle"',
+        '\t\tChannel Type="Noise"',
+        '\t\tChannel Type="DPCM"',
+    ]) + '\n'
+
+    def test_an_empty_dpcm_channel_is_accepted(self):
+        """FamiStudio writes every channel of the configuration, empty or not
+        -- `foreach (var channel in song.Channels)` with no emptiness test --
+        so a 2A03 project always ends with a bare DPCM line. Refusing it made
+        the importer unable to read ANY genuine export."""
+        result = import_fstext.import_text(self.FIXTURE, source="f.txt")
+        # Only Square1 carries notes in the fixture; the other declared-but-
+        # empty channels, DPCM included, contribute nothing.
+        self.assertEqual(sorted(result.score.channels), ["pulse1"])
+        # Accepted, but not silently: it must be visible as a diagnostic.
+        self.assertTrue(any("DPCM" in d.feature for d in result.diagnostics),
+                        "the empty channel must still be reported")
+
+    def test_a_dpcm_channel_with_content_is_still_refused(self):
+        """The safety property must survive the fix."""
+        text = self.FIXTURE.replace(
+            '\t\tChannel Type="DPCM"\n',
+            '\t\tChannel Type="DPCM"\n'
+            '\t\t\tPattern Name="D"\n'
+            '\t\t\t\tNote Time="0" Value="C4" Duration="4"\n'
+            '\t\t\tPatternInstance Time="0" Pattern="D"\n')
+        with self.assertRaises(import_fstext.ImportRefused) as caught:
+            import_fstext.import_text(text, source="f.txt")
+        self.assertIn("DPCM", caught.exception.diagnostic.feature)
+
+    def test_one_instrument_across_waves_is_refused_not_mis_typed(self):
+        """An NMT instrument is wave-typed; a FamiStudio one is not. Taking
+        whichever channel came first silently mis-typed the instrument on
+        every other channel."""
+        text = self.FIXTURE.replace(
+            '\t\tChannel Type="Triangle"\n',
+            '\t\tChannel Type="Triangle"\n'
+            '\t\t\tPattern Name="Q"\n'
+            '\t\t\t\tNote Time="0" Value="C3" Duration="4" '
+            'Instrument="i1"\n'
+            '\t\t\tPatternInstance Time="0" Pattern="Q"\n')
+        with self.assertRaises(import_fstext.ImportRefused) as caught:
+            import_fstext.import_text(text, source="f.txt")
+        diag = caught.exception.diagnostic
+        self.assertIn("i1", diag.feature)
+        # The diagnostic must name the channels and the remedy, not just fail.
+        self.assertIn("pulse1", diag.reason)
+        self.assertIn("triangle", diag.reason)
+        self.assertIn("duplicate", diag.corrective_action)
+
+    def test_lossy_mode_records_the_wave_conflict_and_continues(self):
+        text = self.FIXTURE.replace(
+            '\t\tChannel Type="Triangle"\n',
+            '\t\tChannel Type="Triangle"\n'
+            '\t\t\tPattern Name="Q"\n'
+            '\t\t\t\tNote Time="0" Value="C3" Duration="4" '
+            'Instrument="i1"\n'
+            '\t\t\tPatternInstance Time="0" Pattern="Q"\n')
+        result = import_fstext.import_text(text, source="f.txt", lossy=True)
+        self.assertEqual(len(result.losses), 1)
+        self.assertIn("i1", result.losses[0].feature)
+
+    def test_provenance_never_upgrades_the_conversion_claim(self):
+        """Recording that the INPUT came from the application must not make
+        the conversion itself application-verified."""
+        result = import_fstext.import_text(
+            self.FIXTURE, source="f.txt",
+            application_source="FamiStudio 4.5.5")
+        report = result.report()
+        self.assertFalse(report["application_verified"])
+        self.assertEqual(report["application_source"], "FamiStudio 4.5.5")
+        self.assertIn("provenance is application-generated",
+                      report["application_qualification"])
+        self.assertIn("not claimed here",
+                      report["application_qualification"])
+
+    def test_an_all_default_envelope_equals_an_absent_one(self):
+        """Measured, not argued: FamiStudio drops an all-default envelope on
+        re-export, and the $400E value sequences were identical."""
+        import dataclasses
+        base = import_fstext.import_text(self.FIXTURE, source="f.txt").score
+        with_duty = ir.Score.from_json(base.to_json())
+        with_duty.instruments[0] = dataclasses.replace(
+            with_duty.instruments[0],
+            duty=ir.Envelope(values=[0]))
+        report = compare.compare(base, with_duty)
+        self.assertEqual(report["material_differences"], [],
+                         "an all-default duty envelope is not a difference")
+        # But a NON-default one is.
+        with_duty.instruments[0] = dataclasses.replace(
+            with_duty.instruments[0], duty=ir.Envelope(values=[1]))
+        report = compare.compare(base, with_duty)
+        self.assertTrue(report["material_differences"],
+                        "a non-default envelope going missing is material")
+
+    @unittest.skipUnless((ROOT / "handoff/return").is_dir(),
+                         "returned artifacts not present")
+    def test_the_returned_battle_round_trip_is_equivalent(self):
+        """The qualified result itself, re-derived from the returned file."""
+        path = self.RETURNED / "demo_battle_unmodified.txt"
+        if not path.exists():
+            self.skipTest("demo_battle_unmodified.txt not present")
+        returned = import_fstext.import_file(
+            path, application_source="FamiStudio 4.5.5")
+        source = mml.parse_file(ROOT / "music/demo_battle.nmt")
+        report = compare.compare(source.flat_score(), returned.score)
+        self.assertEqual(report["material_differences"], [],
+                         report["material_differences"][:3])
 
 
 # --------------------------------------------------- unsupported features

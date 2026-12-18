@@ -47,6 +47,13 @@ STRUCTURAL = "STRUCTURAL"
 SEMANTIC = "SEMANTIC"
 PLAYBACK = "PLAYBACK"
 COSMETIC = "COSMETIC"
+
+# The value an envelope takes when an instrument does not define one. Only
+# duty and arpeggio and pitch default to zero; a missing VOLUME envelope means
+# full volume, so an all-zero volume envelope is silence and is never the same
+# as having none -- the asymmetry is deliberate.
+DEFAULT_ENVELOPE_VALUE = {"duty": 0, "arpeggio": 0, "pitch": 0,
+                          "volume": None}
 DIVERGENT = "DIVERGENT"
 UNSUPPORTED_CONVERSION = "UNSUPPORTED-CONVERSION"
 
@@ -237,6 +244,32 @@ def _compare_instruments(left, right, diffs, left_used=None,
         for field in ("volume", "duty", "arpeggio", "pitch"):
             ea, eb = getattr(a, field), getattr(b, field)
             if (ea is None) != (eb is None):
+                # An ALL-DEFAULT envelope and an ABSENT one are the same
+                # sound, and this is MEASURED rather than argued. FamiStudio
+                # omits an envelope whose values are all the default on
+                # re-export; demo_battle came back from the application with
+                # the duty envelopes of perc.hat_closed and perc.snare -- both
+                # [0] -- dropped, while perc.kick's [1] survived.
+                #
+                # Building both and tracing the emulator showed 1,675 APU
+                # writes each with IDENTICAL $400E value sequences
+                # ({140: 51, 1: 96, 4: 48}), so the noise mode bit stayed
+                # clear and nothing carried over from the instrument before.
+                # Evidence: docs/evidence/hmp4/RETURNED_ARTIFACTS.md.
+                #
+                # Only all-default counts. A non-default envelope that went
+                # missing is still material.
+                present = ea if ea is not None else eb
+                if set(present.values) <= {DEFAULT_ENVELOPE_VALUE[field]} \
+                        and present.loop is None and present.release is None:
+                    diffs.append(Difference(
+                        SEMANTIC, "", None, "envelope", field,
+                        "present, all default" if ea else "absent",
+                        "present, all default" if eb else "absent",
+                        "instrument %r: an all-default envelope and no "
+                        "envelope produce the same register traffic, measured"
+                        % name))
+                    continue
                 diffs.append(Difference(
                     DIVERGENT, "", None, "envelope", field,
                     "present" if ea else "absent",

@@ -1,0 +1,116 @@
+[
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "",
+    "bound_class": "SAMPLED",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 184,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 2403,
+      "loop_frames": 600,
+      "looping": true,
+      "pass_maxima": [
+        2848,
+        2916,
+        2848
+      ],
+      "passes_compared": 3,
+      "periodicity": "loop passes 2 and 3 differ at 483 of 600 frames (first at frame 0) and the per-pass maxima are 2848, 2916, 2848, so the bound is a sample",
+      "song_frames": 600
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": true,
+      "first_call_cycles": 3688
+    },
+    "limitation": "the verdict is based on a SAMPLED bound, so it is PROVISIONAL and the limitation is retained as a production qualification gate",
+    "measured": {
+      "calls": 2403,
+      "margin_to_hard_limit": 169,
+      "margin_to_preferred": 77,
+      "max": 2923,
+      "max_including_effects": 3331,
+      "mean": 1348.3,
+      "median": 1319,
+      "min": 1054,
+      "p90": 1428,
+      "p99": 2581,
+      "worst_frame": 600,
+      "worst_frame_events": [
+        "THE LOOP SEAM: every channel takes its loop jump and then reads its first row in the same update, which is why this is normally the dearest frame in a looping song",
+        "noise @0: instrument Instrument 1",
+        "noise @0: note 15",
+        "pulse1 @0: instrument Instrument 1",
+        "pulse1 @0: note 73",
+        "pulse2 @0: instrument Instrument 1",
+        "pulse2 @0: note 50",
+        "triangle @0: instrument Instrument 1",
+        "triangle @0: note 59"
+      ]
+    },
+    "production_qualified": false,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3331 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 169 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3331,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 1203,
+          "max": 3331,
+          "median": 1441,
+          "period_frames": 17
+        },
+        {
+          "calls": 1203,
+          "max": 3256,
+          "median": 1401,
+          "period_frames": 23
+        },
+        {
+          "calls": 1203,
+          "max": 3091,
+          "median": 1394,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "build/gen/returned_demo_original_song.json",
+    "title": "Untitled",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  }
+]

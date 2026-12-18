@@ -4,7 +4,7 @@
   "classification": "FORMAT-VERIFIED",
   "application_verified": false,
   "note": "Produced by the gate run of 2026-12-17 (make qualify, exit 0, 252 tests, zero skips). FamiStudio has never been executed; nothing here is application-level qualification.",
-  "source_revision": "e01a0f82b6e4f4d5624fe666a3a7f35f8ab9c638",
+  "source_revision": "e120b2d933f712e6c947c1673edcf56b37ea8667",
   "artifacts": {
     "WP_A_BLOCKED.json": {
       "bytes": 4165,
@@ -18,6 +18,10 @@
       "bytes": 6838,
       "sha256": "272bca84cb6a7737bac0a25bb09c59c6e1b61a01b72da95c05a1eaeb07308d09"
     },
+    "returned_battle_diag.json": {
+      "bytes": 1230,
+      "sha256": "457ecce3d6ac4b529f9118011911599dfde445856b43ebf6df18679f6e08e572"
+    },
     "returned_battle_diff.json": {
       "bytes": 2137,
       "sha256": "90b78279db583bd38368338860b32968efdd3c59b5c8bb13e3730fd946960c71"
@@ -25,6 +29,18 @@
     "returned_battle_unmodified.json": {
       "bytes": 1276,
       "sha256": "38c66761ce53611cd7dcf8f0d5abd88a3ef80e3dbc802a1ad5ae0bce59be3fe5"
+    },
+    "returned_demo_battle_unmodified.json": {
+      "bytes": 86373,
+      "sha256": "c98217dcb2902a205a1eaee6206e2a1db03673b4d5fd53601e866346dd93cf9d"
+    },
+    "returned_original_cpu.json": {
+      "bytes": 3485,
+      "sha256": "e9f6ee087cd93ef56dfa8d8108ebb4e12a7b574526dcc27946e7d58ea0d19ec0"
+    },
+    "returned_original_diag.json": {
+      "bytes": 1763,
+      "sha256": "870ffedd1eee89c2b3e5de7a5e13d58dfbeb7512d0ce57d8284a986c39e15998"
     },
     "returned_village_diff.json": {
       "bytes": 3273,
@@ -51,34 +67,88 @@
     "purpose": "the external FamiStudio qualification package supplied to the Executive; closing WP A depends on its return"
   },
   "returned_artifacts": {
-    "received": "2026-12-18",
-    "requested_type": "FamiStudio Text exports (.txt)",
-    "received_type": "16-bit mono PCM WAV renders",
-    "qualification_effect": "NONE -- the central acceptance criterion remains BLOCKED; nothing promoted to APPLICATION-VERIFIED",
-    "self_identifying": false,
-    "why_not_self_identifying": "a Text export carries Version= and the application's own formatting; a WAV carries nothing that names its producer",
-    "assessment": "docs/evidence/hmp4/RETURNED_ARTIFACTS.md",
+    "audio_return": {
+      "received": "2026-12-17",
+      "status": "SUPERSEDED",
+      "note": "assessed, but inconsistent with the text return; no conclusion rests on it"
+    },
+    "text_return": {
+      "received": "2026-12-18",
+      "status": "AUTHORITATIVE",
+      "self_identifying": true,
+      "application": "FamiStudio 4.5.5",
+      "files_correct_format": 4,
+      "files_wrong_format": 1,
+      "wrong_format_detail": "demo_village_unmodified.txt is a FamiTracker text export 0.4.2, not FamiStudio Text",
+      "defects_exposed": [
+        "8: the importer refused the empty Channel Type=\"DPCM\" line that FamiStudio always writes, so it could not read any genuine export",
+        "9: one instrument played across channels of different wave types was silently mis-typed"
+      ],
+      "qualified": {
+        "demo_battle unmodified round trip": {
+          "equivalence": "SEMANTIC",
+          "events_compared": 263,
+          "material_differences": 0,
+          "apu_writes_each": 1675,
+          "apu_writes_differing": 24,
+          "differing_registers": [
+            "$4004"
+          ],
+          "all_differing_writes_at_volume_zero": true,
+          "classification": "APPLICATION-VERIFIED"
+        }
+      },
+      "reverse_direction": {
+        "imports_under_allow_lossy": true,
+        "length_frames": 600,
+        "worst_cycles": 3331,
+        "hard_limit": 3500,
+        "bound_class": "SAMPLED",
+        "verdict": "PROVISIONAL -- SAMPLED is excluded from unconditional production qualification"
+      }
+    },
     "files": {
       "customsong.wav": {
         "bytes": 2019436,
         "sha256": "98f66c9cc46f4d2d071a363d231ea774cf15b210908eeadb2dc2163114061b3a"
       },
+      "demo_battle_edited.txt": {
+        "bytes": 16784,
+        "sha256": "16524a94f9c9875d989c3d3790eb5aeeb21ad8e5c5b717175d8d0702d3c4871c"
+      },
       "demo_battle_edited.wav": {
         "bytes": 1127146,
         "sha256": "d75d0682e0496095e9e8e092df1934d275d967ca368b753d4ff0979b5226c394"
+      },
+      "demo_battle_unmodified.txt": {
+        "bytes": 15769,
+        "sha256": "868b18dff6fbdedf65135fa98c6bd4b998d453a833d4b63a90365532abd5e6ab"
       },
       "demo_battle_unmodified.wav": {
         "bytes": 1127146,
         "sha256": "94e1cb321d74fcacca609e0e76208fa4e080a7e5f603eb82e09139e7be8959b3"
       },
+      "demo_original_song.txt": {
+        "bytes": 4529,
+        "sha256": "e52ec62dcf8e104bb00f17e96b3e7fbc31716a5db314f02c1fc4a2dfde74191b"
+      },
+      "demo_village_edited.txt": {
+        "bytes": 10496,
+        "sha256": "1147d9cfbc4dd04b137e91a88f4636ebe4ae014c0b7525cdeed31499042891b1"
+      },
       "demo_village_edited.wav": {
         "bytes": 1878550,
         "sha256": "b517d3f9340b6025d18636dc648be13e01290a93d4a51bf544a7c1020c947150"
+      },
+      "demo_village_unmodified.txt": {
+        "bytes": 158633,
+        "sha256": "f8da47c42c7fc4609520299f794e3f1b7d8d595932f70972555e450593e0a34b"
       },
       "demo_village_unmodified.wav": {
         "bytes": 1878550,
         "sha256": "37136033557e29bea1afe1b1402a031c736ab259ce4136fdcde49e2710bdb939"
       }
-    }
+    },
+    "assessment": "docs/evidence/hmp4/RETURNED_ARTIFACTS.md"
   }
 }

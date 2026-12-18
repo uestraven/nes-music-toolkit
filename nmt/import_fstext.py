@@ -265,18 +265,33 @@ class ImportResult:
         default_factory=list)
     losses: typing.List[Diagnostic] = dataclasses.field(default_factory=list)
     stats: dict = dataclasses.field(default_factory=dict)
+    # Set when the input is known to have come back from an external run of the
+    # real application. It changes what may honestly be said about the SOURCE
+    # of the file; it never changes what is said about this conversion.
+    application_source: typing.Optional[str] = None
 
     def report(self):
+        if self.application_source:
+            qualification = (
+                "The INPUT was produced by the FamiStudio application "
+                "(%s), returned from an external qualification run, so the "
+                "file's provenance is application-generated. The CONVERSION "
+                "reported here is still this toolkit's own work and is "
+                "FORMAT-VERIFIED. Playback equivalence requires comparing "
+                "register traffic from two built ROMs and is not claimed "
+                "here." % self.application_source)
+        else:
+            qualification = (
+                "BLOCKED -- the FamiStudio application was not executed for "
+                "this file. See docs/evidence/hmp4/WP_A_BLOCKED.json. This "
+                "result is FORMAT-VERIFIED against the upstream reader's own "
+                "grammar and is NOT evidence that the application accepts or "
+                "produces this material.")
         return {
             "classification": self.classification,
             "application_verified": False,
-            "application_qualification":
-                "BLOCKED -- the FamiStudio application could not be executed "
-                "in the engineering environment. See "
-                "docs/evidence/hmp4/WP_A_BLOCKED.json. This result is "
-                "FORMAT-VERIFIED against the upstream reader's own grammar and "
-                "is NOT evidence that the application accepts or produces this "
-                "material.",
+            "application_source": self.application_source,
+            "application_qualification": qualification,
             "diagnostics": [d.to_json() for d in self.diagnostics],
             "losses": [d.to_json() for d in self.losses],
             "stats": self.stats,
@@ -437,6 +452,8 @@ class Importer:
                                "Text file" % self.source)
         if not songs:
             raise ImportError_("%s: the project contains no Song" % self.source)
+        for song in songs:
+            self._check_expansion_channels(song)
         return self._build(project, instruments, envelopes_for, songs)
 
     # --------------------------------------------------------- components
@@ -512,14 +529,22 @@ class Importer:
     def _channel(self, line, params, song):
         kind = params.get("Type", "")
         if kind in EXPANSION_CHANNELS:
-            self._refuse(
-                line, "channel %r" % kind,
-                "DPCM and expansion audio are not authorised; the qualified "
-                "configuration is 2A03 pulse, triangle and noise only",
-                "remove the channel in the application and re-export",
-                song=song["name"])
+            # DELIBERATELY DEFERRED, and this is the whole point of the fix.
+            #
+            # FamiStudio writes EVERY channel of the project's configuration,
+            # empty or not -- `foreach (var channel in song.Channels)` in
+            # FamistudioTextFile.cs, with no emptiness test. A plain 2A03
+            # project therefore always ends with a bare `Channel Type="DPCM"`
+            # line carrying nothing at all.
+            #
+            # Refusing on sight made this importer unable to read ANY genuine
+            # FamiStudio export, which is how it shipped: every fixture was
+            # our own output, and our exporter writes four channels and omits
+            # DPCM. An empty DPCM channel is not DPCM usage, so the refusal is
+            # deferred to _check_expansion_channels(), which fires only when
+            # the channel actually carries music.
             channel = {"type": kind, "channel": None, "patterns": {},
-                       "instances": [], "line": line}
+                       "instances": [], "line": line, "expansion": kind}
             song["channels"].append(channel)
             return channel
         mapped = CHANNEL_FROM_TYPE.get(kind)
@@ -585,6 +610,40 @@ class Importer:
         return note
 
     # --------------------------------------------------------------- build
+    def _check_expansion_channels(self, song):
+        """Refuse an expansion channel that carries music; note an empty one.
+
+        Called once per song, after its channels are fully parsed, so the
+        decision is made on content rather than on the channel's existence.
+        """
+        for channel in song["channels"]:
+            kind = channel.get("expansion")
+            if not kind:
+                continue
+            notes = sum(len(pat) for pat in channel["patterns"].values())
+            if notes or channel["instances"]:
+                self._refuse(
+                    channel["line"], "channel %r" % kind,
+                    "DPCM and expansion audio are not authorised; the "
+                    "qualified configuration is 2A03 pulse, triangle and "
+                    "noise only, and this channel carries %d note(s) across "
+                    "%d pattern instance(s)"
+                    % (notes, len(channel["instances"])),
+                    "remove the channel's content in the application and "
+                    "re-export",
+                    song=song["name"])
+            else:
+                self.diagnostics.append(Diagnostic(
+                    line=channel["line"],
+                    feature="empty channel %r" % kind,
+                    reason="FamiStudio writes every channel of the project "
+                           "configuration whether or not it holds anything; "
+                           "this one is empty and carries no music",
+                    corrective_action="none required -- the channel is "
+                                      "ignored",
+                    classification=FORMAT_VERIFIED,
+                    song=song["name"]))
+
     def _build(self, project, instruments, envelopes_for, songs):
         if len(songs) > 1:
             # Several songs in one project is a COLLECTION, which the toolkit
@@ -625,7 +684,23 @@ class Importer:
         # semantic comparison caught it; a note-count check could not.
         wave_for_channel = {"pulse1": "pulse", "pulse2": "pulse",
                             "triangle": "triangle", "noise": "noise"}
-        wave_of = {}
+        #
+        # A FamiStudio instrument is NOT bound to a channel: one instrument can
+        # play on any of them. An NMT instrument is wave-typed. So when a
+        # returned project used a single instrument on all four channels, the
+        # inference below -- which took whichever channel it met first --
+        # silently gave that instrument one wave and mis-typed it everywhere
+        # else. Section 7 forbids silent loss, so a conflict is now refused.
+        #
+        # It is refused rather than split per wave, because the SAME envelopes
+        # mean different things on different channels: HMP-2 established that
+        # triangle volume is a gate rather than an amplitude, that duty is
+        # inert on triangle, that noise duty is the mode bit, that pitch
+        # envelopes are inert on noise, and that the noise arpeggio sign is
+        # inverted. Splitting would therefore manufacture several instruments
+        # that sound unlike each other from one the composer heard as one
+        # sound, which is a worse outcome than saying so.
+        waves_of = {}
         for channel in song["channels"]:
             if channel["channel"] is None:
                 continue
@@ -633,8 +708,30 @@ class Importer:
             for notes in channel["patterns"].values():
                 for note in notes:
                     name = note["raw"].get("Instrument")
-                    if name and name not in wave_of:
-                        wave_of[name] = wave
+                    if name:
+                        waves_of.setdefault(name, {}).setdefault(
+                            wave, set()).add(channel["channel"])
+        wave_of = {}
+        for name, waves in waves_of.items():
+            if len(waves) > 1:
+                channels = sorted(c for chans in waves.values() for c in chans)
+                self._refuse(
+                    instruments.get(name, {}).get("line", 0),
+                    "instrument %r on channels of different wave types" % name,
+                    "this instrument is played on %s, which need %s "
+                    "respectively; an NMT instrument has one wave, and the "
+                    "same envelopes do not mean the same thing on different "
+                    "waves -- triangle volume is a gate, noise duty is the "
+                    "mode bit, and a pitch envelope is inert on noise"
+                    % (", ".join(channels), ", ".join(sorted(waves))),
+                    "in the application, duplicate the instrument so each "
+                    "wave has its own, then re-export",
+                    song=song["name"])
+                # Lossy mode records the refusal and continues; pick the wave
+                # of the channel carrying the most of its notes, and say so.
+                wave_of[name] = max(waves, key=lambda w: len(waves[w]))
+            else:
+                wave_of[name] = next(iter(waves))
         for name in used:
             score.instruments.append(
                 self._instrument(name, envelopes_for.get(name, {}),
@@ -812,13 +909,14 @@ class Importer:
 
 
 def import_text(text, source="<string>", lossy=False,
-                max_timing_error_frames=0):
+                max_timing_error_frames=0, application_source=None):
     importer = Importer(text, source=source, lossy=lossy,
                         max_timing_error_frames=max_timing_error_frames)
     score = importer.parse()
     return ImportResult(score=score, classification=FORMAT_VERIFIED,
                         diagnostics=importer.diagnostics,
-                        losses=importer.losses, stats=importer.stats)
+                        losses=importer.losses, stats=importer.stats,
+                        application_source=application_source)
 
 
 def import_file(path, **kwargs):

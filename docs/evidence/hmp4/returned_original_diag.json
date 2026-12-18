@@ -1,0 +1,43 @@
+{
+  "application_qualification": "BLOCKED -- the FamiStudio application could not be executed in the engineering environment. See docs/evidence/hmp4/WP_A_BLOCKED.json. This result is FORMAT-VERIFIED against the upstream reader's own grammar and is NOT evidence that the application accepts or produces this material.",
+  "application_verified": false,
+  "classification": "FORMAT-VERIFIED",
+  "diagnostics": [
+    {
+      "channel": "",
+      "classification": "FORMAT-VERIFIED",
+      "corrective_action": "none required -- the channel is ignored",
+      "feature": "empty channel 'DPCM'",
+      "line": 77,
+      "pattern": "",
+      "reason": "FamiStudio writes every channel of the project configuration whether or not it holds anything; this one is empty and carries no music",
+      "song": "Song 1"
+    }
+  ],
+  "losses": [
+    {
+      "channel": "",
+      "classification": "UNSUPPORTED",
+      "corrective_action": "in the application, duplicate the instrument so each wave has its own, then re-export",
+      "feature": "instrument 'Instrument 1' on channels of different wave types",
+      "line": 2,
+      "pattern": "",
+      "reason": "this instrument is played on noise, pulse1, pulse2, triangle, which need noise, pulse, triangle respectively; an NMT instrument has one wave, and the same envelopes do not mean the same thing on different waves -- triangle volume is a gate, noise duty is the mode bit, and a pitch envelope is inert on noise",
+      "song": "Song 1"
+    }
+  ],
+  "stats": {
+    "frames_per_pattern": 160,
+    "groove": [
+      10
+    ],
+    "groove_uniform": true,
+    "instruments": 1,
+    "max_timing_error_frames": 0,
+    "note_length": 10,
+    "notes": 37,
+    "pattern_instances": 16,
+    "patterns": 16,
+    "songs": 1
+  }
+}

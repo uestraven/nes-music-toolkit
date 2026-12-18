@@ -1,132 +1,193 @@
 # Returned external qualification artifacts — assessment
 
-Received in `handoff/return/`, five files, all 16-bit mono PCM at 44.1 kHz:
+Two returns arrived. The second superseded the first.
 
-| File | Samples | Duration | SHA-256 (first 16) |
-|---|--:|--:|---|
-| `demo_village_unmodified.wav` | 939,253 | 21.298 s | `37136033557e29be` |
-| `demo_village_edited.wav` | 939,253 | 21.298 s | `b517d3f9340b6025` |
-| `demo_battle_unmodified.wav` | 563,551 | 12.779 s | `94e1cb321d74fcac` |
-| `demo_battle_edited.wav` | 563,551 | 12.779 s | `d75d0682e0496095` |
-| `customsong.wav` | 1,009,696 | 22.896 s | `98f66c9cc46f4d2d` |
-
-Analysed by `tools/analyse_returned_audio.py`. Reports in
-`build/gen/returned_*.json`.
-
-## 1. The headline: these are not the requested artifacts
-
-**The package asked for FamiStudio Text exports (`.txt`). What was returned is
-rendered audio.** The central interoperability acceptance criterion
-(HMP-4 §22) therefore **remains BLOCKED**, and none of the four
-classification categories moves.
-
-This is not a quibble about file extensions. Audio carries no instrument
-definitions, no envelopes, no loop point, no release markers, no pattern
-structure and no tempo metadata — so the questions the package was built to
-answer cannot be answered from it:
-
-| Requested | Returned | Qualified? |
+| Return | Contents | Status |
 |---|---|---|
-| Step 4 — unmodified Text export, the round-trip baseline | audio | **No.** Nothing to compare at the data level |
-| Step 5 — edited Text export | audio | **No.** We can hear that something changed, not what |
-| Step 7 — FamiStudio-authored Text export | audio | **No.** A WAV cannot be imported |
+| audio, 2026-12-17 | five WAV renders | superseded; assessed in §6 |
+| **text, 2026-12-18** | **five FamiStudio Text exports** | **the authoritative return** |
 
-**A Text export is self-identifying; audio is not.** A returned `.txt` would
-carry `Version="…"`, FamiStudio's own attribute ordering and its own
-formatting — proof of which application produced it. A WAV contains none of
-that. Nothing in these five files identifies FamiStudio as their producer, so
-even the question "did it open?" cannot be answered conclusively from them, only
-supported. **Nothing is promoted to APPLICATION-VERIFIED.**
+| File | Bytes | Format | SHA-256 (first 16) |
+|---|--:|---|---|
+| `demo_battle_unmodified.txt` | 15,769 | FamiStudio Text 4.5.5 | `868b18dff6fbdedf` |
+| `demo_battle_edited.txt` | 16,784 | FamiStudio Text 4.5.5 | `16524a94f9c9875d` |
+| `demo_village_edited.txt` | 10,496 | FamiStudio Text 4.5.5 | `1147d9cfbc4dd04b` |
+| `demo_original_song.txt` | 4,529 | FamiStudio Text 4.5.5 | `e52ec62dcf8e104b` |
+| `demo_village_unmodified.txt` | 158,633 | **FamiTracker text 0.4.2** | `f8da47c42c7fc460` |
 
-## 2. What the audio does establish
+**These are self-identifying.** Four carry `Project Version="4.5.5"`,
+FamiStudio's own attribute ordering and its `Color=` attributes, which this
+toolkit's exporter does not write. That is what audio could not provide and is
+why these, unlike the WAVs, can qualify the application boundary.
 
-Two checks survived scrutiny, and both pass.
+---
 
-### Timing is exact
+## 1. The headline: the round trip is qualified, and it found two more defects
 
-Both unmodified renders are **one loop period of the corresponding
-composition, at the NTSC frame rate, to within one sample**:
+**`demo_battle`, opened in FamiStudio 4.5.5 and re-exported unmodified, is
+equivalent to its source** — SEMANTIC, **0 material differences over 263
+compared events** — and the two ROMs produce **identical APU register traffic
+except for 24 writes that are inaudible by construction**.
 
-| Composition | Loop | Expected samples | Returned | Delta |
-|---|--:|--:|--:|--:|
-| `demo_village` | 1,280 frames | 939,253.4 | 939,253 | **−0.4** |
-| `demo_battle` | 768 frames | 563,552.0 | 563,551 | **−1.0** |
+That is the first APPLICATION-VERIFIED result in this project, and the first
+time PLAYBACK-level equivalence has been claimed at all.
 
-This is the most informative single figure in the return. HMP-4 documented two
-unit traps in this format — `PatternLength` and `BeatLength` are written in
-**rows** while `Note Time` is in **frames** — and either one misread would
-produce a gross duration error, not a one-sample one. Whatever produced this
-audio read the tempo correctly.
+Getting there required fixing two defects that no amount of self-round-tripping
+would ever have exposed, because both are invisible unless the real application
+writes the file.
 
-`customsong.wav` is 1,009,696 samples, which is **1,376 frames exactly** at the
-same rate. An independently authored piece landing on a whole frame count is
-consistent with the same timing model.
+---
 
-### Scored rests are silent
+## 2. Defect 8 — the importer could not read ANY genuine FamiStudio export
 
-Every run of eight or more frames in which the score rests on all channels is
-quiet in the render. No spurious sound appears where the music specifies none.
+Every one of the four files was refused on arrival:
 
-## 3. The edits, localised
+```
+REFUSED: channel 'DPCM' -- DPCM and expansion audio are not authorised
+```
 
-Comparing each unmodified render against its edited counterpart, sample by
-sample:
+**FamiStudio writes every channel of the project's configuration, empty or
+not.** `FamistudioTextFile.cs` does `foreach (var channel in song.Channels)`
+with no emptiness test, so a plain 2A03 project always ends with a bare
+`Channel Type="DPCM"` line. In all four returned files that line is the **last
+line**, carries nothing, and no file contains a single `DPCMSample` or
+`DPCMMapping`.
 
-**`demo_village` — one surgical edit.** The two renders are **bit-identical for
-1,184 of 1,280 frames**, differing only in frames **1184–1245**, a single
-contiguous 62-frame run, at up to 57.4% of peak amplitude. Everything before
-and after is identical to the sample.
+Our importer refused it on sight. Our exporter writes four channels and omits
+DPCM, so every fixture the importer had ever been tested against lacked the
+line. **The importer was unable to read any real FamiStudio export and nothing
+had noticed.**
 
-That the untouched 19.7 seconds come back bit-identical across two separate
-export operations is a real result: the renderer is deterministic, and the edit
-disturbed nothing outside its own window.
+This is the exact mirror of defect 1 — the exporter's `Copyright=""`, which made
+every file it produced unopenable — and it has the same cause: **both sides were
+only ever tested against each other.** A format round trip between two of our
+own components cannot find a disagreement with the application; only the
+application can.
 
-**`demo_battle` — not localised.** Identical up to frame 288, then differing at
-a steady ~48% of peak for **every frame from 288 to the end** (480 of 768).
+**Fixed** by deferring the decision from the channel's *existence* to its
+*content*: an expansion channel carrying notes or pattern instances is refused
+and names the count; an empty one is recorded as a diagnostic and ignored.
 
-Two explanations fit, and the audio cannot separate them:
+## 3. Defect 9 — a silent instrument mis-typing
 
-1. the edit landed in a **pattern instanced repeatedly** through the rest of the
-   song, so one visual edit changed every instance; or
-2. the edit **desynchronised a channel** from that point on — a changed note
-   length displacing everything after it.
+With defect 8 fixed, `demo_battle_edited.txt` imported — and the comparison
+reported `instrument.wave: 'triangle' vs 'pulse'`.
 
-The second would be a significant interchange finding and the first would be
-ordinary tracker behaviour. **Only the Text export can tell them apart**, which
-is precisely why it was the artifact requested.
+**A FamiStudio instrument is not bound to a channel; an NMT instrument is
+wave-typed.** In the edited project, `bass.short` is played on **all four
+channels**. Our wave inference took whichever channel it met first and
+**silently gave the instrument one wave, mis-typing it everywhere else** —
+precisely the silent loss §7 forbids.
 
-## 4. Three rejected measurement methods
+It is not a corner case. `demo_village_edited.txt` does it too
+(`bass.walking` on pulse 1 and triangle), and so does the FamiStudio-authored
+piece, where the default `Instrument 1` plays on all four channels. **That is
+the most natural thing a FamiStudio author can do.**
 
-Recorded so they are not attempted again. Each was rejected on the strength of
-our **own** render of the same score — the control that shows the method was at
-fault and not the audio.
+**Fixed by refusing, not by splitting**, and the reason matters: HMP-2
+established that the same envelopes mean different things on different waves —
+triangle volume is a gate rather than an amplitude, duty is inert on triangle,
+noise duty is the mode bit, pitch envelopes are inert on noise, and the noise
+arpeggio sign is inverted. Splitting one instrument into several would
+manufacture instruments that sound unlike each other from one sound the
+composer heard as one. The diagnostic names the instrument, the channels, the
+waves they need, and the fix (duplicate the instrument per wave in the
+application). `--allow-lossy` records it and continues.
 
-| Method | Result on a known-good render | Why it fails |
+## 4. The qualified round trip, measured
+
+`demo_battle_unmodified.txt` against `music/demo_battle.nmt`:
+
+| | |
+|---|---|
+| Equivalence | **SEMANTIC** |
+| Events compared | 263 |
+| **Material differences** | **0** |
+| Tolerated | 3 |
+| Cosmetic | 2 (asset id, key — metadata the format does not carry) |
+
+Then both were built and traced under the verification emulator:
+
+| | ours | returned |
+|---|--:|--:|
+| APU writes | **1,675** | **1,675** |
+| Differing writes | — | **24** |
+| Registers involved | — | **`$4004` only** |
+| Value pairs | — | **(112, 48) only** |
+| Volume on both sides | — | **0** |
+
+All 24 differences are duty bits on **pulse 2 while its volume is zero**, before
+its first note — the channel is silent at every one of them. This is the
+already-established inaudibility rule about instrument selection before
+anything sounds, now confirmed at the register level rather than argued.
+
+### The duty envelopes FamiStudio dropped
+
+The application omitted the duty envelopes of `perc.hat_closed` and
+`perc.snare`, both `[0]`, while keeping `perc.kick`'s `[1]`. It omits an
+envelope whose values are all the default.
+
+Because **noise duty is the mode bit**, a carry-over from `perc.kick` would have
+made the hat and snare play periodic noise — audible, and exactly the class of
+cross-instrument state bug HMP-2 found once already. So it was measured rather
+than reasoned about: the `$400E` value sequences are **identical**, histogram
+`{140: 51, 1: 96, 4: 48}` on both sides. The mode bit stays clear; nothing
+carries over.
+
+`nmt/compare.py` now treats an all-default envelope and an absent one as the
+same sound, citing that measurement. **Only all-default qualifies** — a missing
+non-default envelope is still material, and a missing *volume* envelope is
+never equivalent, because absent volume means full volume while an all-zero
+volume envelope means silence.
+
+## 5. What each requested step returned
+
+| Step | Asked for | Got | Outcome |
+|---|---|---|---|
+| 4 | `demo_village` unmodified Text export | **FamiTracker 0.4.2 export** | **not qualified** — wrong export menu item; our importer reads FamiStudio Text, not FamiTracker |
+| 4 | `demo_battle` unmodified Text export | correct | **APPLICATION-VERIFIED**, §4 |
+| 5 | edited Text exports | correct, both | import after the defect-9 fix; both refuse strictly, by design |
+| 7 | FamiStudio-authored composition | correct | the reverse direction now has a real test case — see §7 |
+
+The edits themselves were substantial rather than the two small changes the
+checklist suggested: `demo_village_edited` differs from its source in 33
+material respects and `demo_battle_edited` in 96, with notes reassigned to
+different instruments and re-pitched across both. That is useful — a light edit
+would have exercised less.
+
+## 6. The earlier audio return, and why the two do not agree
+
+The WAV return is superseded but one finding from it stands: both unmodified
+renders were **one loop period at 60.0988 Hz to within one sample** (939,253
+against 939,253.4; 563,551 against 563,552.0), which is a precise corroboration
+of the tempo model.
+
+**The two returns are not consistent with each other.** The audio showed
+`demo_battle` diverging from frame 288 onward, while the Text export puts the
+edits at frames 72–216. They therefore come from different states of the
+project, and the **Text exports are treated as authoritative** — they are
+self-identifying and were supplied as the corrected files. No conclusion here
+rests on the WAVs.
+
+Three audio measurement methods were implemented and rejected, each against our
+*own* render of the same score, which is how the method rather than the audio
+was shown to be at fault: per-note dominance (43%), same-pitch-across-time
+(54%), and loudness-contour correlation (**r = −0.513** between two renders of
+the same score, against r = 1.000 against itself and r = 0.056 for deliberately
+wrong music). A loudness contour sounds as though it should be
+timbre-independent; it is not, because per-frame RMS follows whichever voice a
+renderer emphasises.
+
+## 7. Position after this return
+
+| Direction | Before | After |
 |---|---|---|
-| Is a note's fundamental the loudest thing in its window? | 43% | the bass carries far more energy than the melody |
-| Is a pitch louder when it sounds than when it does not? | 54% | melody fundamentals sit exactly where bass and harmony harmonics live, raising the silent baseline |
-| Does the per-frame loudness contour match ours? | **r = −0.513** | per-frame RMS is dominated by whichever voice a renderer emphasises, and two synthesisers balance voices differently |
+| NMT → FamiStudio Text → NMT | FORMAT-VERIFIED | **APPLICATION-VERIFIED** for `demo_battle`, with playback equivalence measured |
+| FamiStudio opened, re-exported unmodified | BLOCKED | **APPLICATION-VERIFIED** for `demo_battle`; `demo_village` still outstanding |
+| FamiStudio edited | BLOCKED | **the application step is done**; strict import refuses on defect 9's rule until instruments are duplicated per wave |
+| FamiStudio-authored first | UNQUALIFIED | **a real test case exists**; it refuses under the same rule, and under `--allow-lossy` imports as 600 frames on all four channels |
 
-The third is the trap worth naming: a loudness contour **sounds** as though it
-should be timbre-independent, and is not. The same check scored r = 1.000 on a
-render against itself and r = 0.056 on deliberately wrong music, so the
-instrument discriminated correctly — it simply measured the wrong thing.
-
-Pitch content is now reported as **information only**: the ten loudest pitches
-in `demo_village_unmodified.wav` are 8 of 10 within the score's pitch set, and
-our own render scores 9 of 10. Suggestive, but it does not discriminate — two
-of this project's compositions share most of their pitch set — so it carries no
-pass or fail. `customsong.wav` scores 3 of 10 against `demo_village`, which is
-what an unrelated composition should look like.
-
-## 5. Position
-
-The qualification gap is **unchanged**. What the return adds is good reason to
-believe the tempo model is right and the renderer is deterministic, and one
-unresolved question about `demo_battle` that only the missing artifact can
-settle.
-
-**What is still needed is small:** the same session, re-exporting via
-**File → Export → FamiStudio Text** instead of rendering audio. The projects
-were evidently open; the export is one menu item. Audio is welcome alongside it
-— the `demo_battle` finding came from audio — but it cannot replace it.
+**What would finish it:** a `demo_village` unmodified export via *File → Export
+→ FamiStudio Text* rather than the FamiTracker exporter, and one re-export of
+the authored piece with its instrument duplicated per wave as the diagnostic
+asks. Both are small, and between them they would close every remaining row.
