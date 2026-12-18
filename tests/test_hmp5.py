@@ -168,16 +168,39 @@ class BuildCache(_Restores):
         _nsf, info = produce.build_nsf(ROOT / SOURCE)
         self.assertTrue(info["cached"])
 
-    def test_an_instrument_edit_forces_a_rebuild(self):
+    def test_an_instrument_edit_yields_a_different_artifact(self):
+        """The property that actually prevents stale audio.
+
+        An earlier version asserted that the second build was NOT served from
+        cache, and that is the wrong property -- it failed in a full suite run
+        for a correct reason. If the edited state had been built before (a
+        control does exactly that), its artifact is already present and reusing
+        it is right: the artifact for THAT EXACT INPUT is valid, whenever it
+        was made.
+
+        What must hold is that the two input states map to DIFFERENT
+        artifacts, so neither can ever serve the other's audio. "Did it
+        rebuild" is a question about history; "is the artifact bound to the
+        input" is the question about staleness.
+        """
         nsf, _info = produce.build_nsf(ROOT / SOURCE)
         self.perturb(LIBRARY,
                      "volume       = 15 15 14 13 12 12 10 7 4 1 0",
                      "volume       = 15 15 14 13 12 12 10 7 4 2 0")
-        rebuilt, info = produce.build_nsf(ROOT / SOURCE)
+        edited, _info = produce.build_nsf(ROOT / SOURCE)
+        self.assertNotEqual(edited.parent, nsf.parent,
+                            "both input states resolved to the same artifact, "
+                            "so one would serve the other's audio")
+        self.assertTrue(edited.exists() and nsf.exists(),
+                        "both artifacts must remain, each bound to its input")
+
+    def test_a_never_seen_state_is_actually_built(self):
+        """The cache must not claim a hit for something it has never built."""
+        marker = "; cache probe %s\n" % id(self)
+        self.perturb(SOURCE, "#IMPORT", marker + "#IMPORT")
+        _nsf, info = produce.build_nsf(ROOT / SOURCE)
         self.assertFalse(info["cached"],
-                         "stale audio would have been served")
-        self.assertNotEqual(rebuilt.parent, nsf.parent,
-                            "the rebuild must not overwrite the old artifact")
+                         "a state never built before was reported as cached")
 
     def test_force_rebuilds_even_when_valid(self):
         produce.build_nsf(ROOT / SOURCE)

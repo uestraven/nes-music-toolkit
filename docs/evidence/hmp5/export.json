@@ -1,0 +1,668 @@
+[
+  {
+    "composition": "music/demo_village.nmt",
+    "title": "Hearthlight",
+    "asset_id": "demo-002-village",
+    "audio_provenance": "EMULATOR-RENDERED",
+    "render": {
+      "loops": 1,
+      "intro_plus_loop": false,
+      "sample_rate": 44100,
+      "fade_ms": null,
+      "muted_channels": []
+    },
+    "isolated_channel_export": false,
+    "isolated_note": null,
+    "fade_note": null,
+    "files": [
+      {
+        "file": "demo_village.nmt",
+        "kind": "source",
+        "bytes": 3247,
+        "sha256": "6e1f61aea295338befcc4eec1970289878634e11422d4c7658a900981b8238c7",
+        "note": "the canonical musical source",
+        "audition": false
+      },
+      {
+        "file": "noise.nmtinst",
+        "kind": "instruments",
+        "bytes": 5953,
+        "sha256": "4a34da2c783e7a72b0d10fdfa3edde8888d301917cf02fafd30c10cd428cd362",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "pulse.nmtinst",
+        "kind": "instruments",
+        "bytes": 8366,
+        "sha256": "9caebf3824e01d4665d735b27e955310cee180cae9e00938b2e2cd565e0618f7",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "triangle.nmtinst",
+        "kind": "instruments",
+        "bytes": 4493,
+        "sha256": "30f03919c2fad52f37f279f1a940f34867e8a8c78b3ea3646095063faa7269ce",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_village.json",
+        "kind": "canonical-ir",
+        "bytes": 29125,
+        "sha256": "9ba9188736df9d9757fa7797a7189a9d63f8ede04e371cb36e130b136e33813a",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_village.s",
+        "kind": "assembly",
+        "bytes": 4047,
+        "sha256": "5ae9da97d94beef1161aa0196b386f02602dc1b6e6a6e23ff1492dcabb3eca6c",
+        "note": "production compiler output",
+        "audition": false
+      },
+      {
+        "file": "demo_village.inc",
+        "kind": "include",
+        "bytes": 77,
+        "sha256": "d5d538ec439c2a3aa4b85f6a02356696d7f7bd8e7bbb1005711159e0323089e0",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_village_famistudio.txt",
+        "kind": "famistudio-text",
+        "bytes": 9605,
+        "sha256": "13f4a4751732dcd7b24a34a8f2474c8ea27cd3b6ce6aeef286516934a461808b",
+        "note": "for external editing",
+        "audition": false
+      },
+      {
+        "file": "demo_village.nsf",
+        "kind": "nsf",
+        "bytes": 3347,
+        "sha256": "4d7af63eded1ef6484d5ecb3a4307595f8c6ca183d9fc6797767e97ed2fcde4a",
+        "note": "playback artifact reused from cache",
+        "audition": false
+      },
+      {
+        "file": "demo_village.nes",
+        "kind": "rom",
+        "bytes": 73744,
+        "sha256": "6d3bb9d28698535c319a0a188c55d6a3d9c615458b4bfb5c229a8035be59791b",
+        "note": "standalone runtime demonstration",
+        "audition": false
+      },
+      {
+        "file": "demo_village.wav",
+        "kind": "wav",
+        "bytes": 3757056,
+        "sha256": "a96a7bcf06fc501fb2d28e7c9051cd9084c9d2783db2ec8379958979750fc215",
+        "note": "EMULATOR-RENDERED, 1 loop(s)",
+        "audition": false
+      },
+      {
+        "file": "demo_village.mp3",
+        "kind": "mp3",
+        "bytes": 245595,
+        "sha256": "b2e03dca623fadce81eb697afa79b33b530ae013ed64b8997a42091fb06d6c40",
+        "note": "transcoded from the WAV",
+        "audition": false
+      }
+    ],
+    "file_count": 12
+  },
+  {
+    "composition": "music/demo_overworld.nmt",
+    "title": "The Long Road",
+    "asset_id": "demo-003-overworld",
+    "audio_provenance": "EMULATOR-RENDERED",
+    "render": {
+      "loops": 1,
+      "intro_plus_loop": false,
+      "sample_rate": 44100,
+      "fade_ms": null,
+      "muted_channels": []
+    },
+    "isolated_channel_export": false,
+    "isolated_note": null,
+    "fade_note": null,
+    "files": [
+      {
+        "file": "demo_overworld.nmt",
+        "kind": "source",
+        "bytes": 3162,
+        "sha256": "a2e9a1d85d2c5f01ded893473cd0e22a04b45d91c273fe9057ebd42086118b7e",
+        "note": "the canonical musical source",
+        "audition": false
+      },
+      {
+        "file": "noise.nmtinst",
+        "kind": "instruments",
+        "bytes": 5953,
+        "sha256": "4a34da2c783e7a72b0d10fdfa3edde8888d301917cf02fafd30c10cd428cd362",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "pulse.nmtinst",
+        "kind": "instruments",
+        "bytes": 8366,
+        "sha256": "9caebf3824e01d4665d735b27e955310cee180cae9e00938b2e2cd565e0618f7",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "triangle.nmtinst",
+        "kind": "instruments",
+        "bytes": 4493,
+        "sha256": "30f03919c2fad52f37f279f1a940f34867e8a8c78b3ea3646095063faa7269ce",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.json",
+        "kind": "canonical-ir",
+        "bytes": 55996,
+        "sha256": "a5de3333f5e69515a9c14a0d03e0daf7fce33460fa705141246d4335c24c2511",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.s",
+        "kind": "assembly",
+        "bytes": 4779,
+        "sha256": "2a207edafed80c65c1f7bc3258a55fc7a419894256db2258e6107eaab5522bd9",
+        "note": "production compiler output",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.inc",
+        "kind": "include",
+        "bytes": 77,
+        "sha256": "d5d538ec439c2a3aa4b85f6a02356696d7f7bd8e7bbb1005711159e0323089e0",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld_famistudio.txt",
+        "kind": "famistudio-text",
+        "bytes": 12031,
+        "sha256": "22524005378b83070c6e276eb1ae2d7565bce86d1d2443bf7505c53edcad1d87",
+        "note": "for external editing",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.nsf",
+        "kind": "nsf",
+        "bytes": 3475,
+        "sha256": "f80d2a9a555658234829e024c19d10961fe3c569d86bf6617985cddd91647b26",
+        "note": "playback artifact reused from cache",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.nes",
+        "kind": "rom",
+        "bytes": 73744,
+        "sha256": "c2541ab2a1ea7a620ee5f37f3fa68191653468c9903e6c06ff668466fcc48f06",
+        "note": "standalone runtime demonstration",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.wav",
+        "kind": "wav",
+        "bytes": 3005652,
+        "sha256": "faac5370ba5328ca9970260313d73d6573e670c7721ff2fa7268c00204a8ede2",
+        "note": "EMULATOR-RENDERED, 1 loop(s)",
+        "audition": false
+      },
+      {
+        "file": "demo_overworld.mp3",
+        "kind": "mp3",
+        "bytes": 209038,
+        "sha256": "788517a6647b5d30f1a65592b6c6d0b8701a4d27c10f01148e4f885988f9cc14",
+        "note": "transcoded from the WAV",
+        "audition": false
+      }
+    ],
+    "file_count": 12
+  },
+  {
+    "composition": "music/demo_battle.nmt",
+    "title": "Clash of Banners",
+    "asset_id": "demo-004-battle",
+    "audio_provenance": "EMULATOR-RENDERED",
+    "render": {
+      "loops": 1,
+      "intro_plus_loop": false,
+      "sample_rate": 44100,
+      "fade_ms": null,
+      "muted_channels": []
+    },
+    "isolated_channel_export": false,
+    "isolated_note": null,
+    "fade_note": null,
+    "files": [
+      {
+        "file": "demo_battle.nmt",
+        "kind": "source",
+        "bytes": 2947,
+        "sha256": "cbcb482a7b755e7f7188f3e01bb68dd1c9120d26d1eee4b2560f8e26210d0343",
+        "note": "the canonical musical source",
+        "audition": false
+      },
+      {
+        "file": "noise.nmtinst",
+        "kind": "instruments",
+        "bytes": 5953,
+        "sha256": "4a34da2c783e7a72b0d10fdfa3edde8888d301917cf02fafd30c10cd428cd362",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "pulse.nmtinst",
+        "kind": "instruments",
+        "bytes": 8366,
+        "sha256": "9caebf3824e01d4665d735b27e955310cee180cae9e00938b2e2cd565e0618f7",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "triangle.nmtinst",
+        "kind": "instruments",
+        "bytes": 4493,
+        "sha256": "30f03919c2fad52f37f279f1a940f34867e8a8c78b3ea3646095063faa7269ce",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.json",
+        "kind": "canonical-ir",
+        "bytes": 75872,
+        "sha256": "ad671a605eaed3cb0376a996951f9d9f3499e5474e458621bc638807076d1aef",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.s",
+        "kind": "assembly",
+        "bytes": 5464,
+        "sha256": "40a12c9e17307e603b306583c00a711ea18219b9e3514a7b6ef40482e27e8535",
+        "note": "production compiler output",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.inc",
+        "kind": "include",
+        "bytes": 77,
+        "sha256": "d5d538ec439c2a3aa4b85f6a02356696d7f7bd8e7bbb1005711159e0323089e0",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_battle_famistudio.txt",
+        "kind": "famistudio-text",
+        "bytes": 15319,
+        "sha256": "4955c45caa2a075699c0da3f40ff407f987d11a6320120d1c8293ec8d14cb4f0",
+        "note": "for external editing",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.nsf",
+        "kind": "nsf",
+        "bytes": 3593,
+        "sha256": "c36f5969fdf843b7c1ef10b15dc66e3bd598e2fb8de84f8773e5542a43096057",
+        "note": "playback artifact reused from cache",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.nes",
+        "kind": "rom",
+        "bytes": 73744,
+        "sha256": "367c29cad30019f1cc03edb9556ee5e32ef0b9544ddf028be2ddf63bd20180d2",
+        "note": "standalone runtime demonstration",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.wav",
+        "kind": "wav",
+        "bytes": 2254252,
+        "sha256": "60d8bf5161a8fe3c71ce11e1e396247ef57ea298fadf79b60fe44f5775362d63",
+        "note": "EMULATOR-RENDERED, 1 loop(s)",
+        "audition": false
+      },
+      {
+        "file": "demo_battle.mp3",
+        "kind": "mp3",
+        "bytes": 164791,
+        "sha256": "554852c7cc7d6b56203a70f95d1623972385ef871151acc961c5057ca269dac8",
+        "note": "transcoded from the WAV",
+        "audition": false
+      }
+    ],
+    "file_count": 12
+  },
+  {
+    "composition": "music/demo_character.nmt",
+    "title": "What the River Took",
+    "asset_id": "demo-005-character",
+    "audio_provenance": "EMULATOR-RENDERED",
+    "render": {
+      "loops": 1,
+      "intro_plus_loop": false,
+      "sample_rate": 44100,
+      "fade_ms": null,
+      "muted_channels": []
+    },
+    "isolated_channel_export": false,
+    "isolated_note": null,
+    "fade_note": null,
+    "files": [
+      {
+        "file": "demo_character.nmt",
+        "kind": "source",
+        "bytes": 2680,
+        "sha256": "2088473ec244dbc596ad5d3abc017c04c696911fd6e20ce8a29ea0de3db0e585",
+        "note": "the canonical musical source",
+        "audition": false
+      },
+      {
+        "file": "noise.nmtinst",
+        "kind": "instruments",
+        "bytes": 5953,
+        "sha256": "4a34da2c783e7a72b0d10fdfa3edde8888d301917cf02fafd30c10cd428cd362",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "pulse.nmtinst",
+        "kind": "instruments",
+        "bytes": 8366,
+        "sha256": "9caebf3824e01d4665d735b27e955310cee180cae9e00938b2e2cd565e0618f7",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "triangle.nmtinst",
+        "kind": "instruments",
+        "bytes": 4493,
+        "sha256": "30f03919c2fad52f37f279f1a940f34867e8a8c78b3ea3646095063faa7269ce",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_character.json",
+        "kind": "canonical-ir",
+        "bytes": 20046,
+        "sha256": "3d1a5269a0c14ec6ea34646f719fc4e50012a905bdf6dd13b64463c815093043",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_character.s",
+        "kind": "assembly",
+        "bytes": 3932,
+        "sha256": "03b0d124d319e49ab39b68c2e0bd057519533eebbd04fe9c44f7dd382329b281",
+        "note": "production compiler output",
+        "audition": false
+      },
+      {
+        "file": "demo_character.inc",
+        "kind": "include",
+        "bytes": 77,
+        "sha256": "d5d538ec439c2a3aa4b85f6a02356696d7f7bd8e7bbb1005711159e0323089e0",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_character_famistudio.txt",
+        "kind": "famistudio-text",
+        "bytes": 9004,
+        "sha256": "2a5f184b4949c6dda846aadc52d8e2d3616b7748339984741c90c45014c75ebe",
+        "note": "for external editing",
+        "audition": false
+      },
+      {
+        "file": "demo_character.nsf",
+        "kind": "nsf",
+        "bytes": 3317,
+        "sha256": "8dd14c16505d9fe14515906e5e6dcb76fddbe89172c44bfc0c4d301922887a43",
+        "note": "playback artifact reused from cache",
+        "audition": false
+      },
+      {
+        "file": "demo_character.nes",
+        "kind": "rom",
+        "bytes": 73744,
+        "sha256": "d8e2c6b5b5737231cbd8ae466b0d8ecf134eb7225d2ee0535a9912e349e81022",
+        "note": "standalone runtime demonstration",
+        "audition": false
+      },
+      {
+        "file": "demo_character.wav",
+        "kind": "wav",
+        "bytes": 4508460,
+        "sha256": "45c1d7c27e3bcc542ac0ec5cdb5b6cdab67a88d56abfbe10566617f678d07c16",
+        "note": "EMULATOR-RENDERED, 1 loop(s)",
+        "audition": false
+      },
+      {
+        "file": "demo_character.mp3",
+        "kind": "mp3",
+        "bytes": 270684,
+        "sha256": "0ca9b649f6c89f73605feabc5599addf13fe3653873d48840e0709553db93563",
+        "note": "transcoded from the WAV",
+        "audition": false
+      }
+    ],
+    "file_count": 12
+  },
+  {
+    "composition": "music/demo_dungeon.nmt",
+    "title": "Beneath the Vaults",
+    "asset_id": "demo-006-dungeon",
+    "audio_provenance": "EMULATOR-RENDERED",
+    "render": {
+      "loops": 1,
+      "intro_plus_loop": false,
+      "sample_rate": 44100,
+      "fade_ms": null,
+      "muted_channels": []
+    },
+    "isolated_channel_export": false,
+    "isolated_note": null,
+    "fade_note": null,
+    "files": [
+      {
+        "file": "demo_dungeon.nmt",
+        "kind": "source",
+        "bytes": 2711,
+        "sha256": "244c6c85423c26d428539b489e80186ee3ab2f18b59decb0e6d287179b83f52e",
+        "note": "the canonical musical source",
+        "audition": false
+      },
+      {
+        "file": "noise.nmtinst",
+        "kind": "instruments",
+        "bytes": 5953,
+        "sha256": "4a34da2c783e7a72b0d10fdfa3edde8888d301917cf02fafd30c10cd428cd362",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "pulse.nmtinst",
+        "kind": "instruments",
+        "bytes": 8366,
+        "sha256": "9caebf3824e01d4665d735b27e955310cee180cae9e00938b2e2cd565e0618f7",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "triangle.nmtinst",
+        "kind": "instruments",
+        "bytes": 4493,
+        "sha256": "30f03919c2fad52f37f279f1a940f34867e8a8c78b3ea3646095063faa7269ce",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.json",
+        "kind": "canonical-ir",
+        "bytes": 17393,
+        "sha256": "8d67eaba26069cda6e47f0e17f5d5058e68422f494960f828100ac1bb2069ab2",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.s",
+        "kind": "assembly",
+        "bytes": 4262,
+        "sha256": "01c5175998e232392110552b169ff83d3e1b97d0fe01f3b76465210656e016b3",
+        "note": "production compiler output",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.inc",
+        "kind": "include",
+        "bytes": 77,
+        "sha256": "d5d538ec439c2a3aa4b85f6a02356696d7f7bd8e7bbb1005711159e0323089e0",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon_famistudio.txt",
+        "kind": "famistudio-text",
+        "bytes": 6203,
+        "sha256": "fff3e94aa4fce9edf6d58c85dc560ab4b38ec4d9ac91d65f4cdd63d97786d102",
+        "note": "for external editing",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.nsf",
+        "kind": "nsf",
+        "bytes": 3297,
+        "sha256": "2d62c0db83e445045d0631c0d649f09483e918c2b90873eb1dec7ac2358e26ae",
+        "note": "playback artifact reused from cache",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.nes",
+        "kind": "rom",
+        "bytes": 73744,
+        "sha256": "d99c38a8c01fbb654cfbfc2c517b52774468843d3534e7e8b06328e093284aa1",
+        "note": "standalone runtime demonstration",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.wav",
+        "kind": "wav",
+        "bytes": 3381356,
+        "sha256": "1e7b4d4c1677e0c938f11938a3c96460c93faa431cb48bbdb43728c8318fe18a",
+        "note": "EMULATOR-RENDERED, 1 loop(s)",
+        "audition": false
+      },
+      {
+        "file": "demo_dungeon.mp3",
+        "kind": "mp3",
+        "bytes": 239344,
+        "sha256": "0d290f6f9b196d0f4d5f173d862fccade58b6b5e6851da90edbef1b5bf3a22dc",
+        "note": "transcoded from the WAV",
+        "audition": false
+      }
+    ],
+    "file_count": 12
+  },
+  {
+    "composition": "music/demo_wayfarer.nmt",
+    "title": "The Wayfarer's Road",
+    "asset_id": "demo-001-wayfarer",
+    "audio_provenance": "EMULATOR-RENDERED",
+    "render": {
+      "loops": 1,
+      "intro_plus_loop": false,
+      "sample_rate": 44100,
+      "fade_ms": null,
+      "muted_channels": []
+    },
+    "isolated_channel_export": false,
+    "isolated_note": null,
+    "fade_note": null,
+    "files": [
+      {
+        "file": "demo_wayfarer.nmt",
+        "kind": "source",
+        "bytes": 3778,
+        "sha256": "29aa6a55388f9fb82c4beefa006b01a8bb6b546964cbf3d7e286ac14ee75970c",
+        "note": "the canonical musical source",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.json",
+        "kind": "canonical-ir",
+        "bytes": 41513,
+        "sha256": "9e647b0c9eabdcd3d7c1adea35962c5ffe76e3f8d795bf22bed071248120f048",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.s",
+        "kind": "assembly",
+        "bytes": 4482,
+        "sha256": "73f6542b16e7a2c2204907175e591c45ed6a90e9f9f9872bf3feb9b759920a4a",
+        "note": "production compiler output",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.inc",
+        "kind": "include",
+        "bytes": 77,
+        "sha256": "d5d538ec439c2a3aa4b85f6a02356696d7f7bd8e7bbb1005711159e0323089e0",
+        "note": "",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer_famistudio.txt",
+        "kind": "famistudio-text",
+        "bytes": 11511,
+        "sha256": "6d275afe960ecc7c07b2ce9ed917dc9f4b64934c7e7141a4a3ba8cef762df506",
+        "note": "for external editing",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.nsf",
+        "kind": "nsf",
+        "bytes": 3419,
+        "sha256": "bf27bdbcb170601eea450b86b9ce4105eb187de66729f59e97022693e70ea53a",
+        "note": "playback artifact reused from cache",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.nes",
+        "kind": "rom",
+        "bytes": 73744,
+        "sha256": "ca25b1c71e1d34dad542d7f00aca998db6cdaece03fc81fc9d69b501ddcbc6bd",
+        "note": "standalone runtime demonstration",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.wav",
+        "kind": "wav",
+        "bytes": 3005652,
+        "sha256": "029c99985c5c8f04c05b9d9077c3910f5ef8df6f7029ff07ab7e129d00beca76",
+        "note": "EMULATOR-RENDERED, 1 loop(s)",
+        "audition": false
+      },
+      {
+        "file": "demo_wayfarer.mp3",
+        "kind": "mp3",
+        "bytes": 191564,
+        "sha256": "824f845ed919fe2a09b4140f6ae48d6bef69e63b0d2c3cea7a41bc455c98a986",
+        "note": "transcoded from the WAV",
+        "audition": false
+      }
+    ],
+    "file_count": 9
+  }
+]

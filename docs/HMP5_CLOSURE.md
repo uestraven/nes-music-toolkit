@@ -56,6 +56,53 @@ is **EMULATOR-RENDERED** rather than a re-interpretation of the score.
 | M | distribution | 256 files, all checksums verifying, clean-environment launch tested |
 | N | independent verification | **10 of 10** studio controls, **4 of 4** fidelity controls, 328 tests |
 
+## 3a. The comprehensive gate
+
+`make qualify` from a clean tree, serially, **exit 0**. It now runs the HMP-5
+steps alongside everything from HMP-2 and HMP-4.
+
+| Check | Result |
+|---|---|
+| Regression suite | **329 tests, OK, zero skips** |
+| Audio fidelity | **6 of 6 FIDELITY CONFIRMED**, 0 failed checks, 3 inconclusive |
+| Audio fidelity controls | **4 of 4 detected** |
+| Studio / cache / qualification controls | **10 of 10 detected** |
+| Oracle negative controls | 18, 0 not discriminating |
+| Interchange negative controls | 13, 0 not discriminating |
+| Laboratory ROM | 28 checks, all passed |
+| Sound effects | 22 timed, 0 skipped with a reason |
+| Accounting vs `ld65` | 9 songs + 2 collections agree **to the byte** |
+| Collection boundary | 18-song ceiling qualified, nineteenth refused |
+| Imported music | ACCEPTED and REJECTED, both as expected |
+| Distribution | 260 files, 2.5 MiB |
+| Audio previews | 51 previews, 102 files |
+| Review package | 183 files, 33.3 MB |
+
+**Two tests skipped on the first run, that was not accepted, and refusing it
+found a defective test.** The gate's export step produced only the
+full-arrangement variant, so the tests covering WP I's two required labels —
+"this is an audition artifact" and "this fade affects this export only" — had
+no fixture and skipped. The gate now produces the isolated and faded variants
+too.
+
+Adding them turned a reported `OK (skipped=2)` into a genuine failure:
+`test_an_instrument_edit_forces_a_rebuild` asserted that editing an instrument
+makes the next build miss the cache, and that is the **wrong property**. It
+failed for a correct reason — a negative control had already built the edited
+state, so its artifact existed and reusing it was right, because the artifact
+for that exact input is valid whenever it was made.
+
+"Did it rebuild" is a question about history. The property that prevents stale
+audio is that **different input states map to different artifacts**, so
+neither can ever serve the other's audio. The test now asserts that, with a
+separate check that a never-before-seen state really is built. Both are stable
+across repeat runs, which is the condition the old assertion broke under.
+
+This is the third assertion in this milestone that looked like the one wanted
+and was not — alongside demanding sample-identical loop passes (real hardware
+would fail it) and proving tempo from a render's length (the backend renders
+exactly what it is asked for). **Final: 329 tests, OK, zero skips.**
+
 ## 4. Measured
 
 | | Result | Target |

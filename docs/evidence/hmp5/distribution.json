@@ -12,11 +12,11 @@
   },
   "contains_compiled_binaries": false,
   "why_no_binaries": "a library built on the packaging host would not load on a different platform, and one that silently failed to load would be worse than none. install.sh builds it from the vendored source.",
-  "file_count": 256,
+  "file_count": 260,
   "files": {
     "Makefile": {
-      "bytes": 16534,
-      "sha256": "651c5c25104f5d24e16a61f583a6e2bae3ef64cbdaaf14d18e8dd8e879d67278"
+      "bytes": 17926,
+      "sha256": "2e237c3c96208629f7ccb1bc9bd2f8115c712d75a7539f098637196ae4302347"
     },
     "bench/cfg/banked.cfg": {
       "bytes": 4178,
@@ -121,6 +121,10 @@
     "docs/MUSIC_COMMISSIONING_WORKFLOW.md": {
       "bytes": 4241,
       "sha256": "dd37c5378729755c8890579fe54af9f642f38b25cc5789e1e3856b8a9dd4099a"
+    },
+    "docs/NMT_STUDIO_INSTALLATION.md": {
+      "bytes": 4054,
+      "sha256": "4514d4f5907265479912bd67f0fd1e9f353f0cae80907b8a3b67dd802f32c853"
     },
     "docs/NMT_STUDIO_USER_GUIDE.md": {
       "bytes": 4258,
@@ -259,16 +263,16 @@
       "sha256": "5683df7932fab01077241641a02709fa48b3af57752a8531eafc9dfdc2dee267"
     },
     "nmt/produce.py": {
-      "bytes": 9401,
-      "sha256": "68c8f7674946eee601968e5f6eca994daafc6dae229281d569f0b1aa2dd58264"
+      "bytes": 10110,
+      "sha256": "48a4c266a5eb061bf2d35311266c8bca52af883a80362041bc5ada390afd7efd"
     },
     "nmt/sfx.py": {
       "bytes": 38430,
       "sha256": "09a897289179010e45d3bc574b7751de76988d38b53e01134bc579074217d18d"
     },
     "nmt/studio.py": {
-      "bytes": 37206,
-      "sha256": "d61c4fae9b985da3706f8c64d76b57fd33fe37622809bcad51a169421f96bd63"
+      "bytes": 37564,
+      "sha256": "558a58ed86b45a97d2d35ecf434382126701ae805304ffeb4bd9043c4b373ee2"
     },
     "sfx/battle.nmtsfx": {
       "bytes": 7775,
@@ -303,8 +307,8 @@
       "sha256": "1d6313d59e03a8fe0a3276dda44d931475d78bd897fb47c53a64ded8a92f4fee"
     },
     "tests/test_hmp5.py": {
-      "bytes": 25741,
-      "sha256": "21145b4dcbf6a88f405c1a5017c143cdd7737e801ee3275e28da3b3a16c8bea3"
+      "bytes": 28009,
+      "sha256": "cc974eb4119328da2f3f1b72f6aff7ef78675049bbadfcc0a86834b36d1ce0d8"
     },
     "tests/test_toolkit.py": {
       "bytes": 25586,
@@ -954,6 +958,10 @@
       "bytes": 8229,
       "sha256": "cf127c582ba1e48ff47a43050485b697ea7d2332dd690461bbb8878e71116e46"
     },
+    "tools/make_hmp5_evidence.py": {
+      "bytes": 5027,
+      "sha256": "091c348370687b3117ffa48f3e27a68ea6033ad0b3b99245c98b40306e36ce60"
+    },
     "tools/make_lab.py": {
       "bytes": 13761,
       "sha256": "234cb0a658930157005feef9732863e8cb25b94ea0126b7b5d3142b635681de6"
@@ -973,6 +981,10 @@
     "tools/make_sfxtest.py": {
       "bytes": 2402,
       "sha256": "bc2fada61ad40da5494a9c427cf555b18e952b02f64273a20dc31aef7a7cc91c"
+    },
+    "tools/measure_performance.py": {
+      "bytes": 6074,
+      "sha256": "f268bc96afae12221f57f4e75344369051bcdc620643967a8509185f1e8f0c5c"
     },
     "tools/nesemu/__init__.py": {
       "bytes": 73,
@@ -1013,6 +1025,10 @@
     "tools/sfx_oracle.py": {
       "bytes": 20890,
       "sha256": "dfbbd700d3671190d454a009b456a1b2011b8394adecc9e0ebf999a258616cbb"
+    },
+    "tools/studio_controls.py": {
+      "bytes": 9562,
+      "sha256": "77f78b0d667b358daaabf69319e810a30a882d0e74cc109e160ac5f15a5b40bb"
     },
     "tools/verify_accounting.py": {
       "bytes": 11479,

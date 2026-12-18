@@ -362,6 +362,13 @@ qualify: clean
 	  --json-out build/gen/studio_controls.json
 	@$(LOCK) "qualify: exports" -- $(PY) tools/export_all.py $(DEMOS) \
 	  -o build/export --json-out build/gen/export.json
+	@# The isolated and faded variants exist so that the two labels WP I
+	@# requires -- "this is an audition artifact" and "this fade affects this
+	@# export only" -- are actually exercised. Without them their tests SKIP,
+	@# and a skipped test is not a passing one.
+	@$(LOCK) "qualify: audition export" -- $(PY) tools/export_all.py \
+	  music/demo_village.nmt -o build/export_solo --solo triangle \
+	  --fade-ms 1500 --no-rom --no-mp3
 	@$(LOCK) "qualify: distribution" -- $(PY) tools/make_distribution.py \
 	  --json-out build/gen/distribution.json
 	@$(LOCK) "qualify: host performance" -- \

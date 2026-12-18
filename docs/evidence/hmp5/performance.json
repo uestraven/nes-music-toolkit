@@ -12,20 +12,20 @@
     "studio_start_s": 5.0
   },
   "measurements": {
-    "cold_compile_s": 0.084,
-    "cached_playback_start_s": 0.01,
+    "cold_compile_s": 0.144,
+    "cached_playback_start_s": 0.019,
     "cached_artifact_reused": true,
-    "open_to_play_s": 0.157,
+    "open_to_play_s": 0.303,
     "rendered_seconds": 21.3,
-    "render_speed_x_realtime": 135.7,
-    "studio_start_s": 0.033,
-    "studio_page_s": 0.002,
+    "render_speed_x_realtime": 70.3,
+    "studio_start_s": 0.04,
+    "studio_page_s": 0.001,
     "studio_page_bytes": 16076,
-    "audio_export_s": 0.168,
-    "audio_export_x_realtime": 126.8,
-    "peak_memory_mib": 43.2,
-    "distribution_mib": 2.52,
-    "distribution_files": 258
+    "audio_export_s": 0.205,
+    "audio_export_x_realtime": 104.0,
+    "peak_memory_mib": 42.9,
+    "distribution_mib": 2.55,
+    "distribution_files": 262
   },
   "within_target": {
     "cached_playback_start_s": true,

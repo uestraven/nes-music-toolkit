@@ -258,6 +258,250 @@
     "scope": "Emulator-rendered audio against the canonical representation. Not hardware-verified. Sound effect behaviour is not covered: an NSF carries music only, so effects stay on the ROM path (tools/sfx_oracle.py)."
   },
   {
+    "source": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_overworld.nmt",
+    "title": "The Long Road",
+    "provenance": "EMULATOR-RENDERED",
+    "backend": "game-music-emu",
+    "sample_rate": 44100,
+    "frame_offset": 1,
+    "checks": [
+      {
+        "check": "the audio's frame alignment agrees with the frozen calibration",
+        "result": "PASS",
+        "detail": "median of 32 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
+        "measured": {
+          "applied_offset": 1,
+          "measured_offset": 1,
+          "calibrated_offset": 1
+        }
+      },
+      {
+        "check": "tempo: one loop measures the scored number of frames",
+        "result": "PASS",
+        "detail": "measured from 32 attack pairs on noise: period min 1024, max 1024 frames against a scored 1024",
+        "measured": {
+          "measured_min": 1024,
+          "measured_max": 1024,
+          "scored": 1024,
+          "channel": "noise"
+        }
+      },
+      {
+        "check": "pulse1 plays the pitch the score specifies",
+        "result": "PASS",
+        "detail": "39 of 39 notes confirmed, 0 too short to resolve a semitone",
+        "measured": {
+          "confirmed": 39,
+          "wrong": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "check": "pulse2 plays the pitch the score specifies",
+        "result": "PASS",
+        "detail": "24 of 24 notes confirmed, 0 too short to resolve a semitone",
+        "measured": {
+          "confirmed": 24,
+          "wrong": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "check": "pulse1 duty cycle matches its harmonic signature",
+        "result": "INCONCLUSIVE",
+        "detail": "duty 1: H2/H1 0.000, predicted 0.500, nearest 2; duty 1 falls between predictions and is not resolvable from audio -- the register-level check on the ROM path is authoritative for duty",
+        "measured": {
+          "1": {
+            "notes": 39,
+            "h2_over_h1": 0.0,
+            "predicted": 0.5,
+            "nearest_duty": 2
+          }
+        }
+      },
+      {
+        "check": "pulse2 duty cycle matches its harmonic signature",
+        "result": "PASS",
+        "detail": "duty 0: H2/H1 0.898, predicted 0.854, nearest 0",
+        "measured": {
+          "0": {
+            "notes": 24,
+            "h2_over_h1": 0.8976,
+            "predicted": 0.8536,
+            "nearest_duty": 0
+          }
+        }
+      },
+      {
+        "check": "triangle gates on and off with the score",
+        "result": "PASS",
+        "detail": "0 scored-rest frame(s) audible, 495 scored-note frame(s) silent, of 1023 frames",
+        "measured": {
+          "loud_rest_frames": 0,
+          "quiet_note_frames": 495
+        }
+      },
+      {
+        "check": "noise is audible at its scored period",
+        "result": "PASS",
+        "detail": "only one distinct noise period in this composition, so ordering cannot be checked",
+        "measured": {
+          "periods": [
+            5
+          ]
+        }
+      },
+      {
+        "check": "pulse1 volume envelope shape is reproduced",
+        "result": "PASS",
+        "detail": "not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead",
+        "measured": {
+          "measurable": 0
+        }
+      },
+      {
+        "check": "pulse2 volume envelope shape is reproduced",
+        "result": "PASS",
+        "detail": "Pearson r = 0.972 over 11 frames against pluck.string's own envelope at frame 48",
+        "measured": {
+          "pearson_r": 0.9719,
+          "instrument": "pluck.string"
+        }
+      },
+      {
+        "check": "noise volume envelope shape is reproduced",
+        "result": "PASS",
+        "detail": "Pearson r = 1.000 over 7 frames against perc.snare's own envelope at frame 224",
+        "measured": {
+          "pearson_r": 0.9999,
+          "instrument": "perc.snare"
+        }
+      },
+      {
+        "check": "pulse1 attacks occur on the scored frames",
+        "result": "PASS",
+        "detail": "not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead",
+        "measured": {
+          "measurable": 0,
+          "notes": 39
+        }
+      },
+      {
+        "check": "pulse2 attacks occur on the scored frames",
+        "result": "PASS",
+        "detail": "24 of 24 decaying-envelope attacks found within 2 frames (24 onsets detected; 24 of 24 notes have an envelope that falls)",
+        "measured": {
+          "matched": 24,
+          "expected": 24,
+          "detected": 24
+        }
+      },
+      {
+        "check": "triangle attacks occur on the scored frames",
+        "result": "PASS",
+        "detail": "32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)",
+        "measured": {
+          "matched": 32,
+          "expected": 32,
+          "detected": 32
+        }
+      },
+      {
+        "check": "noise attacks occur on the scored frames",
+        "result": "PASS",
+        "detail": "32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)",
+        "measured": {
+          "matched": 32,
+          "expected": 32,
+          "detected": 32
+        }
+      },
+      {
+        "check": "pulse1 is present in the mix and removed when muted",
+        "result": "PASS",
+        "detail": "energy at midi 74, frame 704: 7.98e+06 in the full mix, 0 with pulse1 muted",
+        "measured": {
+          "in_mix": 7981153.181217185,
+          "muted": 0.0
+        }
+      },
+      {
+        "check": "pulse2 is present in the mix and removed when muted",
+        "result": "PASS",
+        "detail": "energy at midi 69, frame 32: 5.44e+05 in the full mix, 5.63e+03 with pulse2 muted",
+        "measured": {
+          "in_mix": 543510.7200678154,
+          "muted": 5632.343380559825
+        }
+      },
+      {
+        "check": "pulse1 repeats across the loop seam",
+        "result": "PASS",
+        "detail": "largest relative difference (the contour is nearly constant, so correlation carries no information) median 0.07%, largest 3.99% of peak across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0",
+        "measured": {
+          "basis": "largest relative difference (the contour is nearly constant, so correlation carries no information)",
+          "envelope_r": null,
+          "worst_relative_difference": 0.03993,
+          "dynamic_range": 0.2255,
+          "pitch_same": 24,
+          "pitch_differing": 0
+        }
+      },
+      {
+        "check": "pulse2 repeats across the loop seam",
+        "result": "PASS",
+        "detail": "envelope correlation r = 0.9986 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0",
+        "measured": {
+          "basis": "envelope correlation",
+          "envelope_r": 0.9986,
+          "worst_relative_difference": 0.10762,
+          "dynamic_range": 1.0,
+          "pitch_same": 24,
+          "pitch_differing": 0
+        }
+      },
+      {
+        "check": "triangle repeats across the loop seam",
+        "result": "PASS",
+        "detail": "envelope correlation r = 0.9963 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0",
+        "measured": {
+          "basis": "envelope correlation",
+          "envelope_r": 0.9963,
+          "worst_relative_difference": 0.33042,
+          "dynamic_range": 1.0,
+          "pitch_same": 0,
+          "pitch_differing": 0
+        }
+      },
+      {
+        "check": "noise repeats across the loop seam",
+        "result": "PASS",
+        "detail": "envelope correlation r = 0.9976 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0",
+        "measured": {
+          "basis": "envelope correlation",
+          "envelope_r": 0.9976,
+          "worst_relative_difference": 0.1819,
+          "dynamic_range": 1.0,
+          "pitch_same": 0,
+          "pitch_differing": 0
+        }
+      },
+      {
+        "check": "DMC is silent for the whole render",
+        "result": "PASS",
+        "detail": "peak amplitude 0 over 17.0 s with every other voice muted",
+        "measured": {
+          "peak": 0
+        }
+      }
+    ],
+    "passed": 21,
+    "failed": 0,
+    "inconclusive": 1,
+    "verdict": "FIDELITY CONFIRMED",
+    "scope": "Emulator-rendered audio against the canonical representation. Not hardware-verified. Sound effect behaviour is not covered: an NSF carries music only, so effects stay on the ROM path (tools/sfx_oracle.py)."
+  },
+  {
     "source": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_battle.nmt",
     "title": "Clash of Banners",
     "provenance": "EMULATOR-RENDERED",
@@ -989,250 +1233,6 @@
     "passed": 21,
     "failed": 0,
     "inconclusive": 0,
-    "verdict": "FIDELITY CONFIRMED",
-    "scope": "Emulator-rendered audio against the canonical representation. Not hardware-verified. Sound effect behaviour is not covered: an NSF carries music only, so effects stay on the ROM path (tools/sfx_oracle.py)."
-  },
-  {
-    "source": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_overworld.nmt",
-    "title": "The Long Road",
-    "provenance": "EMULATOR-RENDERED",
-    "backend": "game-music-emu",
-    "sample_rate": 44100,
-    "frame_offset": 1,
-    "checks": [
-      {
-        "check": "the audio's frame alignment agrees with the frozen calibration",
-        "result": "PASS",
-        "detail": "median of 32 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1",
-        "measured": {
-          "applied_offset": 1,
-          "measured_offset": 1,
-          "calibrated_offset": 1
-        }
-      },
-      {
-        "check": "tempo: one loop measures the scored number of frames",
-        "result": "PASS",
-        "detail": "measured from 32 attack pairs on noise: period min 1024, max 1024 frames against a scored 1024",
-        "measured": {
-          "measured_min": 1024,
-          "measured_max": 1024,
-          "scored": 1024,
-          "channel": "noise"
-        }
-      },
-      {
-        "check": "pulse1 plays the pitch the score specifies",
-        "result": "PASS",
-        "detail": "39 of 39 notes confirmed, 0 too short to resolve a semitone",
-        "measured": {
-          "confirmed": 39,
-          "wrong": 0,
-          "skipped": 0
-        }
-      },
-      {
-        "check": "pulse2 plays the pitch the score specifies",
-        "result": "PASS",
-        "detail": "24 of 24 notes confirmed, 0 too short to resolve a semitone",
-        "measured": {
-          "confirmed": 24,
-          "wrong": 0,
-          "skipped": 0
-        }
-      },
-      {
-        "check": "pulse1 duty cycle matches its harmonic signature",
-        "result": "INCONCLUSIVE",
-        "detail": "duty 1: H2/H1 0.000, predicted 0.500, nearest 2; duty 1 falls between predictions and is not resolvable from audio -- the register-level check on the ROM path is authoritative for duty",
-        "measured": {
-          "1": {
-            "notes": 39,
-            "h2_over_h1": 0.0,
-            "predicted": 0.5,
-            "nearest_duty": 2
-          }
-        }
-      },
-      {
-        "check": "pulse2 duty cycle matches its harmonic signature",
-        "result": "PASS",
-        "detail": "duty 0: H2/H1 0.898, predicted 0.854, nearest 0",
-        "measured": {
-          "0": {
-            "notes": 24,
-            "h2_over_h1": 0.8976,
-            "predicted": 0.8536,
-            "nearest_duty": 0
-          }
-        }
-      },
-      {
-        "check": "triangle gates on and off with the score",
-        "result": "PASS",
-        "detail": "0 scored-rest frame(s) audible, 495 scored-note frame(s) silent, of 1023 frames",
-        "measured": {
-          "loud_rest_frames": 0,
-          "quiet_note_frames": 495
-        }
-      },
-      {
-        "check": "noise is audible at its scored period",
-        "result": "PASS",
-        "detail": "only one distinct noise period in this composition, so ordering cannot be checked",
-        "measured": {
-          "periods": [
-            5
-          ]
-        }
-      },
-      {
-        "check": "pulse1 volume envelope shape is reproduced",
-        "result": "PASS",
-        "detail": "not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead",
-        "measured": {
-          "measurable": 0
-        }
-      },
-      {
-        "check": "pulse2 volume envelope shape is reproduced",
-        "result": "PASS",
-        "detail": "Pearson r = 0.972 over 11 frames against pluck.string's own envelope at frame 48",
-        "measured": {
-          "pearson_r": 0.9719,
-          "instrument": "pluck.string"
-        }
-      },
-      {
-        "check": "noise volume envelope shape is reproduced",
-        "result": "PASS",
-        "detail": "Pearson r = 1.000 over 7 frames against perc.snare's own envelope at frame 224",
-        "measured": {
-          "pearson_r": 0.9999,
-          "instrument": "perc.snare"
-        }
-      },
-      {
-        "check": "pulse1 attacks occur on the scored frames",
-        "result": "PASS",
-        "detail": "not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead",
-        "measured": {
-          "measurable": 0,
-          "notes": 39
-        }
-      },
-      {
-        "check": "pulse2 attacks occur on the scored frames",
-        "result": "PASS",
-        "detail": "24 of 24 decaying-envelope attacks found within 2 frames (24 onsets detected; 24 of 24 notes have an envelope that falls)",
-        "measured": {
-          "matched": 24,
-          "expected": 24,
-          "detected": 24
-        }
-      },
-      {
-        "check": "triangle attacks occur on the scored frames",
-        "result": "PASS",
-        "detail": "32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)",
-        "measured": {
-          "matched": 32,
-          "expected": 32,
-          "detected": 32
-        }
-      },
-      {
-        "check": "noise attacks occur on the scored frames",
-        "result": "PASS",
-        "detail": "32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)",
-        "measured": {
-          "matched": 32,
-          "expected": 32,
-          "detected": 32
-        }
-      },
-      {
-        "check": "pulse1 is present in the mix and removed when muted",
-        "result": "PASS",
-        "detail": "energy at midi 74, frame 704: 7.98e+06 in the full mix, 0 with pulse1 muted",
-        "measured": {
-          "in_mix": 7981153.181217185,
-          "muted": 0.0
-        }
-      },
-      {
-        "check": "pulse2 is present in the mix and removed when muted",
-        "result": "PASS",
-        "detail": "energy at midi 69, frame 32: 5.44e+05 in the full mix, 5.63e+03 with pulse2 muted",
-        "measured": {
-          "in_mix": 543510.7200678154,
-          "muted": 5632.343380559825
-        }
-      },
-      {
-        "check": "pulse1 repeats across the loop seam",
-        "result": "PASS",
-        "detail": "largest relative difference (the contour is nearly constant, so correlation carries no information) median 0.07%, largest 3.99% of peak across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0",
-        "measured": {
-          "basis": "largest relative difference (the contour is nearly constant, so correlation carries no information)",
-          "envelope_r": null,
-          "worst_relative_difference": 0.03993,
-          "dynamic_range": 0.2255,
-          "pitch_same": 24,
-          "pitch_differing": 0
-        }
-      },
-      {
-        "check": "pulse2 repeats across the loop seam",
-        "result": "PASS",
-        "detail": "envelope correlation r = 0.9986 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0",
-        "measured": {
-          "basis": "envelope correlation",
-          "envelope_r": 0.9986,
-          "worst_relative_difference": 0.10762,
-          "dynamic_range": 1.0,
-          "pitch_same": 24,
-          "pitch_differing": 0
-        }
-      },
-      {
-        "check": "triangle repeats across the loop seam",
-        "result": "PASS",
-        "detail": "envelope correlation r = 0.9963 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0",
-        "measured": {
-          "basis": "envelope correlation",
-          "envelope_r": 0.9963,
-          "worst_relative_difference": 0.33042,
-          "dynamic_range": 1.0,
-          "pitch_same": 0,
-          "pitch_differing": 0
-        }
-      },
-      {
-        "check": "noise repeats across the loop seam",
-        "result": "PASS",
-        "detail": "envelope correlation r = 0.9976 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0",
-        "measured": {
-          "basis": "envelope correlation",
-          "envelope_r": 0.9976,
-          "worst_relative_difference": 0.1819,
-          "dynamic_range": 1.0,
-          "pitch_same": 0,
-          "pitch_differing": 0
-        }
-      },
-      {
-        "check": "DMC is silent for the whole render",
-        "result": "PASS",
-        "detail": "peak amplitude 0 over 17.0 s with every other voice muted",
-        "measured": {
-          "peak": 0
-        }
-      }
-    ],
-    "passed": 21,
-    "failed": 0,
-    "inconclusive": 1,
     "verdict": "FIDELITY CONFIRMED",
     "scope": "Emulator-rendered audio against the canonical representation. Not hardware-verified. Sound effect behaviour is not covered: an NSF carries music only, so effects stay on the ROM path (tools/sfx_oracle.py)."
   },
