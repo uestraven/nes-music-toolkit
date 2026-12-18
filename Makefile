@@ -63,7 +63,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff returned playback gme fidelity
+        handoff returned playback gme fidelity studio
 
 # -----------------------------------------------------------------------------
 help:
@@ -105,6 +105,7 @@ help:
 	@echo "  nmt play SOURCE.nmt        compile and audition"
 	@echo "  nmt render SOURCE.nmt -o X.wav   render to audio"
 	@echo "  nmt inspect SOURCE.nmt     structure and status"
+	@echo "  make studio                open NMT Studio in a browser"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -202,6 +203,10 @@ interop: roundtrip interop-controls external-package
 # cannot establish audio fidelity.
 gme:
 	@$(PY) tools/build_gme.py
+
+# Open NMT Studio. Bound to loopback; the browser plays the audio.
+studio: gme
+	@$(PY) nmt-cli.py studio
 
 # Audio fidelity: emulator-rendered audio against the canonical
 # representation, per channel in isolation. See WP C.

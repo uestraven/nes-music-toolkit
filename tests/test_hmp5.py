@@ -354,5 +354,87 @@ class HostFidelityMethod(unittest.TestCase):
         self.assertIn("sfx_oracle", source)
 
 
+# ------------------------------------------------------------ NMT Studio
+class HostStudioExposure(unittest.TestCase):
+    """The studio opens a listening socket, so the bind is a release gate."""
+
+    def test_the_default_bind_is_loopback(self):
+        from nmt import studio
+        self.assertEqual(studio.DEFAULT_HOST, "127.0.0.1")
+
+    def test_no_wildcard_bind_anywhere_in_the_toolkit(self):
+        """Checked across the project, not just the studio: a wildcard bind
+        introduced anywhere later would make this application reachable from
+        other machines."""
+        offenders = []
+        for path in list((ROOT / "nmt").glob("*.py")) + \
+                list((ROOT / "tools").glob("*.py")):
+            text = path.read_text()
+            for pattern in ("0.0.0.0", "[::]", 'host="0', "host='0"):
+                if pattern in text:
+                    offenders.append("%s: %s" % (path.name, pattern))
+        self.assertEqual(offenders, [], "non-loopback bind: %s" % offenders)
+
+    def test_a_composition_path_from_a_url_is_checked_by_membership(self):
+        """A served path that comes from a query string is a traversal hole
+        unless it is checked against something, and a prefix test is not that
+        check: `music/../../etc/passwd` starts with `music/`."""
+        from nmt import studio
+        with self.assertRaises(KeyError):
+            studio.resolve("music/../../etc/passwd")
+        with self.assertRaises(KeyError):
+            studio.resolve("/etc/passwd")
+        self.assertTrue(studio.resolve("music/demo_village.nmt").exists())
+
+    def test_the_page_loads_no_external_resource(self):
+        """Offline operation is a requirement, and a single CDN reference
+        would break it silently on a machine with no network."""
+        from nmt import studio
+        for pattern in ("http://", "https://", "//cdn", "<script src",
+                        "<link rel=\"stylesheet\""):
+            self.assertNotIn(pattern, studio.PAGE, pattern)
+
+
+class HostStudioApi(unittest.TestCase):
+    """The data the interface is built from, without starting a server."""
+
+    def test_inspect_reports_the_arrangement(self):
+        from nmt import studio
+        report = studio.inspect("music/demo_village.nmt")
+        self.assertEqual(report["title"], "Hearthlight")
+        self.assertEqual(sorted(report["timeline"]["channels"]),
+                         ["noise", "pulse1", "pulse2", "triangle"])
+        self.assertGreater(report["total_notes"], 50)
+
+    def test_noise_events_are_marked_percussive(self):
+        """A noise event drawn as a pitched note is a lie the eye believes."""
+        from nmt import studio
+        report = studio.inspect("music/demo_village.nmt")
+        noise = [n for n in report["timeline"]["channels"]["noise"]
+                 if not n.get("rest")]
+        self.assertTrue(noise)
+        self.assertTrue(all(n["percussive"] for n in noise))
+        pitched = [n for n in report["timeline"]["channels"]["pulse1"]
+                   if not n.get("rest")]
+        self.assertTrue(all(not n["percussive"] for n in pitched))
+
+    def test_an_unmeasured_composition_shows_no_successful_verdict(self):
+        """WP G: a composition that has not been measured must never display a
+        successful qualification badge."""
+        from nmt import studio
+        report = studio.qualification("music/bench7_expression.nmt")
+        if report["cpu"] is None:
+            self.assertEqual(report["verdict"], "NOT MEASURED")
+            self.assertIn("No CPU measurement", report["why"])
+
+    def test_the_studio_never_computes_its_own_verdict(self):
+        """It reports measured evidence or says there is none. A verdict
+        invented in the presentation layer would be the worst possible place
+        for one."""
+        source = (ROOT / "nmt/studio.py").read_text()
+        self.assertIn("NOT MEASURED", source)
+        self.assertNotIn("cpu_budget", source)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -10,6 +10,7 @@
     nmt play      SOURCE.nmt                    compile and audition it
     nmt render    SOURCE.nmt -o OUT.wav         compile and render to audio
     nmt inspect   SOURCE.nmt                    structure, instruments, status
+    nmt studio                                  open NMT Studio in a browser
 """
 import argparse
 import json
@@ -103,6 +104,10 @@ def main(argv=None):
     ins.add_argument("source")
     ins.add_argument("--json-out")
 
+    st = sub.add_parser("studio", help="open NMT Studio")
+    st.add_argument("--port", type=int, default=None)
+    st.add_argument("--no-browser", action="store_true")
+
     d = sub.add_parser("compare",
                        help="semantic comparison of two canonical scores")
     d.add_argument("left")
@@ -116,6 +121,8 @@ def main(argv=None):
         return _import_fstext(args)
     if args.cmd == "compare":
         return _compare(args)
+    if args.cmd == "studio":
+        return _studio(args)
     if args.cmd in ("play", "render", "inspect"):
         try:
             return {"play": _play, "render": _render,
@@ -159,6 +166,44 @@ def main(argv=None):
         print("%s written" % args.out)
     elif args.cmd == "report":
         _report(score)
+    return 0
+
+
+def _studio(args):
+    """Open NMT Studio.
+
+    Bound to loopback. The browser is what plays the audio, which is why this
+    is a served page rather than a desktop toolkit: no audio library has to
+    exist anywhere in the stack.
+    """
+    from . import studio
+    port = args.port or studio.DEFAULT_PORT
+    url = "http://%s:%d/" % (studio.DEFAULT_HOST, port)
+    state = playback.available_backends()
+    if not state["emulator"]["available"]:
+        print("warning: the emulator playback backend is not built, so "
+              "nothing will be audible.")
+        print("         run `make gme` first. %s"
+              % state["emulator"]["why_not"])
+    httpd, _thread = studio.serve(port=port)
+    print("NMT Studio on %s" % url)
+    print("  serving %d composition(s) from music/"
+          % len(studio.compositions()))
+    print("  bound to %s only -- not reachable from other machines"
+          % studio.DEFAULT_HOST)
+    print("  press Ctrl-C to stop")
+    if not args.no_browser:
+        try:
+            import webbrowser
+            webbrowser.open(url)
+        except Exception:
+            pass
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        httpd.server_close()
     return 0
 
 
