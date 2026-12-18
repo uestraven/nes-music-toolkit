@@ -1,0 +1,26 @@
+[
+  {
+    "control": "wrong composition",
+    "fault": "demo_battle's audio against demo_village's score",
+    "detected": true,
+    "detail": "2 check(s) failed: pulse1 plays the pitch the score specifies, pulse2 plays the pitch the score specifies"
+  },
+  {
+    "control": "wrong tempo",
+    "fault": "the scored loop length inflated by 10%",
+    "detected": true,
+    "detail": "1 check(s) failed: tempo: one loop measures the scored number of frames"
+  },
+  {
+    "control": "isolation does nothing",
+    "fault": "a backend that ignores mute requests",
+    "detected": true,
+    "detail": "1 check(s) failed: DMC is silent for the whole render"
+  },
+  {
+    "control": "broken loop seam",
+    "fault": "the third loop pass replaced with another composition",
+    "detected": true,
+    "detail": "4 check(s) failed: pulse1 repeats across the loop seam, pulse2 repeats across the loop seam, triangle repeats across the loop seam, noise repeats across the loop seam"
+  }
+]

@@ -237,5 +237,60 @@ class EmulatorRendering(unittest.TestCase):
                             for n in render.notes))
 
 
+# ------------------------------------------------------- audio fidelity
+class HostFidelityMethod(unittest.TestCase):
+    """The parts of the fidelity method that can be checked without rendering.
+
+    These guard the two measurement rules that cost the most to find.
+    """
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import audio_features
+        import verify_audio_fidelity
+        self.af = audio_features
+        self.vf = verify_audio_fidelity
+
+    def test_duty_prediction_matches_the_pulse_series(self):
+        """H2/H1 energy for duty d is (sin(2*pi*d)/2)^2 / sin(pi*d)^2."""
+        self.assertAlmostEqual(self.vf.theoretical_h2_over_h1(2), 0.0,
+                               places=6)
+        self.assertAlmostEqual(self.vf.theoretical_h2_over_h1(1), 0.5,
+                               places=6)
+        self.assertAlmostEqual(self.vf.theoretical_h2_over_h1(0), 0.853,
+                               places=2)
+        # 25% and 75% are the same waveform inverted: identical magnitudes.
+        self.assertAlmostEqual(self.vf.theoretical_h2_over_h1(1),
+                               self.vf.theoretical_h2_over_h1(3), places=6)
+
+    def test_duty_detection_on_synthetic_squares(self):
+        """The instrument itself, against waveforms of known duty."""
+        import math
+        rate = 44100
+        for duty, fraction in ((0, 0.125), (1, 0.25), (2, 0.5)):
+            period = rate / 440.0
+            buf = [12000 if (i % period) < period * fraction else -12000
+                   for i in range(20000)]
+            ratios = self.af.harmonic_ratios(buf, 0, 440.0, rate, count=2)
+            predicted = self.vf.theoretical_h2_over_h1(duty)
+            with self.subTest(duty=duty):
+                self.assertAlmostEqual(ratios[1], predicted, places=2)
+
+    def test_a_signed_envelope_is_not_clamped_to_zero(self):
+        """oracle._expand_envelope clamps to 0..15, which is right for volume
+        and wrong for pitch and arpeggio -- both go negative."""
+        env = ir.Envelope(values=[0, -3, 0, 3], loop=0)
+        at = self.vf.Fidelity._envelope_at
+        self.assertEqual([at(env, n) for n in range(4)], [0, -3, 0, 3])
+
+    def test_the_tool_declares_what_it_does_not_cover(self):
+        report_scope = self.vf.Fidelity.run.__doc__ or ""
+        source = (ROOT / "tools/verify_audio_fidelity.py").read_text()
+        # Sound effects cannot be triggered from an NSF at all; the tool must
+        # say so rather than imply coverage.
+        self.assertIn("an NSF carries music only", source)
+        self.assertIn("sfx_oracle", source)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

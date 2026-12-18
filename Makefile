@@ -63,7 +63,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff returned playback gme
+        handoff returned playback gme fidelity
 
 # -----------------------------------------------------------------------------
 help:
@@ -99,6 +99,7 @@ help:
 	@echo "  make returned          analyse returned qualification artifacts"
 	@echo "  make playback          APU register equivalence, two built ROMs"
 	@echo "  make gme               build the emulator audio backend"
+	@echo "  make fidelity          audio fidelity qualification + controls"
 	@echo ""
 	@echo "AUDITIONING (nmt-cli.py):"
 	@echo "  nmt play SOURCE.nmt        compile and audition"
@@ -201,6 +202,15 @@ interop: roundtrip interop-controls external-package
 # cannot establish audio fidelity.
 gme:
 	@$(PY) tools/build_gme.py
+
+# Audio fidelity: emulator-rendered audio against the canonical
+# representation, per channel in isolation. See WP C.
+fidelity: gme
+	@$(LOCK) "audio fidelity" -- $(PY) tools/verify_audio_fidelity.py \
+	  $(DEMOS) --json-out build/gen/fidelity.json
+	@$(LOCK) "audio fidelity controls" -- \
+	  $(PY) tools/verify_audio_fidelity.py --controls \
+	  --json-out build/gen/fidelity_controls.json
 
 # PLAYBACK equivalence: build two ROMs and diff their APU register traffic.
 # This is the only comparison in the toolkit that speaks to what the hardware
