@@ -1207,11 +1207,11 @@ async function sendFiles(files, overwrite){
   if(!r.ok){
     // The one case worth a question rather than an error: the file exists.
     if(/already exist/.test(j.error||'')){
-      if(confirm(j.error+'\n\nReplace it?')) return sendFiles(files, true);
+      if(confirm(j.error+'\\n\\nReplace it?')) return sendFiles(files, true);
       status('import cancelled'); return;
     }
     status(j.error||'import failed', true);
-    alert((j.error||'import failed')+(j.action? '\n\n'+j.action : ''));
+    alert((j.error||'import failed')+(j.action? '\\n\\n'+j.action : ''));
     return;
   }
   report(j);

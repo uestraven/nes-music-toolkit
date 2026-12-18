@@ -418,6 +418,80 @@ class HostStudioExposure(unittest.TestCase):
             self.assertNotIn(pattern, studio.PAGE, pattern)
 
 
+class HostStudioPageParses(unittest.TestCase):
+    """The page script must actually PARSE.
+
+    It did not, and the failure was invisible from the server side: every
+    endpoint served correctly while the interface was inert. `PAGE` is a
+    non-raw triple-quoted Python string, so a `\\n` written for a JavaScript
+    string literal became a REAL NEWLINE in the page, breaking the literal and
+    killing the entire script at parse time -- so the Import button did
+    nothing, drag-and-drop did nothing, and the composition list never
+    populated either, which looked like three separate faults and was one.
+
+    Serving a page is not the same as the page working, and nothing in the
+    HTTP tests could tell the difference.
+    """
+
+    def setUp(self):
+        from nmt import studio
+        page = studio.PAGE
+        self.script = page[page.index("<script>") + 8:
+                           page.rindex("</script>")]
+
+    def test_the_page_source_escapes_its_javascript_newlines(self):
+        """The CAUSE, checked precisely in Python.
+
+        `PAGE` is a non-raw triple-quoted string, so a `\\n` written for a
+        JavaScript string literal is converted by Python into a real newline
+        and breaks the literal. The effect is checked by node below; this
+        checks the cause, which is cheap, exact, and needs no JS engine.
+
+        Distinguishing a regular expression from a division operator needs a
+        real parser, so no hand-rolled scanner is attempted here -- one was,
+        and it reported `/[&<>"]/` as an unterminated string.
+        """
+        source = (ROOT / "nmt/studio.py").read_text()
+        page_source = source[source.index('PAGE = """'):]
+        offenders = []
+        for number, line in enumerate(page_source.splitlines(), 1):
+            if re.search(r"(?<!\\)\\[nrt]", line):
+                offenders.append("line %d: %s" % (number, line.strip()[:70]))
+        self.assertEqual(
+            offenders, [],
+            "single-backslash escape(s) in a non-raw page string; Python will "
+            "turn these into real characters: %s" % offenders)
+
+    def test_the_script_parses(self):
+        """The strong check, when a JS engine is available."""
+        import shutil
+        import subprocess
+        import tempfile
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("no node available for a real parse")
+        tmp = pathlib.Path(tempfile.mkdtemp()) / "studio.js"
+        tmp.write_text(self.script)
+        result = subprocess.run([node, "--check", str(tmp)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0,
+                         "the studio script does not parse:\n%s"
+                         % result.stderr[:600])
+
+    def test_the_import_and_export_controls_are_wired(self):
+        """Present in the markup AND referenced by the script, because one
+        without the other is a dead control."""
+        for element, handler in (("id=\"pick\"", "$('#pick').onclick"),
+                                 ("id=\"file\"", "$('#file').onchange"),
+                                 ("id=\"drop\"", "veil.classList")):
+            with self.subTest(element=element):
+                from nmt import studio
+                self.assertIn(element, studio.PAGE)
+                self.assertIn(handler, self.script)
+        self.assertIn("wireImport()", self.script)
+        self.assertIn("data-x=", self.script)
+
+
 class HostStudioApi(unittest.TestCase):
     """The data the interface is built from, without starting a server."""
 
