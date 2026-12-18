@@ -920,6 +920,29 @@ class HostFamiStudioTextImport(_Restores):
         self.assertEqual(comparison["material"], [],
                          "the qualified round trip should still be equivalent")
 
+    def test_a_reported_error_carries_no_engineering_path(self):
+        """A diagnostic shown in an interface must not lead with an absolute
+        path. It did, and because the sidebar truncated the message to 70
+        characters the Executive saw the path and nothing else -- a display
+        that hid the only useful part of the error."""
+        self.track("build/revisions/hmp5r1_famitracker.txt")
+        result = self.studio.import_files(
+            [("hmp5r1_famitracker.txt",
+              b"# FamiTracker text export 0.4.2\n")], overwrite=True)
+        row = result["imported"][0]
+        self.assertFalse(row["ok"])
+        self.assertNotIn(str(ROOT), row["error"])
+        self.assertNotIn("build/revisions/", row["error"])
+        self.assertTrue(row["error"].startswith("hmp5r1_famitracker.txt"),
+                        row["error"][:80])
+        self.assertIn("FamiTracker text export", row["error"])
+
+    def test_the_interface_shows_the_whole_diagnostic(self):
+        """The renderer must not truncate: the remedy is at the end."""
+        script = self.studio.PAGE
+        self.assertNotIn(".slice(0,70)", script)
+        self.assertIn("r.error||'unknown error'", script)
+
     def test_a_text_file_that_is_not_famistudio_is_refused_clearly(self):
         self.track("build/revisions/hmp5r1_garbage.txt")
         result = self.studio.import_files(

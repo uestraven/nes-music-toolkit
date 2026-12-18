@@ -328,6 +328,22 @@ REVISION_DIR = "build/revisions"
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 
+def readable(message):
+    """A diagnostic with the engineering path taken out.
+
+    Messages carry absolute paths because they are also read in logs, and an
+    absolute path at the FRONT of a message is pure noise in an interface --
+    worse than noise, because a display that truncates then shows nothing but
+    the path. Repo-relative is enough for someone looking at their own files.
+    """
+    text = str(message)
+    text = text.replace(str(ROOT) + "/", "").replace(str(ROOT), "")
+    # The staging directory is an implementation detail: the row already
+    # names the file, so repeating "build/revisions/" in front of the
+    # sentence adds nothing a person wants.
+    return text.replace(REVISION_DIR + "/", "")
+
+
 class ImportRejected(Exception):
     """A rejection the Executive can act on, not a traceback."""
 
@@ -415,13 +431,14 @@ def import_files(uploads, overwrite=False):
                     target, application_source="FamiStudio (imported in "
                                                "NMT Studio)")
             except import_fstext.ImportRefused as exc:
-                row.update({"ok": False, "error": str(exc.diagnostic),
+                row.update({"ok": False,
+                            "error": readable(exc.diagnostic),
                             "action": exc.diagnostic.corrective_action,
                             "revision": False})
                 results.append(row)
                 continue
             except (import_fstext.ImportError_, ir.IRError) as exc:
-                row.update({"ok": False, "error": str(exc),
+                row.update({"ok": False, "error": readable(exc),
                             "action": "the file must be FamiStudio Text; "
                                       "File > Export > FamiStudio Text",
                             "revision": False})
@@ -452,7 +469,7 @@ def import_files(uploads, overwrite=False):
                             "instruments": [i.name for i in
                                             score.instruments]})
             except (mml.MMLError, ir.IRError) as exc:
-                row.update({"ok": False, "error": str(exc),
+                row.update({"ok": False, "error": readable(exc),
                             "action": "fix the source, or send the "
                                       "instrument library it imports"})
         else:
@@ -462,7 +479,7 @@ def import_files(uploads, overwrite=False):
                 row.update({"ok": True,
                             "definitions": [d.name for d in library]})
             except inst_mod.InstrumentError as exc:
-                row.update({"ok": False, "error": str(exc),
+                row.update({"ok": False, "error": readable(exc),
                             "action": "fix the definition"})
         results.append(row)
 
@@ -1293,11 +1310,28 @@ function report(j){
   j.imported.forEach(r=>{
     const d=document.createElement('div');
     d.className='imp '+(r.ok?'good':'bad');
-    d.textContent=(r.ok?'\u2713 ':'\u2717 ')+r.file.split('/').pop()+
-      (r.ok? (r.title? ' \u2014 '+r.title
+    // The name on one line, then the WHOLE diagnostic and its remedy. An
+    // earlier version truncated the message to 70 characters, and because a
+    // diagnostic leads with a file path that showed the path and nothing
+    // else -- a display that hid the only useful part of the error.
+    const head=document.createElement('div');
+    head.textContent=(r.ok?'\u2713 ':'\u2717 ')+r.file.split('/').pop()+
+      (r.ok? (r.title? ' \u2014 '+r.title+(r.revision? ' (revision)':'')
              : (r.definitions? ' \u2014 '+r.definitions.length+' instrument(s)':''))
-           : ' \u2014 '+(r.error||'').split(': ').slice(-1)[0].slice(0,70));
-    if(!r.ok && r.action) d.title=r.action;
+           : '');
+    d.appendChild(head);
+    if(!r.ok){
+      const why=document.createElement('div');
+      why.style.marginTop='3px';
+      why.textContent=r.error||'unknown error';
+      d.appendChild(why);
+      if(r.action){
+        const act=document.createElement('div');
+        act.className='tag'; act.style.marginTop='3px';
+        act.textContent=r.action;
+        d.appendChild(act);
+      }
+    }
     host.appendChild(d);
   });
   status(j.accepted+' imported'+(j.rejected? ', '+j.rejected+' rejected':''),
