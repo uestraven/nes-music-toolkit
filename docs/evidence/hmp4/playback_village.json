@@ -1,0 +1,15 @@
+{
+  "left": "demo_village.nmt",
+  "right": "returned_demo_village_unmodified.json",
+  "frames": 1288,
+  "writes_left": 10768,
+  "writes_right": 10768,
+  "length_equal": true,
+  "differing_writes": 0,
+  "audibly_differing_writes": 0,
+  "registers_involved": [],
+  "identical": true,
+  "equivalence": "PLAYBACK-IDENTICAL",
+  "differences": [],
+  "note": "Cycle timestamps are ignored on purpose; see the module docstring. Frame-level ordering is preserved because the sequences are compared in order."
+}

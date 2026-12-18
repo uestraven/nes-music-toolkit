@@ -4,7 +4,7 @@
   "classification": "FORMAT-VERIFIED",
   "application_verified": false,
   "note": "Produced by the gate run of 2026-12-17 (make qualify, exit 0, 252 tests, zero skips). FamiStudio has never been executed; nothing here is application-level qualification.",
-  "source_revision": "e120b2d933f712e6c947c1673edcf56b37ea8667",
+  "source_revision": "86cca4f4def1d3ca450540c37969e7045e42262c",
   "artifacts": {
     "WP_A_BLOCKED.json": {
       "bytes": 4165,
@@ -17,6 +17,14 @@
     "interop_controls.json": {
       "bytes": 6838,
       "sha256": "272bca84cb6a7737bac0a25bb09c59c6e1b61a01b72da95c05a1eaeb07308d09"
+    },
+    "playback_battle.json": {
+      "bytes": 5810,
+      "sha256": "fecbe3fd6ceffce64cb33ebde219f49f290589db80849114b3b036a8e31854fe"
+    },
+    "playback_village.json": {
+      "bytes": 502,
+      "sha256": "82a22cb3a4849fd688b3a3f2f1ce642e39aeb2cb2a5223e40490b6bda831c2a3"
     },
     "returned_battle_diag.json": {
       "bytes": 1230,
@@ -34,6 +42,10 @@
       "bytes": 86373,
       "sha256": "c98217dcb2902a205a1eaee6206e2a1db03673b4d5fd53601e866346dd93cf9d"
     },
+    "returned_demo_village_unmodified.json": {
+      "bytes": 40329,
+      "sha256": "40be4908179e04e0ab420a7d9b53bcede2844359f28a4beee4e66ffb82e61f07"
+    },
     "returned_original_cpu.json": {
       "bytes": 3485,
       "sha256": "e9f6ee087cd93ef56dfa8d8108ebb4e12a7b574526dcc27946e7d58ea0d19ec0"
@@ -45,6 +57,10 @@
     "returned_village_diff.json": {
       "bytes": 3273,
       "sha256": "b2c2a77ffee93aea5d3b18441808df66630a14fa81c91782b98bf80ab882f9c0"
+    },
+    "returned_village_txt_diag.json": {
+      "bytes": 1225,
+      "sha256": "43320d52cdce463d36fb745baf58ff088746af8e4513d3cca31aca93cba6e8b0"
     },
     "returned_village_unmodified.json": {
       "bytes": 1230,
@@ -77,24 +93,34 @@
       "status": "AUTHORITATIVE",
       "self_identifying": true,
       "application": "FamiStudio 4.5.5",
-      "files_correct_format": 4,
-      "files_wrong_format": 1,
-      "wrong_format_detail": "demo_village_unmodified.txt is a FamiTracker text export 0.4.2, not FamiStudio Text",
+      "files_correct_format": 5,
+      "files_wrong_format": 0,
+      "wrong_format_detail": "demo_village_unmodified.txt arrived first as a FamiTracker text export 0.4.2 and was re-exported as FamiStudio Text on request; both states recorded",
       "defects_exposed": [
         "8: the importer refused the empty Channel Type=\"DPCM\" line that FamiStudio always writes, so it could not read any genuine export",
         "9: one instrument played across channels of different wave types was silently mis-typed"
       ],
       "qualified": {
+        "demo_village unmodified round trip": {
+          "equivalence": "SEMANTIC",
+          "events_compared": 120,
+          "material_differences": 0,
+          "apu_writes_each": 10768,
+          "apu_writes_differing": 0,
+          "playback": "PLAYBACK-IDENTICAL",
+          "classification": "APPLICATION-VERIFIED"
+        },
         "demo_battle unmodified round trip": {
           "equivalence": "SEMANTIC",
           "events_compared": 263,
           "material_differences": 0,
-          "apu_writes_each": 1675,
+          "apu_writes_each": 6579,
           "apu_writes_differing": 24,
           "differing_registers": [
             "$4004"
           ],
           "all_differing_writes_at_volume_zero": true,
+          "playback": "PLAYBACK-EQUIVALENT",
           "classification": "APPLICATION-VERIFIED"
         }
       },
@@ -105,6 +131,12 @@
         "hard_limit": 3500,
         "bound_class": "SAMPLED",
         "verdict": "PROVISIONAL -- SAMPLED is excluded from unconditional production qualification"
+      },
+      "playback_tool": {
+        "tool": "tools/compare_playback.py",
+        "make_target": "playback",
+        "negative_control": "two unrelated compositions -> PLAYBACK-DIVERGENT, exit 1",
+        "cycle_timestamps": "ignored on purpose; different code layout shifts writes by a few cycles even when the music is identical"
       }
     },
     "files": {
@@ -141,8 +173,8 @@
         "sha256": "b517d3f9340b6025d18636dc648be13e01290a93d4a51bf544a7c1020c947150"
       },
       "demo_village_unmodified.txt": {
-        "bytes": 158633,
-        "sha256": "f8da47c42c7fc4609520299f794e3f1b7d8d595932f70972555e450593e0a34b"
+        "bytes": 10126,
+        "sha256": "13e68111eef760a915660acad3a3bd8cf0b943124d2f73273ac2c74ff4a7a6fb"
       },
       "demo_village_unmodified.wav": {
         "bytes": 1878550,

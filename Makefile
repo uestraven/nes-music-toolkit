@@ -63,7 +63,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff returned
+        handoff returned playback
 
 # -----------------------------------------------------------------------------
 help:
@@ -97,6 +97,7 @@ help:
 	@echo "  make interop           all of the above except qualify-imported"
 	@echo "  make handoff           build handoff/$(HANDOFF_ZIP)"
 	@echo "  make returned          analyse returned qualification artifacts"
+	@echo "  make playback          APU register equivalence, two built ROMs"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -188,6 +189,19 @@ external-package: roundtrip
 
 # Everything host-only, for iteration. Excludes qualify-imported on purpose.
 interop: roundtrip interop-controls external-package
+
+# PLAYBACK equivalence: build two ROMs and diff their APU register traffic.
+# This is the only comparison in the toolkit that speaks to what the hardware
+# is told to do; every other one works on the canonical representation.
+playback:
+	@$(LOCK) "playback: village" -- $(PY) tools/compare_playback.py \
+	  music/demo_village.nmt \
+	  build/gen/returned_demo_village_unmodified.json \
+	  --json-out build/gen/playback_village.json
+	@$(LOCK) "playback: battle" -- $(PY) tools/compare_playback.py \
+	  music/demo_battle.nmt \
+	  build/gen/returned_demo_battle_unmodified.json \
+	  --json-out build/gen/playback_battle.json
 
 # Analyse artifacts returned from an external qualification run. An audio-only
 # return cannot qualify the interchange format: see

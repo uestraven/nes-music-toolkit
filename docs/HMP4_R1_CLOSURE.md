@@ -3,8 +3,10 @@
 **Status: APPLICATION QUALIFICATION BEGUN — ONE ROUND TRIP VERIFIED.**
 
 *Updated 2026-12-18.* An external qualification run returned FamiStudio Text
-exports from FamiStudio 4.5.5. `demo_battle` is now **APPLICATION-VERIFIED**
-with playback equivalence measured, and the run exposed **two further defects**
+exports from FamiStudio 4.5.5. Both demonstration compositions are now
+**APPLICATION-VERIFIED** with playback equivalence measured — `demo_village`
+with an **identical** register trace — and the run exposed **two further
+defects**
 — numbers 8 and 9 — that no amount of self-round-tripping could have found.
 Full assessment: `docs/evidence/hmp4/RETURNED_ARTIFACTS.md`. The sections below
 describe the implementation as submitted; §10 records what the return changed.
@@ -406,24 +408,39 @@ each other from one the composer heard as one sound.
 
 ### 10.2 The qualified round trip
 
-`demo_battle`, opened in FamiStudio 4.5.5 and re-exported unmodified:
+Both compositions, opened in FamiStudio 4.5.5 and re-exported unmodified:
 
-| | |
-|---|---|
-| Equivalence | **SEMANTIC**, 0 material differences over 263 events |
-| APU writes, each ROM | **1,675** |
-| Differing writes | **24**, all `$4004`, all value pair (112, 48) |
-| Volume at every difference | **0 on both sides** |
+| Composition | Events | Material | APU writes each | Differing | Equivalence |
+|---|--:|--:|--:|--:|---|
+| `demo_village` | 120 | **0** | **10,768** | **0** | **PLAYBACK-IDENTICAL** |
+| `demo_battle` | 263 | **0** | **6,579** | 24 | **PLAYBACK-EQUIVALENT** |
 
-The differences are duty bits on a silenced pulse 2 before its first note. This
-is the first **APPLICATION-VERIFIED** row in the project and the first
-**PLAYBACK**-level equivalence claim — §4 of the matrix had reserved that
+**`demo_village` is identical at the register level** — over a full loop and
+its seam the two ROMs write the same 10,768 values to the same registers, in
+the same order, with nothing to reason around.
+`demo_battle`'s 24 differences are all `$4004`, all the value pair (112, 48),
+all with volume 0 on both sides: duty bits on a silenced pulse 2 before its
+first note.
+
+These are the first **APPLICATION-VERIFIED** rows in the project and the first
+**PLAYBACK**-level equivalence claims — §4 of the matrix had reserved that
 wording for exactly this evidence.
 
-FamiStudio also dropped two all-default duty envelopes. Because noise duty is
-the mode bit, a carry-over from `perc.kick` would have been audible, so it was
-measured: the `$400E` value sequences are identical, `{140: 51, 1: 96, 4: 48}`
-on both sides. `nmt/compare.py` now treats an all-default envelope as
+The comparison is now a tool rather than a one-off: `tools/compare_playback.py`
+and `make playback`. It was written to substantiate this HMP-4 claim rather
+than to open HMP-5's playback scope, and it is exercised against a negative
+control — two unrelated compositions, reported PLAYBACK-DIVERGENT with exit
+status 1. It ignores cycle timestamps deliberately: two ROMs built from
+different data have different code layout, so writes land a few cycles apart
+even when the music is identical, and the first run of this comparison called
+184 of 195 writes "differing" when every value was the same.
+
+FamiStudio also dropped three all-default duty envelopes across the two files
+— `perc.hat_closed`, `perc.snare` and `perc.tick`, all `[0]` — while keeping
+`perc.kick`'s `[1]`. Because noise duty is the mode bit, a carry-over would
+have been audible, so it was measured: in `demo_battle` the `$400E` value
+sequences are identical, `{140: 51, 1: 96, 4: 48}` on both sides, and in
+`demo_village` the whole trace is unchanged. `nmt/compare.py` now treats an all-default envelope as
 equivalent to an absent one, citing that measurement — and only all-default,
 since a missing volume envelope means full volume rather than silence.
 
@@ -438,10 +455,11 @@ UNDER CONDITIONS**.
 
 ### 10.4 What is still outstanding
 
-Two small re-exports would close every remaining row: `demo_village`
-unmodified via *File → Export → FamiStudio Text* rather than the FamiTracker
-exporter, and the authored piece with its instrument duplicated per wave as the
-diagnostic asks.
+One re-export: the authored piece with its instrument duplicated per wave, as
+the defect-9 diagnostic asks. That would move the reverse authoring direction
+from SUPPORTED UNDER CONDITIONS to qualified without conditions. The
+`demo_village` baseline, returned first as a FamiTracker export, was
+re-exported correctly and is qualified above.
 
 Tests are now **268 total, 225 host-only**, all passing, with seven new ones
 covering defects 8 and 9, the provenance rule, and the measured

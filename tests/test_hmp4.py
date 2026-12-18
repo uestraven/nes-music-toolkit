@@ -463,8 +463,11 @@ class HostReturnedAudioAnalysis(unittest.TestCase):
         # measured register result, and the one step still outstanding.
         self.assertIn("could not read ANY genuine FamiStudio export", text)
         self.assertIn("silent instrument mis-typing", text)
-        self.assertIn("1,675", text)
+        self.assertIn("PLAYBACK-IDENTICAL", text)
         self.assertIn("FamiTracker", text)
+        # Cycle timestamps are ignored on purpose; the reason must stay on the
+        # record, because it looks like a bug until it is explained.
+        self.assertIn("Cycle timestamps are ignored on purpose", text)
 
 
 class HostRealApplicationExports(unittest.TestCase):
@@ -583,17 +586,30 @@ class HostRealApplicationExports(unittest.TestCase):
 
     @unittest.skipUnless((ROOT / "handoff/return").is_dir(),
                          "returned artifacts not present")
-    def test_the_returned_battle_round_trip_is_equivalent(self):
-        """The qualified result itself, re-derived from the returned file."""
-        path = self.RETURNED / "demo_battle_unmodified.txt"
-        if not path.exists():
-            self.skipTest("demo_battle_unmodified.txt not present")
-        returned = import_fstext.import_file(
-            path, application_source="FamiStudio 4.5.5")
-        source = mml.parse_file(ROOT / "music/demo_battle.nmt")
-        report = compare.compare(source.flat_score(), returned.score)
-        self.assertEqual(report["material_differences"], [],
-                         report["material_differences"][:3])
+    def test_the_returned_round_trips_are_equivalent(self):
+        """The qualified results themselves, re-derived from the returned
+        files. Both unmodified exports must stay materially equivalent to
+        their sources; the register traces behind the claim are recorded in
+        docs/evidence/hmp4/RETURNED_ARTIFACTS.md and need an emulator."""
+        cases = [("demo_battle_unmodified.txt", "music/demo_battle.nmt", 263),
+                 ("demo_village_unmodified.txt", "music/demo_village.nmt",
+                  120)]
+        checked = 0
+        for name, source_path, expected_events in cases:
+            path = self.RETURNED / name
+            if not path.exists():
+                continue
+            returned = import_fstext.import_file(
+                path, application_source="FamiStudio 4.5.5")
+            source = mml.parse_file(ROOT / source_path)
+            report = compare.compare(source.flat_score(), returned.score)
+            self.assertEqual(report["material_differences"], [],
+                             "%s: %s" % (name,
+                                         report["material_differences"][:3]))
+            self.assertEqual(report["events_compared"], expected_events, name)
+            checked += 1
+        if not checked:
+            self.skipTest("no unmodified exports present")
 
 
 # --------------------------------------------------- unsupported features

@@ -8,7 +8,7 @@ Implementation: `nmt/emit_fstext.py` (export), `nmt/import_fstext.py` (import),
 | Category | Meaning |
 |---|---|
 | **FORMAT-VERIFIED** | Checked against FamiStudio's own documented reader, `FamistudioTextFile.cs` at `5695ff65d22acbc40f862c5142a643e5ccb8c9bc`, line by line, and exercised by the toolkit's own tests and negative controls. |
-| **APPLICATION-VERIFIED** | The actual FamiStudio application performed the operation. **§4b now carries this status for `demo_battle`; no row in §1 does.** |
+| **APPLICATION-VERIFIED** | The actual FamiStudio application performed the operation. **§4b carries this status for both demonstration compositions; no row in §1 does.** |
 | **UNSUPPORTED** | Refused with a diagnostic, or classified as unavailable. |
 | **BLOCKED** | Cannot be determined in the engineering environment. |
 
@@ -148,14 +148,14 @@ claim.
 
 | Direction | Status | Evidence |
 |---|---|---|
-| NMT-MML authored → FamiStudio Text → back | **APPLICATION-VERIFIED** for `demo_battle` | opened in FamiStudio 4.5.5 and re-exported: SEMANTIC, 0 material differences over 263 events, and identical APU traffic bar 24 silent-channel duty writes |
-| FamiStudio **opened and re-exported unmodified** → NMT | **APPLICATION-VERIFIED** for `demo_battle`; outstanding for `demo_village` | the village return came back as a **FamiTracker 0.4.2** export, not FamiStudio Text |
+| NMT-MML authored → FamiStudio Text → back | **APPLICATION-VERIFIED**, 2 of 2 | opened in FamiStudio 4.5.5 and re-exported: SEMANTIC with 0 material differences on both, 120 and 263 events |
+| FamiStudio **opened and re-exported unmodified** → NMT | **APPLICATION-VERIFIED**, 2 of 2 | `demo_village` **identical APU traffic**, 1,657 writes each, 0 differing; `demo_battle` 1,675 each differing only in 24 duty writes made while pulse 2 is silent |
 | FamiStudio **edited** → NMT | **application step done**; strict import refuses | both edited files reuse one instrument across waves — see below |
 | **FamiStudio-authored first** → NMT | **SUPPORTED UNDER CONDITIONS** | a real authored piece imports under `--allow-lossy` and builds: worst frame 3,331 / 3,500, bound class **SAMPLED**, therefore **PROVISIONAL** |
 
-**This is the first APPLICATION-VERIFIED row in the project**, and the first
-time PLAYBACK equivalence has been claimed — register traffic from two built
-ROMs, 1,675 writes each, differing only where pulse 2's volume is zero.
+**These are the first APPLICATION-VERIFIED rows in the project**, and the first
+time PLAYBACK equivalence has been claimed. For `demo_village` the claim is
+exact: two built ROMs, 1,657 APU writes each, **not one of them different**.
 
 **The condition on the last two rows is one rule.** A FamiStudio instrument is
 not bound to a channel; an NMT instrument is wave-typed. Every returned project

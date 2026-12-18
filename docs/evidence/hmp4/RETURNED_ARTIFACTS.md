@@ -13,23 +13,40 @@ Two returns arrived. The second superseded the first.
 | `demo_battle_edited.txt` | 16,784 | FamiStudio Text 4.5.5 | `16524a94f9c9875d` |
 | `demo_village_edited.txt` | 10,496 | FamiStudio Text 4.5.5 | `1147d9cfbc4dd04b` |
 | `demo_original_song.txt` | 4,529 | FamiStudio Text 4.5.5 | `e52ec62dcf8e104b` |
-| `demo_village_unmodified.txt` | 158,633 | **FamiTracker text 0.4.2** | `f8da47c42c7fc460` |
+| `demo_village_unmodified.txt` | 10,126 | FamiStudio Text 4.5.5 | `13e68111eef760a9` |
 
-**These are self-identifying.** Four carry `Project Version="4.5.5"`,
+The village baseline arrived first as a **FamiTracker text export 0.4.2**
+(158,633 bytes, `f8da47c42c7fc460`) — the wrong menu item — and was re-exported
+correctly on request. Both states are recorded; only the FamiStudio Text one
+is qualified below.
+
+**These are self-identifying.** All five now carry `Project Version="4.5.5"`,
 FamiStudio's own attribute ordering and its `Color=` attributes, which this
 toolkit's exporter does not write. That is what audio could not provide and is
 why these, unlike the WAVs, can qualify the application boundary.
 
 ---
 
-## 1. The headline: the round trip is qualified, and it found two more defects
+## 1. The headline: both unmodified round trips are qualified
 
-**`demo_battle`, opened in FamiStudio 4.5.5 and re-exported unmodified, is
-equivalent to its source** — SEMANTIC, **0 material differences over 263
-compared events** — and the two ROMs produce **identical APU register traffic
-except for 24 writes that are inaudible by construction**.
+Both compositions, opened in FamiStudio 4.5.5 and re-exported untouched, are
+equivalent to their sources — and the register traffic says so:
 
-That is the first APPLICATION-VERIFIED result in this project, and the first
+| Composition | Events | Material differences | APU writes each | Differing | Equivalence |
+|---|--:|--:|--:|--:|---|
+| `demo_village` | 120 | **0** | **10,768** | **0** | **PLAYBACK-IDENTICAL** |
+| `demo_battle` | 263 | **0** | **6,579** | 24 | **PLAYBACK-EQUIVALENT** |
+
+Measured by `tools/compare_playback.py` over a full loop plus the seam
+(`make playback`). The tool is exercised against a negative control — two
+unrelated compositions — which it reports PLAYBACK-DIVERGENT with exit status 1.
+
+**`demo_village` is identical at the register level.** Not equivalent within a
+tolerance, not equivalent modulo a rule — over a full loop and its seam the two
+ROMs write the same **10,768** values to the same registers, in the same order. `demo_battle` differs only in 24 duty-bit
+writes made while pulse 2's volume is zero.
+
+These are the first APPLICATION-VERIFIED results in this project, and the first
 time PLAYBACK-level equivalence has been claimed at all.
 
 Getting there required fixing two defects that no amount of self-round-tripping
@@ -94,7 +111,15 @@ composer heard as one. The diagnostic names the instrument, the channels, the
 waves they need, and the fix (duplicate the instrument per wave in the
 application). `--allow-lossy` records it and continues.
 
-## 4. The qualified round trip, measured
+## 4. The qualified round trips, measured
+
+**Cycle timestamps are ignored on purpose.** Two ROMs built from different data
+have different code layout, so their writes land a few CPU cycles apart even
+when the music is identical — the first run of this comparison called 184 of
+195 writes "differing" when every value was the same. What matters is which
+register receives which value in which order, and the engine does all its
+writes inside one frame's update.
+
 
 `demo_battle_unmodified.txt` against `music/demo_battle.nmt`:
 
@@ -110,7 +135,7 @@ Then both were built and traced under the verification emulator:
 
 | | ours | returned |
 |---|--:|--:|
-| APU writes | **1,675** | **1,675** |
+| APU writes | **6,579** | **6,579** |
 | Differing writes | — | **24** |
 | Registers involved | — | **`$4004` only** |
 | Value pairs | — | **(112, 48) only** |
@@ -140,11 +165,25 @@ non-default envelope is still material, and a missing *volume* envelope is
 never equivalent, because absent volume means full volume while an all-zero
 volume envelope means silence.
 
+### 4.1 `demo_village`, the exact case
+
+| | |
+|---|---|
+| Equivalence | **SEMANTIC**, 0 material over 120 events |
+| APU writes | **10,768 each** |
+| **Differing writes** | **0** |
+
+Here too the application dropped one all-default duty envelope — `perc.tick`'s
+`[0]`, on the noise channel, where duty is the mode bit — and here the register
+trace is **completely unchanged**. That is a second, independent confirmation
+of the all-default rule, on a different composition and a different instrument,
+and this time with no other difference anywhere in the trace to reason around.
+
 ## 5. What each requested step returned
 
 | Step | Asked for | Got | Outcome |
 |---|---|---|---|
-| 4 | `demo_village` unmodified Text export | **FamiTracker 0.4.2 export** | **not qualified** — wrong export menu item; our importer reads FamiStudio Text, not FamiTracker |
+| 4 | `demo_village` unmodified Text export | FamiTracker 0.4.2 at first, then corrected | **APPLICATION-VERIFIED** — identical register traffic, §4.1 |
 | 4 | `demo_battle` unmodified Text export | correct | **APPLICATION-VERIFIED**, §4 |
 | 5 | edited Text exports | correct, both | import after the defect-9 fix; both refuse strictly, by design |
 | 7 | FamiStudio-authored composition | correct | the reverse direction now has a real test case — see §7 |
@@ -182,12 +221,12 @@ renderer emphasises.
 
 | Direction | Before | After |
 |---|---|---|
-| NMT → FamiStudio Text → NMT | FORMAT-VERIFIED | **APPLICATION-VERIFIED** for `demo_battle`, with playback equivalence measured |
-| FamiStudio opened, re-exported unmodified | BLOCKED | **APPLICATION-VERIFIED** for `demo_battle`; `demo_village` still outstanding |
+| NMT → FamiStudio Text → NMT | FORMAT-VERIFIED | **APPLICATION-VERIFIED** for both compositions, with playback equivalence measured |
+| FamiStudio opened, re-exported unmodified | BLOCKED | **APPLICATION-VERIFIED**, 2 of 2, one of them with an identical register trace |
 | FamiStudio edited | BLOCKED | **the application step is done**; strict import refuses on defect 9's rule until instruments are duplicated per wave |
 | FamiStudio-authored first | UNQUALIFIED | **a real test case exists**; it refuses under the same rule, and under `--allow-lossy` imports as 600 frames on all four channels |
 
-**What would finish it:** a `demo_village` unmodified export via *File → Export
-→ FamiStudio Text* rather than the FamiTracker exporter, and one re-export of
-the authored piece with its instrument duplicated per wave as the diagnostic
-asks. Both are small, and between them they would close every remaining row.
+**What would finish it:** one re-export of the authored piece with its
+instrument duplicated per wave, as the defect-9 diagnostic asks. That is the
+only outstanding item, and it would move the reverse authoring direction from
+SUPPORTED UNDER CONDITIONS to qualified without conditions.
