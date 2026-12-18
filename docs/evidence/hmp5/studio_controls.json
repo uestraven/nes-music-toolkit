@@ -1,0 +1,72 @@
+[
+  {
+    "control": "stale cached audio",
+    "fault": "an instrument envelope edited with the .nmt untouched",
+    "detector": "produce.cache_key",
+    "detected": true,
+    "detail": "key d9e60650e4cd -> 0b1b51425522"
+  },
+  {
+    "control": "source modified mid-session",
+    "fault": "the composition edited while a session holds a key",
+    "detector": "produce.cache_key",
+    "detected": true,
+    "detail": "key changed within the session"
+  },
+  {
+    "control": "missing instrument library",
+    "fault": "an #IMPORT that does not resolve",
+    "detector": "the parser, via produce.cache_key",
+    "detected": true,
+    "detail": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_village.nmt:34:1: #IMPORT 'instruments_absen"
+  },
+  {
+    "control": "invalid source",
+    "fault": "a misspelled directive",
+    "detector": "the parser, which names file, line and column",
+    "detected": true,
+    "detail": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_village.nmt:34:1: unknown directive #IMPROT"
+  },
+  {
+    "control": "unmeasured music shown as qualified",
+    "fault": "a composition with no current measurement",
+    "detector": "studio.qualification evidence_state",
+    "detected": true,
+    "detail": "verdict NOT MEASURED, evidence NONE"
+  },
+  {
+    "control": "stale qualification evidence",
+    "fault": "a cached measurement whose fingerprint does not match the source",
+    "detector": "studio.qualification fingerprint match",
+    "detected": true,
+    "detail": "verdict NOT MEASURED, evidence STALE"
+  },
+  {
+    "control": "model audio claimed as independently verified",
+    "fault": "a backend asserting a provenance above its own",
+    "detector": "playback provenance constants",
+    "detected": true,
+    "detail": "model=MODEL-RENDERED emulator=EMULATOR-RENDERED; no backend claims CROSS-VERIFIED or HARDWARE-VERIFIED"
+  },
+  {
+    "control": "rejected import overwriting the source",
+    "fault": "an import that must be refused, attempted against a live source",
+    "detector": "import refusal plus source immutability",
+    "detected": true,
+    "detail": "refused (line 1 [UNSUPPORTED]: expansion audio 'Vrc6' -- the qualifie) and the .nmt is byte-identical"
+  },
+  {
+    "control": "over-budget music marked accepted",
+    "fault": "a presentation layer inventing a verdict",
+    "detector": "studio reports measured evidence only",
+    "detected": true,
+    "detail": "studio.py does not import the budget and defaults to NOT MEASURED"
+  },
+  {
+    "control": "unknown channel accepted silently",
+    "fault": "a mute request for a channel that does not exist",
+    "detector": "playback channel validation",
+    "detected": true,
+    "detail": "unknown channel(s): pulse9"
+  }
+]

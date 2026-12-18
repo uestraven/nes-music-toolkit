@@ -207,6 +207,7 @@ def qualification(source):
         "instrument_count": len(score.instruments),
         "cpu": None,
         "verdict": "NOT MEASURED",
+        "evidence_state": "NONE",
         "audio_provenance": playback.EMULATOR_RENDERED
         if playback.EmulatorBackend.find_library() else
         playback.MODEL_RENDERED,
@@ -220,8 +221,41 @@ def qualification(source):
             rows = json.loads(cached.read_text())
         except ValueError:
             rows = []
+        # MATCHED BY FINGERPRINT, NOT BY NAME. A cached measurement is valid
+        # only when the source, the instrument libraries it imports, the
+        # compiler and the toolchain all match what is loaded now. An asset id
+        # does not change when the music does, so matching on it alone would
+        # show a figure measured against a composition that no longer exists.
+        try:
+            key_now, _inputs = produce.cache_key(path)
+        except produce.ProduceError:
+            key_now = None
         for row in rows if isinstance(rows, list) else []:
-            if row.get("asset_id") and row["asset_id"] == score.asset_id:
+            if not (row.get("asset_id")
+                    and row["asset_id"] == score.asset_id):
+                continue
+            recorded = row.get("measurement_key")
+            if recorded is None:
+                out["verdict"] = "NOT MEASURED"
+                out["why"] = (
+                    "A measurement exists for this composition but carries no "
+                    "fingerprint, so it cannot be confirmed to match the "
+                    "source as it is now. Re-run `make cpu` to record one. "
+                    "An unconfirmable measurement is treated as no "
+                    "measurement.")
+                out["evidence_state"] = "UNFINGERPRINTED"
+                break
+            if key_now is not None and recorded != key_now:
+                out["verdict"] = "NOT MEASURED"
+                out["why"] = (
+                    "The cached measurement was taken against a different "
+                    "source, instrument library, compiler or toolchain than "
+                    "the one loaded now, so it does not describe this "
+                    "composition. Re-run `make cpu`.")
+                out["evidence_state"] = "STALE"
+                break
+            out["evidence_state"] = "CURRENT"
+            if True:
                 measured = row.get("measured", {})
                 out["cpu"] = {
                     "worst_cycles": measured.get("max_including_effects"),
@@ -233,7 +267,7 @@ def qualification(source):
                 }
                 out["verdict"] = row.get("verdict", "NOT MEASURED")
                 out["why"] = row.get("reason", "")
-                break
+            break
     return out
 
 
@@ -262,6 +296,80 @@ def compare_revisions(a, b):
         "note": "Structural and semantic comparison of the canonical "
                 "representation. PLAYBACK equivalence needs two built ROMs "
                 "and is not claimed here.",
+    }
+
+
+def famistudio_export(source):
+    """WP K step 3: write FamiStudio Text beside the composition.
+
+    The file is written, its path returned, and NOTHING about the canonical
+    source changes. Promotion is a separate, explicit act (see
+    `promotion_check`), because the toolkit must never silently replace an
+    authoritative NMT source with an imported revision.
+    """
+    path = resolve(source)
+    from . import emit_fstext
+    score = mml.parse_file(path)
+    # NOT build/interchange: that directory is the qualification interchange
+    # set, and tools/make_external_package.py copies it wholesale into the
+    # Executive package. An ad-hoc export from the studio landing there added
+    # a seventh file to a package whose checksum list is asserted to have
+    # eighteen members, which is how it was caught.
+    out = ROOT / "build/studio_export"
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / (path.stem + "_famistudio.txt")
+    target.write_text(emit_fstext.emit(score))
+    return {
+        "source": source,
+        "exported": target.relative_to(ROOT).as_posix(),
+        "bytes": target.stat().st_size,
+        "next": "Edit it in FamiStudio, then bring it back with "
+                "`nmt import-fstext`. The canonical source is unchanged and "
+                "stays authoritative until a revision is promoted "
+                "deliberately.",
+        "application_verified": False,
+    }
+
+
+def promotion_check(source, returned):
+    """WP K step 6/7: what must be reviewed BEFORE a source is replaced.
+
+    This reports; it never promotes. Material musical differences, unsupported
+    features and the change in assembled storage all have to be visible first,
+    which is the whole point of the step.
+    """
+    from . import emit_famistudio, import_fstext
+    path = resolve(source)
+    original = mml.parse_file(path)
+    returned_path = pathlib.Path(returned)
+    if not returned_path.is_absolute():
+        returned_path = ROOT / returned_path
+    result = import_fstext.import_file(returned_path)
+    report = compare_mod.compare(original.flat_score(), result.score)
+    sizes = {}
+    for label, score in (("current", original.flat_score()),
+                         ("returned", result.score)):
+        emitter = emit_famistudio.FamiStudioEmitter(score, name="studio")
+        emitter.emit()
+        sizes[label] = emitter.stats.get("total_data_bytes")
+    material = report["material_differences"]
+    return {
+        "source": source,
+        "returned": returned_path.name,
+        "equivalence": report["equivalence"],
+        "material_difference_count": len(material),
+        "material": material[:40],
+        "unsupported": [d.to_json() for d in result.diagnostics
+                        if d.classification == import_fstext.UNSUPPORTED],
+        "losses": [d.to_json() for d in result.losses],
+        "storage_bytes": sizes,
+        "storage_delta": sizes["returned"] - sizes["current"],
+        "promoted": False,
+        "promotion_rule": "The toolkit does not replace an authoritative NMT "
+                          "source automatically. Promotion is a deliberate "
+                          "act, taken after these differences have been "
+                          "reviewed; until then the .nmt remains the source "
+                          "of record.",
     }
 
 
@@ -308,6 +416,33 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/compare":
                 return self._send(200, compare_revisions(query["a"][0],
                                                          query["b"][0]))
+            if route == "/api/famistudio-export":
+                return self._send(200,
+                                  famistudio_export(query["src"][0]))
+            if route == "/api/promotion-check":
+                return self._send(200, promotion_check(query["src"][0],
+                                                       query["returned"][0]))
+            if route == "/api/ab":
+                # WP H: one file containing A then B, for switching between
+                # revisions without re-rendering. Marked as an audition
+                # artifact: it is two compositions spliced for listening and
+                # is not either one's audio.
+                first, _ = render_audio(query["a"][0],
+                                        loops=int(query.get("loops",
+                                                            ["1"])[0]))
+                second, _ = render_audio(query["b"][0],
+                                         loops=int(query.get("loops",
+                                                             ["1"])[0]))
+                gap = b"\x00\x00" * int(first.rate * first.channels * 0.75)
+                import io
+                import wave as wave_mod
+                buffer = io.BytesIO()
+                with wave_mod.open(buffer, "wb") as out:
+                    out.setnchannels(first.channels)
+                    out.setsampwidth(2)
+                    out.setframerate(first.rate)
+                    out.writeframes(first.samples + gap + second.samples)
+                return self._send(200, buffer.getvalue(), "audio/wav")
             if route == "/api/audio":
                 mute = [c for c in query.get("mute", [""])[0].split(",") if c]
                 loops = max(1, min(8, int(query.get("loops", ["1"])[0])))
@@ -648,6 +783,7 @@ async function drawCompare(){
       <div class="row">
         <button class="act" id="pa">\u25b6 A: ${esc(c.a_title||c.a)}</button>
         <button class="act" id="pb">\u25b6 B: ${esc(c.b_title||c.b)}</button>
+        <button class="act" id="pab">\u25b6 A then B</button>
       </div>
       <div id="abplayer"></div>
       ${c.material.length? '<table><tr><th>Material difference</th><th>A</th>'+
@@ -658,6 +794,23 @@ async function drawCompare(){
       <p class="tag">${esc(c.note)}</p>`;
     $('#pa').onclick=()=>playInto('#abplayer',current);
     $('#pb').onclick=()=>playInto('#abplayer',compareWith);
+    $('#pab').onclick=()=>{
+      stop();
+      const loops=$('#loops')?$('#loops').value:1;
+      const host=$('#abplayer');
+      host.innerHTML='<p class="tag">rendering both\u2026</p>';
+      audio=new Audio('/api/ab?a='+encodeURIComponent(current)+
+        '&b='+encodeURIComponent(compareWith)+'&loops='+loops);
+      audio.addEventListener('canplay',()=>{host.innerHTML='';
+        host.appendChild(audio);audio.controls=true;
+        const n=document.createElement('p');n.className='tag';
+        n.textContent='A, then a short gap, then B. This combined file is an '+
+          'audition artifact \u2014 it is not either composition\u2019s audio.';
+        host.appendChild(n);});
+      audio.addEventListener('error',()=>{host.innerHTML=
+        '<p class="bad">could not render both</p>';});
+      audio.play().catch(()=>{});
+    };
   };
 }
 

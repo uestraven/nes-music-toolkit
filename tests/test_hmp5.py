@@ -557,5 +557,49 @@ class HostInstrumentAuditions(unittest.TestCase):
         self.assertTrue(source.endswith(".nmt"))
 
 
+class HostQualificationEvidence(unittest.TestCase):
+    """WP G: cached evidence is valid only when it matches the source now."""
+
+    def test_evidence_is_matched_by_fingerprint_not_by_name(self):
+        from nmt import studio
+        source = (ROOT / "nmt/studio.py").read_text()
+        self.assertIn("MATCHED BY FINGERPRINT, NOT BY NAME", source)
+        self.assertIn("measurement_key", source)
+        report = studio.qualification("music/demo_village.nmt")
+        self.assertIn(report["evidence_state"],
+                      ("CURRENT", "STALE", "UNFINGERPRINTED", "NONE"))
+        if report["evidence_state"] != "CURRENT":
+            self.assertEqual(report["verdict"], "NOT MEASURED")
+
+    def test_the_cache_key_does_not_depend_on_path_spelling(self):
+        """Two callers naming the same file differently must get the same key.
+        They did not: the dependency path is folded into the digest, so an
+        absolute spelling and a relative one disagreed, and a measurement
+        recorded by one looked STALE to the other while matching exactly."""
+        relative, _ = produce.cache_key(ROOT / SOURCE)
+        absolute, _ = produce.cache_key(pathlib.Path(ROOT / SOURCE).resolve())
+        self.assertEqual(relative, absolute)
+
+    def test_the_studio_export_does_not_touch_the_qualification_set(self):
+        """build/interchange is copied wholesale into the Executive package,
+        so an ad-hoc studio export must not land in it."""
+        source = (ROOT / "nmt/studio.py").read_text()
+        self.assertIn("build/studio_export", source)
+        self.assertNotIn('ROOT / "build/interchange"', source)
+
+    def test_a_promotion_check_never_promotes(self):
+        from nmt import studio
+        returned = ROOT / "handoff/return/demo_village_unmodified.txt"
+        if not returned.exists():
+            self.skipTest("no returned FamiStudio file present")
+        report = studio.promotion_check("music/demo_village.nmt",
+                                        returned.as_posix())
+        self.assertFalse(report["promoted"])
+        self.assertIn("deliberate act", report["promotion_rule"])
+        for key in ("material_difference_count", "unsupported",
+                    "storage_delta"):
+            self.assertIn(key, report)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

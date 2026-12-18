@@ -63,7 +63,8 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff returned playback gme fidelity studio export
+        handoff returned playback gme fidelity studio export \
+        studio-controls dist
 
 # -----------------------------------------------------------------------------
 help:
@@ -107,6 +108,8 @@ help:
 	@echo "  nmt inspect SOURCE.nmt     structure and status"
 	@echo "  make studio                open NMT Studio in a browser"
 	@echo "  make export                every output format for the demos"
+	@echo "  make studio-controls       negative controls for the studio"
+	@echo "  make dist                  build the Executive distribution"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -211,6 +214,16 @@ export: gme
 	@$(LOCK) "exports" -- $(PY) tools/audition.py
 	@$(LOCK) "exports: formats" -- $(PY) tools/export_all.py $(DEMOS) \
 	  -o build/export --json-out build/gen/export.json
+
+# Negative controls for the studio, the cache and qualification evidence.
+studio-controls:
+	@$(LOCK) "studio controls" -- $(PY) tools/studio_controls.py \
+	  --json-out build/gen/studio_controls.json
+
+# The Executive distribution package.
+dist: gme
+	@$(LOCK) "distribution" -- $(PY) tools/make_distribution.py \
+	  --json-out build/gen/distribution.json
 
 # Open NMT Studio. Bound to loopback; the browser plays the audio.
 studio: gme

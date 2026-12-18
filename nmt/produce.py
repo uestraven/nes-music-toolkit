@@ -54,15 +54,32 @@ class ProduceError(Exception):
     pass
 
 
+def _relative(path):
+    """A dependency's path as the key should see it: repo-relative.
+
+    The path is folded into the digest, so spelling matters -- and two callers
+    naming the SAME file differently must not get different keys. They did:
+    `cache_key("music/x.nmt")` and `cache_key(ROOT / "music/x.nmt")` hashed
+    different strings, so a measurement recorded by one looked stale to the
+    other. It surfaced the first time a cached measurement was checked against
+    a freshly taken one and was reported STALE while matching exactly.
+    """
+    path = pathlib.Path(path).resolve()
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def _hash_path(digest, path):
     """Fold a file or a whole directory into `digest`, path and content."""
     path = pathlib.Path(path)
     if path.is_dir():
         for child in sorted(p for p in path.rglob("*") if p.is_file()):
-            digest.update(child.as_posix().encode())
+            digest.update(_relative(child).encode())
             digest.update(hashlib.sha256(child.read_bytes()).digest())
     elif path.is_file():
-        digest.update(path.as_posix().encode())
+        digest.update(_relative(path).encode())
         digest.update(hashlib.sha256(path.read_bytes()).digest())
     else:
         raise ProduceError("missing dependency: %s" % path)
@@ -113,8 +130,8 @@ def cache_key(source, ca65=None, ld65=None):
     digest.update(json.dumps(versions, sort_keys=True).encode())
 
     inputs = {
-        "source": source.as_posix(),
-        "dependencies": [d.as_posix() for d in deps],
+        "source": _relative(source),
+        "dependencies": [_relative(d) for d in deps],
         "toolchain": versions,
     }
     return digest.hexdigest(), inputs
