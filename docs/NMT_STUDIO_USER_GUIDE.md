@@ -28,6 +28,24 @@ dialog to navigate and nothing to import.
 - press **⬆ Import composition…** at the top left and choose the files, or
 - **drag them anywhere onto the window** — the whole page is a drop target.
 
+Three kinds of file are accepted:
+
+| File | What it is | Where it goes |
+|---|---|---|
+| `.nmt` | a composition — the authoring source | `music/`, listed as a composition |
+| `.nmtinst` | an instrument library | `instruments/` |
+| `.txt` | **FamiStudio Text**, exported from FamiStudio | imported as a **revision**, listed separately |
+
+A FamiStudio Text file is **not** written as a source. There is no way to turn
+one back into NMT-MML — doing so would manufacture a source the composer never
+wrote — so it becomes a revision you can play, inspect and compare against the
+original, while the `.nmt` stays authoritative until a revision is promoted
+deliberately.
+
+**An `.nsf` cannot be imported.** It is a compiled output: 6502 code plus
+engine-specific binary data, with no route back to a source. Export one, play
+it anywhere, but it does not come back in.
+
 Drop the `.nmt` **and any `.nmtinst` instrument libraries together**, in one
 go. Libraries are written first, so a composition that depends on one resolves
 immediately. Each file reports back under the button: a tick with its title, or

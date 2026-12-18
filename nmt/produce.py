@@ -100,6 +100,32 @@ def _tool_version(tool):
         return "unavailable"
 
 
+def load_score(source):
+    """A composition from either form of source.
+
+    `.nmt` is NMT-MML and the canonical authoring source. `.json` is a
+    canonical-IR document, which is what a FamiStudio revision becomes when it
+    is imported -- there is no IR-to-NMT-MML writer, and inventing one would
+    produce a source the composer never wrote.
+    """
+    source = pathlib.Path(source)
+    if source.suffix == ".json":
+        return ir.Score.from_json(source.read_text())
+    return mml.parse_file(source)
+
+
+def source_files(source):
+    """Every file a build of `source` depends on.
+
+    An IR document is self-contained: it embeds its instruments, so it has no
+    imports to resolve and is its own only dependency.
+    """
+    source = pathlib.Path(source)
+    if source.suffix == ".json":
+        return [source]
+    return mml.source_files(source)
+
+
 def cache_key(source, ca65=None, ld65=None):
     """Everything the rendered audio depends on, hashed.
 
@@ -112,7 +138,7 @@ def cache_key(source, ca65=None, ld65=None):
     if not source.exists():
         raise ProduceError("no such composition: %s" % source)
     try:
-        deps = mml.source_files(source)
+        deps = source_files(source)
     except mml.MMLError as exc:
         raise ProduceError(str(exc))
 
@@ -158,7 +184,7 @@ def build_nsf(source, force=False, ca65=None, ld65=None):
             return nsf, {"cached": True, "key": key, "inputs": inputs,
                          "nsf": nsf.as_posix()}
 
-    score = mml.parse_file(source)
+    score = load_score(source)
     out_dir.mkdir(parents=True, exist_ok=True)
     asm = out_dir / (source.stem + ".s")
     asm.write_text(
@@ -200,7 +226,7 @@ def loop_seconds(source_or_score, loops=1, tail=0.0):
     """How long `loops` passes of the composition last, in seconds."""
     score = source_or_score
     if not isinstance(score, ir.Score):
-        score = mml.parse_file(score)
+        score = load_score(score)
     one = score.length_frames / playback.NTSC_FPS
     return one * max(1, loops) + tail
 
@@ -209,7 +235,7 @@ def render(source, loops=1, mute=(), rate=44100, force=False,
            start_msec=0, fade_msec=None, backend=None):
     """Render audio for a composition through the emulator backend."""
     nsf, info = build_nsf(source, force=force)
-    score = mml.parse_file(source)
+    score = load_score(source)
     backend = backend or playback.EmulatorBackend(rate=rate)
     seconds = loop_seconds(score, loops)
     out = backend.render(nsf, seconds, mute=mute, start_msec=start_msec,

@@ -107,13 +107,23 @@ def auditions():
     return out
 
 
+def revisions():
+    """Imported FamiStudio revisions, as repo-relative IR paths."""
+    directory = ROOT / REVISION_DIR
+    if not directory.is_dir():
+        return []
+    return sorted(p.relative_to(ROOT).as_posix()
+                  for p in directory.glob("*.json"))
+
+
 def resolve(source):
     """A composition path from a query string, checked against the list.
 
     Membership, not a prefix test: `music/../../etc/passwd` starts with
     `music/` and is not a composition.
     """
-    allowed = set(compositions()) | set(auditions().values())
+    allowed = (set(compositions()) | set(auditions().values())
+               | set(revisions()))
     if source not in allowed:
         raise KeyError(source)
     return ROOT / source
@@ -153,7 +163,7 @@ def timeline(score):
 
 def inspect(source):
     path = resolve(source)
-    score = mml.parse_file(path)
+    score = produce.load_score(path)
     flat = score.flatten()
     instruments = []
     for inst in score.instruments:
@@ -196,7 +206,7 @@ def qualification(source):
     measured" otherwise -- it never computes a verdict of its own.
     """
     path = resolve(source)
-    score = mml.parse_file(path)
+    score = produce.load_score(path)
     from . import emit_famistudio
     emitter = emit_famistudio.FamiStudioEmitter(score, name="studio")
     emitter.emit()
@@ -273,8 +283,8 @@ def qualification(source):
 
 
 def compare_revisions(a, b):
-    left = mml.parse_file(resolve(a))
-    right = mml.parse_file(resolve(b))
+    left = produce.load_score(resolve(a))
+    right = produce.load_score(resolve(b))
     report = compare_mod.compare(left.flat_score(), right.flat_score())
     from . import emit_famistudio
     sizes = {}
@@ -307,7 +317,14 @@ def compare_revisions(a, b):
 # -- `../../etc/cron.d/x.nmt` has the right suffix -- and neither is trusting
 # the browser to send something sane.
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,78}$")
-IMPORTABLE = {".nmt": "music", ".nmtinst": "instruments"}
+# A .txt is a FamiStudio Text interchange file. It is NOT written to music/:
+# it is not an authoring source, and HMP-4 is explicit that an imported
+# FamiStudio revision must never silently replace an authoritative .nmt. It
+# becomes a canonical-IR revision under build/revisions/, auditionable and
+# comparable, and promotion stays a deliberate act.
+IMPORTABLE = {".nmt": "music", ".nmtinst": "instruments",
+              ".txt": "build/revisions"}
+REVISION_DIR = "build/revisions"
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 
@@ -391,6 +408,41 @@ def import_files(uploads, overwrite=False):
         relative = target.relative_to(ROOT).as_posix()
         row = {"file": relative, "kind": IMPORTABLE[target.suffix.lower()],
                "replaced": relative in replaced}
+        if target.suffix.lower() == ".txt":
+            from . import import_fstext
+            try:
+                result = import_fstext.import_file(
+                    target, application_source="FamiStudio (imported in "
+                                               "NMT Studio)")
+            except import_fstext.ImportRefused as exc:
+                row.update({"ok": False, "error": str(exc.diagnostic),
+                            "action": exc.diagnostic.corrective_action,
+                            "revision": False})
+                results.append(row)
+                continue
+            except (import_fstext.ImportError_, ir.IRError) as exc:
+                row.update({"ok": False, "error": str(exc),
+                            "action": "the file must be FamiStudio Text; "
+                                      "File > Export > FamiStudio Text",
+                            "revision": False})
+                results.append(row)
+                continue
+            revision = target.with_suffix(".json")
+            revision.write_text(result.score.to_json())
+            target.unlink()          # the .txt was a carrier, not an asset
+            row.update({
+                "ok": True, "revision": True,
+                "file": revision.relative_to(ROOT).as_posix(),
+                "title": result.score.title,
+                "length_frames": result.score.length_frames,
+                "instruments": [i.name for i in result.score.instruments],
+                "losses": [d.to_json() for d in result.losses],
+                "note": "Imported as a REVISION, not as a source. The .nmt it "
+                        "came from remains authoritative until a revision is "
+                        "promoted deliberately.",
+            })
+            results.append(row)
+            continue
         if target.suffix.lower() == ".nmt":
             try:
                 score = mml.parse_file(target)
@@ -420,6 +472,7 @@ def import_files(uploads, overwrite=False):
         "rejected": sum(1 for r in results if not r.get("ok")),
         "replaced": replaced,
         "compositions": compositions(),
+        "revisions": revisions(),
         "note": "Instrument libraries are written before compositions so a "
                 "delivery that includes both resolves in one import.",
     }
@@ -435,7 +488,7 @@ def famistudio_export(source):
     """
     path = resolve(source)
     from . import emit_fstext
-    score = mml.parse_file(path)
+    score = produce.load_score(path)
     # NOT build/interchange: that directory is the qualification interchange
     # set, and tools/make_external_package.py copies it wholesale into the
     # Executive package. An ad-hoc export from the studio landing there added
@@ -466,7 +519,7 @@ def promotion_check(source, returned):
     """
     from . import emit_famistudio, import_fstext
     path = resolve(source)
-    original = mml.parse_file(path)
+    original = produce.load_score(path)
     returned_path = pathlib.Path(returned)
     if not returned_path.is_absolute():
         returned_path = ROOT / returned_path
@@ -582,7 +635,7 @@ def export_bytes(source, fmt, loops=1, solo=None):
                      % ("reused from cache" if info["cached"] else "built now"))
         return nsf.read_bytes(), content_type, stem + suffix, notes
 
-    score = mml.parse_file(path)
+    score = produce.load_score(path)
     if fmt == "fstext":
         from . import emit_fstext
         notes.append("FORMAT-VERIFIED interchange; the .nmt remains the "
@@ -671,6 +724,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, PAGE, "text/html; charset=utf-8")
             if route == "/api/list":
                 return self._send(200, {"compositions": compositions(),
+                                        "revisions": revisions(),
                                         "auditions": auditions()})
             if route == "/api/inspect":
                 return self._send(200, inspect(query["src"][0]))
@@ -889,9 +943,10 @@ PAGE = """<!DOCTYPE html>
   <aside>
     <div id="importbar">
       <button class="act" id="pick">\u2b06 Import composition\u2026</button>
-      <input type="file" id="file" multiple accept=".nmt,.nmtinst"
+      <input type="file" id="file" multiple accept=".nmt,.nmtinst,.txt"
              style="display:none">
-      <p class="tag" id="droppy">or drop .nmt / .nmtinst files anywhere</p>
+      <p class="tag" id="droppy">or drop files anywhere \u2014 .nmt, .nmtinst,
+        or FamiStudio Text (.txt)</p>
     </div>
     <div id="list"></div>
   </aside>
@@ -917,17 +972,30 @@ async function api(path){
 }
 
 async function boot(select){
-  const {compositions} = await api('/api/list');
+  const {compositions, revisions} = await api('/api/list');
   const list = $('#list'); list.innerHTML='';
-  compositions.forEach(src=>{
+  const add=(src,label,tag)=>{
     const b=document.createElement('button');
-    b.textContent=src.split('/').pop().replace(/\\.nmt$/,'');
+    b.textContent=label;
+    if(tag){ const t=document.createElement('span');
+      t.className='tag'; t.style.marginLeft='6px'; t.textContent=tag;
+      b.appendChild(t); }
     b.onclick=()=>open_(src);
     b.dataset.src=src; list.appendChild(b);
-  });
-  const want = (select && compositions.includes(select)) ? select
-             : (current && compositions.includes(current) ? current
-             : compositions[0]);
+  };
+  compositions.forEach(src=>
+    add(src, src.split('/').pop().replace(/\\.nmt$/,'')));
+  if(revisions && revisions.length){
+    const h=document.createElement('div');
+    h.className='tag'; h.style.padding='8px 14px 4px';
+    h.textContent='Imported revisions \\u2014 not sources';
+    list.appendChild(h);
+    revisions.forEach(src=>
+      add(src, src.split('/').pop().replace(/\\.json$/,''), 'revision'));
+  }
+  const all = compositions.concat(revisions || []);
+  const want = (select && all.includes(select)) ? select
+             : (current && all.includes(current) ? current : all[0]);
   if(want) open_(want);
 }
 
@@ -1215,8 +1283,8 @@ async function sendFiles(files, overwrite){
     return;
   }
   report(j);
-  await boot(j.imported.filter(x=>x.ok && x.file.endsWith('.nmt'))
-                       .map(x=>x.file)[0]);
+  await boot(j.imported.filter(x=>x.ok &&
+    (x.file.endsWith('.nmt') || x.revision)).map(x=>x.file)[0]);
 }
 
 function report(j){

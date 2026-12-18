@@ -719,14 +719,26 @@ class HostImportSafety(unittest.TestCase):
                     self.studio.safe_target(bad)
 
     def test_only_importable_extensions_are_accepted(self):
-        for bad in ("x.txt", "x.py", "x.nes", "x", ".nmt"):
+        # .nsf is deliberately absent: it is a compiled OUTPUT, and there is no
+        # inverse from 6502 code and engine-specific data back to a source.
+        for bad in ("x.py", "x.nes", "x.nsf", "x.mid", "x", ".nmt"):
             with self.subTest(name=bad):
                 with self.assertRaises(self.studio.ImportRejected):
                     self.studio.safe_target(bad)
-        self.assertTrue(str(self.studio.safe_target("a.nmt")).endswith(
-            "music/a.nmt"))
-        self.assertTrue(str(self.studio.safe_target("a.nmtinst")).endswith(
-            "instruments/a.nmtinst"))
+        for name, where in (("a.nmt", "music/a.nmt"),
+                            ("a.nmtinst", "instruments/a.nmtinst"),
+                            ("a.txt", "build/revisions/a.txt")):
+            with self.subTest(name=name):
+                self.assertTrue(str(self.studio.safe_target(name))
+                                .endswith(where))
+
+    def test_a_compiled_output_is_refused_as_an_input(self):
+        """An NSF cannot be imported, and the refusal should say so rather
+        than look like an oversight."""
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.safe_target("song.nsf")
+        self.assertIn(".nsf", caught.exception.reason)
+        self.assertTrue(caught.exception.action)
 
     def test_hostile_characters_are_refused(self):
         for bad in ("a;rm -rf.nmt", "a$(x).nmt", "a\nb.nmt", "a b.nmt",
@@ -837,6 +849,99 @@ class HostImportBehaviour(_Restores):
         order = source[index:index + 260]
         self.assertLess(order.index("pathlib.Path.cwd()"),
                         order.index("library_dir"))
+
+
+class HostFamiStudioTextImport(_Restores):
+    """A FamiStudio Text file is the application-qualified inbound path.
+
+    It arrives as a REVISION, never as a source: there is no IR-to-NMT-MML
+    writer, and HMP-4 is explicit that an imported revision must not silently
+    replace an authoritative .nmt. Inventing a `.nmt` from an import would
+    manufacture a source the composer never wrote.
+    """
+
+    def setUp(self):
+        from nmt import studio
+        self.studio = studio
+        self.made = []
+
+    def tearDown(self):
+        for path in self.made:
+            if path.exists():
+                path.unlink()
+
+    def track(self, relative):
+        path = ROOT / relative
+        self.made.append(path)
+        return path
+
+    def test_a_text_file_imports_as_a_revision_not_a_source(self):
+        returned = ROOT / "handoff/return/demo_village_unmodified.txt"
+        if not returned.exists():
+            self.skipTest("no FamiStudio Text file available")
+        self.track("build/revisions/hmp5r1_rev.json")
+        self.track("build/revisions/hmp5r1_rev.txt")
+        result = self.studio.import_files(
+            [("hmp5r1_rev.txt", returned.read_bytes())], overwrite=True)
+        row = result["imported"][0]
+        self.assertTrue(row["ok"], row.get("error"))
+        self.assertTrue(row["revision"])
+        self.assertTrue(row["file"].endswith(".json"),
+                        "a revision is stored as canonical IR")
+        self.assertNotIn("music/", row["file"],
+                         "a revision must not be written as a source")
+        self.assertIn("remains authoritative", row["note"])
+
+    def test_the_carrier_file_is_not_left_behind(self):
+        """The .txt is a carrier, not an asset: once converted it goes."""
+        returned = ROOT / "handoff/return/demo_village_unmodified.txt"
+        if not returned.exists():
+            self.skipTest("no FamiStudio Text file available")
+        carrier = self.track("build/revisions/hmp5r1_carrier.txt")
+        self.track("build/revisions/hmp5r1_carrier.json")
+        self.studio.import_files(
+            [("hmp5r1_carrier.txt", returned.read_bytes())], overwrite=True)
+        self.assertFalse(carrier.exists())
+
+    def test_a_revision_is_auditionable_and_comparable(self):
+        returned = ROOT / "handoff/return/demo_village_unmodified.txt"
+        if not returned.exists():
+            self.skipTest("no FamiStudio Text file available")
+        self.track("build/revisions/hmp5r1_cmp.json")
+        self.track("build/revisions/hmp5r1_cmp.txt")
+        result = self.studio.import_files(
+            [("hmp5r1_cmp.txt", returned.read_bytes())], overwrite=True)
+        revision = result["imported"][0]["file"]
+        self.assertIn(revision, self.studio.revisions())
+        report = self.studio.inspect(revision)
+        self.assertEqual(report["title"], "Hearthlight")
+        comparison = self.studio.compare_revisions(
+            "music/demo_village.nmt", revision)
+        self.assertEqual(comparison["material"], [],
+                         "the qualified round trip should still be equivalent")
+
+    def test_a_text_file_that_is_not_famistudio_is_refused_clearly(self):
+        self.track("build/revisions/hmp5r1_garbage.txt")
+        result = self.studio.import_files(
+            [("hmp5r1_garbage.txt", b"not a famistudio project\n")],
+            overwrite=True)
+        row = result["imported"][0]
+        self.assertFalse(row["ok"])
+        self.assertTrue(row["action"])
+        self.assertIn("FamiStudio Text", row["action"])
+
+    def test_an_ir_revision_builds_through_the_same_pipeline(self):
+        """No separate path: a revision compiles with the production
+        compiler, exactly as a .nmt does."""
+        from nmt import produce
+        candidates = self.studio.revisions()
+        if not candidates:
+            self.skipTest("no revision present")
+        score = produce.load_score(ROOT / candidates[0])
+        self.assertGreater(score.length_frames, 0)
+        key, inputs = produce.cache_key(ROOT / candidates[0])
+        self.assertEqual(len(inputs["dependencies"]), 1,
+                         "an IR document is self-contained")
 
 
 class HostExportSurface(unittest.TestCase):
