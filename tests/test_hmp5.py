@@ -760,6 +760,95 @@ class HostImportSafety(unittest.TestCase):
                         "a rejection with no action is a dead end")
 
 
+class HostImportProvenance(unittest.TestCase):
+    """Loopback is not enough on its own.
+
+    The bind keeps other MACHINES out. It does not keep other PAGES out: a
+    page on any website the Executive visits can make their browser POST to
+    http://127.0.0.1:8731/api/import, and the browser will send it. A hostile
+    name resolving to 127.0.0.1 reaches the same server through a Host header
+    this process never chose.
+    """
+
+    def setUp(self):
+        from nmt import studio
+        self.studio = studio
+
+    def test_only_a_loopback_host_is_answered(self):
+        for good in ("127.0.0.1:8731", "localhost:8731", "[::1]:8731",
+                     "127.0.0.1"):
+            self.assertTrue(self.studio.host_is_loopback(good), good)
+        for bad in ("attacker.test", "evil.com:8731", "10.0.0.5:8731", ""):
+            self.assertFalse(self.studio.host_is_loopback(bad), bad)
+
+    def test_a_foreign_origin_is_refused(self):
+        host = "127.0.0.1:8731"
+        for bad in ("https://evil.example", "http://evil.example:8731",
+                    "null", "file://"):
+            self.assertFalse(self.studio.origin_is_self(bad, host), bad)
+        for good in ("http://127.0.0.1:8731", "http://localhost:8731"):
+            self.assertTrue(self.studio.origin_is_self(good, host), good)
+
+    def test_a_request_with_no_origin_is_allowed(self):
+        """A command-line client sends none, and is not a browser being driven
+        by someone else's page."""
+        self.assertTrue(self.studio.origin_is_self(None, "127.0.0.1:8731"))
+        self.assertTrue(self.studio.origin_is_self("", "127.0.0.1:8731"))
+
+    def test_a_get_that_writes_is_also_guarded(self):
+        """A GET that creates a file is still a write."""
+        self.assertIn("/api/famistudio-export",
+                      self.studio.Handler.WRITING_ROUTES)
+        self.assertIn("/api/import", self.studio.Handler.WRITING_ROUTES)
+
+
+class HostImportSymlinks(unittest.TestCase):
+    """No write ever follows a symbolic link.
+
+    A name is only half the problem: if `music/foo.nmt` is a link, or `music/`
+    itself is, a perfectly-named file lands wherever the link points --
+    outside the tree, having passed every name check.
+    """
+
+    def setUp(self):
+        from nmt import studio
+        self.studio = studio
+
+    def test_writing_through_a_file_symlink_is_refused(self):
+        import tempfile
+        outside = pathlib.Path(tempfile.mkdtemp()) / "target"
+        outside.write_text("must not be overwritten\n")
+        link = ROOT / "music" / "hmp5close_link.nmt"
+        if link.exists() or link.is_symlink():
+            link.unlink()
+        link.symlink_to(outside)
+        self.addCleanup(lambda: link.is_symlink() and link.unlink())
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.safe_target("hmp5close_link.nmt")
+        self.assertIn("symbolic link", caught.exception.reason)
+        self.assertEqual(outside.read_text(), "must not be overwritten\n")
+
+    def test_a_symlinked_directory_component_is_refused(self):
+        import tempfile
+        real = pathlib.Path(tempfile.mkdtemp())
+        linked = ROOT / "hmp5close_linked_dir"
+        if linked.is_symlink():
+            linked.unlink()
+        linked.symlink_to(real)
+        self.addCleanup(lambda: linked.is_symlink() and linked.unlink())
+        original = dict(self.studio.IMPORTABLE)
+        self.studio.IMPORTABLE[".nmtinst"] = "hmp5close_linked_dir"
+        self.addCleanup(lambda: (self.studio.IMPORTABLE.clear(),
+                                 self.studio.IMPORTABLE.update(original)))
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.safe_target("x.nmtinst")
+        self.assertIn("symbolic link", caught.exception.reason)
+
+    def test_an_ordinary_name_still_resolves(self):
+        self.assertTrue(str(self.studio.safe_target("plain.nmt"))
+                        .endswith("music/plain.nmt"))
+
+
 class HostImportBehaviour(_Restores):
     """Overwrite confirmation, dependency order, and diagnostics."""
 

@@ -344,6 +344,45 @@ def readable(message):
     return text.replace(REVISION_DIR + "/", "")
 
 
+# --------------------------------------------------- request provenance
+# LOOPBACK IS NOT ENOUGH ON ITS OWN. A page on any website the Executive
+# visits can make their browser POST to http://127.0.0.1:8731/api/import, and
+# the browser will send it -- the bind keeps other MACHINES out, not other
+# PAGES. And a hostile name resolving to 127.0.0.1 (DNS rebinding) reaches a
+# loopback-bound server through a Host header this process never chose.
+#
+# So a request that WRITES must prove where it came from:
+#   * `Host` must be a loopback literal, which defeats rebinding, because the
+#     browser sends the name it was given rather than the address;
+#   * `Origin`, when the browser sends one, must be this server.
+#
+# A request with no Origin at all is allowed: that is a command-line client,
+# which is not a browser being driven by someone else's page.
+LOOPBACK_HOSTS = ("127.0.0.1", "[::1]", "::1", "localhost")
+
+
+def host_is_loopback(host_header):
+    if not host_header:
+        return False
+    name = host_header.rsplit(":", 1)[0] if host_header.count(":") == 1 \
+        else host_header
+    if host_header.startswith("["):
+        name = host_header.split("]")[0] + "]"
+    return name in LOOPBACK_HOSTS
+
+
+def origin_is_self(origin, host_header):
+    """An Origin that is this server, or absent."""
+    if not origin:
+        return True                      # not a browser-initiated request
+    parsed = urllib.parse.urlparse(origin)
+    if parsed.scheme not in ("http", "https"):
+        return False
+    return host_is_loopback(parsed.netloc) and (
+        parsed.netloc == host_header
+        or parsed.hostname in LOOPBACK_HOSTS)
+
+
 class ImportRejected(Exception):
     """A rejection the Executive can act on, not a traceback."""
 
@@ -374,7 +413,35 @@ def safe_target(filename):
             "the file name %r has characters this toolkit will not write"
             % name,
             "use letters, digits, dots, dashes and underscores")
-    return ROOT / IMPORTABLE[suffix] / name
+
+    directory = ROOT / IMPORTABLE[suffix]
+    target = directory / name
+
+    # NO WRITE EVER FOLLOWS A SYMLINK. A name is only half the problem: if
+    # `music/foo.nmt` is a symlink, or `music/` itself is, then writing a
+    # perfectly-named file lands wherever the link points -- outside the tree,
+    # with the file name having passed every check. So the destination and
+    # every directory above it are required to be real, and the resolved path
+    # is required to still be inside the directory it was meant for.
+    for parent in (directory, *directory.parents):
+        if parent == ROOT.parent:
+            break
+        if parent.is_symlink():
+            raise ImportRejected(
+                "%s is a symbolic link, and this toolkit will not write "
+                "through one" % parent.relative_to(ROOT.parent).as_posix(),
+                "replace the link with a real directory")
+    if target.is_symlink():
+        raise ImportRejected(
+            "%s already exists as a symbolic link, and this toolkit will not "
+            "write through one" % target.relative_to(ROOT).as_posix(),
+            "remove the link, or import under a different name")
+    resolved_dir = directory.resolve()
+    if (resolved_dir / name).parent != resolved_dir:
+        raise ImportRejected("the destination resolves outside %s"
+                             % IMPORTABLE[suffix],
+                             "import into the toolkit's own directories")
+    return target
 
 
 def import_files(uploads, overwrite=False):
@@ -689,12 +756,42 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    # Routes that WRITE. A GET that writes is still a write, and
+    # /api/famistudio-export creates a file, so it is covered too.
+    WRITING_ROUTES = ("/api/import", "/api/famistudio-export")
+
+    def _reject_foreign_request(self):
+        """Refuse a write that cannot show it came from this server."""
+        host = self.headers.get("Host", "")
+        origin = self.headers.get("Origin")
+        if not host_is_loopback(host):
+            self._send(403, {
+                "error": "this server answers only to a loopback host name",
+                "detail": "Host was %r" % host,
+                "action": "open http://127.0.0.1:%d/ rather than reaching it "
+                          "by another name" % self.server.server_address[1],
+            })
+            return True
+        if not origin_is_self(origin, host):
+            self._send(403, {
+                "error": "the request came from another origin",
+                "detail": "Origin was %r" % origin,
+                "action": "import from NMT Studio's own page. A page on "
+                          "another site cannot write files through this "
+                          "endpoint.",
+            })
+            return True
+        return False
+
     def do_POST(self):
         """Uploads. `multipart/form-data` from the page's file input and its
         drop target; a single raw body is also accepted so the endpoint can be
         exercised without a browser."""
         parsed = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(parsed.query)
+        refusal = self._reject_foreign_request()
+        if refusal:
+            return refusal
         if parsed.path != "/api/import":
             return self._send(404, {"error": "no such route",
                                     "route": parsed.path})
@@ -774,6 +871,8 @@ class Handler(BaseHTTPRequestHandler):
                     "channels": [c for c in playback.CHANNELS if c != "dmc"],
                 })
             if route == "/api/famistudio-export":
+                if self._reject_foreign_request():
+                    return None
                 return self._send(200,
                                   famistudio_export(query["src"][0]))
             if route == "/api/promotion-check":

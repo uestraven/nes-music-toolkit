@@ -1,6 +1,11 @@
 # HMP-5 closure report
 
-**Status: IMPLEMENTATION COMPLETE — EXECUTIVE VALIDATION PENDING.**
+**Status: COMPLETE — EXECUTIVE ACCEPTED, 14/14.**
+
+*Closed 2026-12-19.* The Executive's validation passed **14 of 14** checks.
+The first session returned **11/14**, with three failures all tracing to a
+single defect and one design gap; both are recorded in §11 along with two
+security corrections made during closure.
 
 Thirteen of fourteen work packages are complete and verified. WP L awaits a
 music delivery that has not been made, which is not a software defect. Browser
@@ -235,3 +240,107 @@ For HMP-6, in priority order:
 4. **Instrument import into the `.nmtinst` library**, the last HMP-4 secondary
    item.
 5. Engine integration, which no milestone has yet authorised.
+
+
+---
+
+## 11. Acceptance record
+
+### 11.1 Executive validation
+
+| Session | Result |
+|---|---|
+| First | **11 / 14** |
+| Final | **14 / 14 PASS** |
+
+The first session's three failures — the Import button doing nothing,
+drag-and-drop doing nothing, and the demonstration compositions appearing
+unloaded — were **one defect**, not three. `PAGE` is a non-raw triple-quoted
+Python string, so a `\n` written for a JavaScript string literal became a real
+newline, breaking the literal and killing the entire page script at parse time.
+No handler was ever attached and `boot()` never ran, so the sidebar was empty
+and the demos looked missing although they had been shipping all along.
+
+**The failure was invisible from the server side.** Every endpoint served
+correctly throughout — `/api/list` returned the demos, `/api/audio` rendered,
+the page returned 200 with the right bytes. Serving a page is not the same as
+the page working, and nothing in the HTTP tests could tell the difference. That
+is why the Executive found it and the suite did not. Two checks now exist: the
+cause, as a ban on single-backslash escapes in the non-raw page string, and the
+effect, as `node --check` on the extracted script.
+
+### 11.2 The design gap
+
+`.txt` was refused, which was expected from what had been built and wrong as a
+design: FamiStudio Text is the application-qualified inbound path from HMP-4,
+the CLI had `nmt import-fstext`, and the studio already **exported** `.txt`. It
+is now imported as a **revision**, never as a source — there is no
+IR-to-NMT-MML writer, and writing one would manufacture a source the composer
+never wrote.
+
+`.nsf` remains refused: it is a compiled output with no inverse, and for our
+own NSFs the round trip would still lose phrase names, instrument names, the
+composition id, the key and every comment.
+
+A near-miss file is now **named** rather than answered with grammar. A
+FamiTracker text export arrived twice — once as a returned qualification file
+in HMP-4 and once as a composition delivery — and both times the message
+explained `Type Key="Value"` when what went wrong was the menu item.
+
+### 11.3 Two security corrections made during closure
+
+Both were found by looking, not by failure, and both are real.
+
+**Request provenance.** The loopback bind keeps other *machines* out; it does
+not keep other *pages* out. A page on any website the Executive visits can
+make their browser POST to `http://127.0.0.1:8731/api/import`, and the browser
+will send it. A hostile name resolving to 127.0.0.1 reaches the same server
+through a `Host` header this process never chose.
+
+A request that **writes** must now show where it came from: `Host` must be a
+loopback literal, and `Origin`, when the browser sends one, must be this
+server. A request with no `Origin` is allowed, because that is a command-line
+client rather than a browser being driven by someone else's page.
+`/api/famistudio-export` is covered too — **a GET that creates a file is still
+a write**.
+
+| Probe | Result |
+|---|---|
+| cross-origin POST (`Origin: https://evil.example`) | **403** |
+| rebinding host (`Host: attacker.test`) | **403** |
+| foreign-origin GET that writes | **403** |
+| same-origin POST | 200, imported |
+| no `Origin` (command-line client) | 200, imported |
+| foreign-origin **read-only** GET | 200 — reads are not restricted |
+
+**Symlink protection.** A name is only half the problem: if `music/foo.nmt` is
+a symbolic link, or `music/` itself is, a perfectly-named file lands wherever
+the link points, outside the tree, having passed every name check. The
+destination and every directory above it must now be real, and the resolved
+path must still sit inside the directory it was meant for.
+
+| Probe | Result |
+|---|---|
+| target is a symlink to `/tmp/...` | **refused**, and the target file was verified unchanged |
+| a symlinked directory component | **refused** |
+| an ordinary name | resolves normally |
+
+### 11.4 Final state
+
+| | |
+|---|---|
+| Tests | **368, OK, zero skips** (314 host-only) |
+| Comprehensive gate | passed at `378c5e0`; **not re-run for closure**, as directed |
+| Distribution | three packages — macOS, Linux, Windows — shared content byte-identical, only the launcher differs |
+| Evidence | `docs/evidence/hmp5/ARTIFACT_IDENTITIES.json` |
+
+### 11.5 What remains open
+
+| | |
+|---|---|
+| **MUS-001** | awaiting source delivery; see `MUSIC_COMMISSIONING_WORKFLOW.md` §3 |
+| **SFX rendered audio** | open limitation — an NSF carries music only; register behaviour remains verified on the ROM path |
+| **Windows 11** | packaged and unexecuted |
+| **HARDWARE-VERIFIED audio** | out of scope |
+| **CROSS-VERIFIED audio** | both paths exist; comparing them is HMP-6 |
+| Engine integration | unauthorised and unperformed |
