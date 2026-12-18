@@ -186,13 +186,57 @@ and this time with no other difference anywhere in the trace to reason around.
 | 4 | `demo_village` unmodified Text export | FamiTracker 0.4.2 at first, then corrected | **APPLICATION-VERIFIED** — identical register traffic, §4.1 |
 | 4 | `demo_battle` unmodified Text export | correct | **APPLICATION-VERIFIED**, §4 |
 | 5 | edited Text exports | correct, both | import after the defect-9 fix; both refuse strictly, by design |
-| 7 | FamiStudio-authored composition | correct | the reverse direction now has a real test case — see §7 |
+| 7 | FamiStudio-authored composition | correct | **imports strictly** and builds — see §5.1 |
 
 The edits themselves were substantial rather than the two small changes the
 checklist suggested: `demo_village_edited` differs from its source in 33
 material respects and `demo_battle_edited` in 96, with notes reassigned to
 different instruments and re-pitched across both. That is useful — a light edit
 would have exercised less.
+
+### 5.1 The authored piece, and a refusal that was too strict
+
+`demo_original_song.txt` is a genuine FamiStudio-first composition: `Name="Untitled"`,
+`Author="Unknown"`, one song, the default `Instrument 1`, 37 notes across all
+four channels (10 / 9 / 8 / 10).
+
+It was refused by defect 9's new rule — one instrument spanning waves — and
+**that refusal was wrong for this file.** The rule's justification is that the
+same envelopes mean different things on different waves. `Instrument 1`
+**defines no envelopes at all**: the file contains zero `Envelope` lines. With
+no envelopes there is nothing whose meaning could differ, so a per-wave copy
+would be identical and no sound can change.
+
+This is not an edge case. **A blank FamiStudio project starts with exactly such
+an instrument**, and a composer sketching on four channels will use it on all
+four. Refusing that would make the most ordinary FamiStudio-first workflow
+impossible for no benefit.
+
+The rule is now conditioned on the instrument actually defining envelopes. An
+envelope-free instrument spanning waves is accepted, typed by the wave carrying
+most of its notes, and **reported as a diagnostic** rather than passed over in
+silence — the engine takes envelope values from the instrument and interprets
+them per channel, so a bare instrument behaves the same on all four. Give it one
+envelope and it becomes a refusal again, and a test holds that boundary.
+
+The piece then **imports in strict mode — no `--allow-lossy`** — and builds:
+
+| | |
+|---|---|
+| Length | 600 frames |
+| Worst frame | **3,331 of 3,500** |
+| Verdict | ACCEPTED_OVER_PREFERRED |
+| Bound class | **SAMPLED** → **PROVISIONAL** |
+
+**The remaining caveat is ours, not the author's.** The SAMPLED classification
+comes from our own periodicity test, which compares consecutive loop passes:
+passes 2 and 3 differ at 483 of 600 frames, so the bound is recorded as a
+sample. The per-pass maxima are 2,848 / 2,916 / 2,848 — passes 1 and 3 agree —
+which hints the cost series may repeat every *two* passes rather than every
+one, in which case the playback is periodic and the detector simply does not
+look that far. That is unverified: equal maxima do not prove identical series,
+and establishing it needs pass 1 compared against pass 3 frame by frame.
+Nothing about the returned file would change either way.
 
 ## 6. The earlier audio return, and why the two do not agree
 
@@ -224,9 +268,10 @@ renderer emphasises.
 | NMT → FamiStudio Text → NMT | FORMAT-VERIFIED | **APPLICATION-VERIFIED** for both compositions, with playback equivalence measured |
 | FamiStudio opened, re-exported unmodified | BLOCKED | **APPLICATION-VERIFIED**, 2 of 2, one of them with an identical register trace |
 | FamiStudio edited | BLOCKED | **the application step is done**; strict import refuses on defect 9's rule until instruments are duplicated per wave |
-| FamiStudio-authored first | UNQUALIFIED | **a real test case exists**; it refuses under the same rule, and under `--allow-lossy` imports as 600 frames on all four channels |
+| FamiStudio-authored first | UNQUALIFIED | **imports in strict mode and builds** — 600 frames, 3,331 / 3,500; PROVISIONAL only because of our own SAMPLED bound |
 
-**What would finish it:** one re-export of the authored piece with its
-instrument duplicated per wave, as the defect-9 diagnostic asks. That is the
-only outstanding item, and it would move the reverse authoring direction from
-SUPPORTED UNDER CONDITIONS to qualified without conditions.
+**Nothing further is needed from the external run.** Every requested artifact
+has been returned and assessed. The one remaining qualification limit —
+`demo_original_song`'s SAMPLED bound — is a property of our own periodicity
+detector, and closing it means comparing loop pass 1 against pass 3 here, not
+re-exporting anything there.

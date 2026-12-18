@@ -151,23 +151,31 @@ claim.
 | NMT-MML authored → FamiStudio Text → back | **APPLICATION-VERIFIED**, 2 of 2 | opened in FamiStudio 4.5.5 and re-exported: SEMANTIC with 0 material differences on both, 120 and 263 events |
 | FamiStudio **opened and re-exported unmodified** → NMT | **APPLICATION-VERIFIED**, 2 of 2 | `demo_village` **identical APU traffic**, 1,657 writes each, 0 differing; `demo_battle` 1,675 each differing only in 24 duty writes made while pulse 2 is silent |
 | FamiStudio **edited** → NMT | **application step done**; strict import refuses | both edited files reuse one instrument across waves — see below |
-| **FamiStudio-authored first** → NMT | **SUPPORTED UNDER CONDITIONS** | a real authored piece imports under `--allow-lossy` and builds: worst frame 3,331 / 3,500, bound class **SAMPLED**, therefore **PROVISIONAL** |
+| **FamiStudio-authored first** → NMT | **APPLICATION-VERIFIED, provisional** | a FamiStudio-authored piece imports **in strict mode** and builds: 600 frames, worst frame 3,331 / 3,500. Provisional only because our own periodicity detector classifies its bound as **SAMPLED** |
 
 **These are the first APPLICATION-VERIFIED rows in the project**, and the first
 time PLAYBACK equivalence has been claimed. For `demo_village` the claim is
 exact: two built ROMs, 1,657 APU writes each, **not one of them different**.
 
-**The condition on the last two rows is one rule.** A FamiStudio instrument is
-not bound to a channel; an NMT instrument is wave-typed. Every returned project
-played one instrument on channels of different wave types — `bass.short` on all
-four, `bass.walking` on pulse 1 and triangle, and the authored piece's default
-`Instrument 1` on all four, which is the most natural thing a FamiStudio author
-can do. Strict import **refuses** and says which instrument, which channels and
-what to do (duplicate it per wave and re-export). It refuses rather than
+**The condition on the edited row is one rule, and it has a precise limit.** A
+FamiStudio instrument is not bound to a channel; an NMT instrument is
+wave-typed. Every returned project played one instrument across waves —
+`bass.short` on all four, `bass.walking` on pulse 1 and triangle, and the
+authored piece's `Instrument 1` on all four.
+
+Where that instrument **defines envelopes**, strict import refuses, naming the
+instrument, the channels, the envelopes and the remedy. It refuses rather than
 splitting because the same envelopes mean different things per wave — triangle
-volume is a gate, noise duty is the mode bit, a pitch envelope is inert on noise
-— so splitting would manufacture instruments that sound unlike each other from
-one the composer heard as one sound.
+volume is a gate, noise duty is the mode bit, a pitch envelope is inert on
+noise, the noise arpeggio sign is inverted — so splitting would manufacture
+instruments that sound unlike each other from one the composer heard as one
+sound.
+
+Where it **defines none**, it is accepted and reported. A blank FamiStudio
+project starts with exactly such an instrument, so refusing it would have made
+the most ordinary FamiStudio-first workflow impossible for no benefit: with no
+envelopes there is nothing whose meaning could differ between waves. One
+envelope restores the refusal, and a test holds that boundary.
 
 Full assessment, including the two defects this return exposed:
 `docs/evidence/hmp4/RETURNED_ARTIFACTS.md`.

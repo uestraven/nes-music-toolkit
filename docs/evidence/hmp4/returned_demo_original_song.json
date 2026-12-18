@@ -1,0 +1,555 @@
+{
+  "asset_id": "",
+  "author": "Unknown",
+  "channels": {
+    "noise": [
+      {
+        "events": [
+          {
+            "depth": null,
+            "duration": 0,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "instrument",
+            "note": null,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 40,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 80,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 120,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 200,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 280,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 320,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 400,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 440,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 520,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 15,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          }
+        ],
+        "kind": "events",
+        "length_frames": 560,
+        "repeat": 1
+      }
+    ],
+    "pulse1": [
+      {
+        "events": [
+          {
+            "depth": null,
+            "duration": 0,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "instrument",
+            "note": null,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 73,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 40,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 71,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 80,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 68,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 160,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 62,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 240,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 61,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 280,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 56,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 320,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 54,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 400,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 50,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 440,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 48,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 480,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 45,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          }
+        ],
+        "kind": "events",
+        "length_frames": 520,
+        "repeat": 1
+      }
+    ],
+    "pulse2": [
+      {
+        "events": [
+          {
+            "depth": null,
+            "duration": 0,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "instrument",
+            "note": null,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 50,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 40,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 53,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 80,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 56,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 120,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 59,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 200,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 64,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 240,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 66,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 320,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 71,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 400,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 71,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 480,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 74,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          }
+        ],
+        "kind": "events",
+        "length_frames": 520,
+        "repeat": 1
+      }
+    ],
+    "triangle": [
+      {
+        "events": [
+          {
+            "depth": null,
+            "duration": 0,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "instrument",
+            "note": null,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 0,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 59,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 80,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 59,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 160,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 60,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 240,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 59,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 320,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 58,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 440,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 57,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 480,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 58,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          },
+          {
+            "depth": null,
+            "duration": 40,
+            "frame": 560,
+            "instrument": "Instrument 1",
+            "kind": "note",
+            "note": 57,
+            "offsets": null,
+            "release_at": null,
+            "speed": null,
+            "value": null
+          }
+        ],
+        "kind": "events",
+        "length_frames": 600,
+        "repeat": 1
+      }
+    ]
+  },
+  "frame_rate_hz": 60.0988,
+  "instruments": [
+    {
+      "name": "Instrument 1",
+      "pitch_relative": false,
+      "wave": "pulse"
+    }
+  ],
+  "key": "",
+  "length_frames": 600,
+  "loop_frame": 0,
+  "nmt_ir_version": 2,
+  "notes": [
+    "Imported from FamiStudio Text by nmt/import_fstext.py. FORMAT-VERIFIED against the upstream reader's grammar; NOT application-verified (see docs/evidence/hmp4/WP_A_BLOCKED.json)."
+  ],
+  "phrases": {},
+  "source_revision": "",
+  "tempo_bpm": 120.0,
+  "ticks_per_beat": 48,
+  "time_signature": "4/4",
+  "title": "Untitled"
+}

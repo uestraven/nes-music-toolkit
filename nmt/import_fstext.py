@@ -715,15 +715,54 @@ class Importer:
         for name, waves in waves_of.items():
             if len(waves) > 1:
                 channels = sorted(c for chans in waves.values() for c in chans)
+                # AN INSTRUMENT WITH NO ENVELOPES CAN BE SPLIT SAFELY, and the
+                # distinction matters more than it looks. The objection to
+                # splitting is that the same envelopes mean different things on
+                # different waves. An instrument that defines none has nothing
+                # whose meaning could change, so splitting it yields one
+                # identical bare instrument per wave and cannot alter a sound.
+                #
+                # This is not a corner case: a blank FamiStudio project starts
+                # with exactly such an instrument, and a composer sketching on
+                # all four channels will use it on all four. Refusing that
+                # would make the most ordinary FamiStudio-first workflow
+                # impossible for no benefit.
+                if not envelopes_for.get(name):
+                    chosen = max(waves, key=lambda w: len(waves[w]))
+                    self.diagnostics.append(Diagnostic(
+                        line=instruments.get(name, {}).get("line", 0),
+                        feature="instrument %r used across waves %s"
+                                % (name, ", ".join(sorted(waves))),
+                        reason="it is played on %s, which an NMT instrument "
+                               "cannot span, but it defines NO envelopes -- so "
+                               "there is nothing whose meaning could differ "
+                               "between waves, and it is kept as a single "
+                               "instrument typed %r. The engine takes envelope "
+                               "values from the instrument and interprets them "
+                               "per channel, so a bare instrument behaves the "
+                               "same on all four."
+                               % (", ".join(channels), chosen),
+                        corrective_action="none required. Give it envelopes "
+                                          "and this becomes a refusal, "
+                                          "because then the meaning does "
+                                          "differ per wave",
+                        classification=FORMAT_VERIFIED,
+                        song=song["name"]))
+                    wave_of[name] = chosen
+                    continue
                 self._refuse(
                     instruments.get(name, {}).get("line", 0),
                     "instrument %r on channels of different wave types" % name,
                     "this instrument is played on %s, which need %s "
-                    "respectively; an NMT instrument has one wave, and the "
-                    "same envelopes do not mean the same thing on different "
-                    "waves -- triangle volume is a gate, noise duty is the "
-                    "mode bit, and a pitch envelope is inert on noise"
-                    % (", ".join(channels), ", ".join(sorted(waves))),
+                    "respectively, and it defines %s. An NMT instrument has "
+                    "one wave, and these envelopes do not mean the same thing "
+                    "on different waves -- triangle volume is a gate, noise "
+                    "duty is the mode bit, a pitch envelope is inert on noise "
+                    "and the noise arpeggio sign is inverted, so one copy per "
+                    "wave would not be one sound"
+                    % (", ".join(channels), ", ".join(sorted(waves)),
+                       ", ".join(sorted(envelopes_for.get(name, {}))) or
+                       "envelopes"),
                     "in the application, duplicate the instrument so each "
                     "wave has its own, then re-export",
                     song=song["name"])

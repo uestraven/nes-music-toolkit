@@ -1,5 +1,6 @@
 {
-  "application_qualification": "BLOCKED -- the FamiStudio application could not be executed in the engineering environment. See docs/evidence/hmp4/WP_A_BLOCKED.json. This result is FORMAT-VERIFIED against the upstream reader's own grammar and is NOT evidence that the application accepts or produces this material.",
+  "application_qualification": "The INPUT was produced by the FamiStudio application (FamiStudio 4.5.5), returned from an external qualification run, so the file's provenance is application-generated. The CONVERSION reported here is still this toolkit's own work and is FORMAT-VERIFIED. Playback equivalence requires comparing register traffic from two built ROMs and is not claimed here.",
+  "application_source": "FamiStudio 4.5.5",
   "application_verified": false,
   "classification": "FORMAT-VERIFIED",
   "diagnostics": [
@@ -12,20 +13,19 @@
       "pattern": "",
       "reason": "FamiStudio writes every channel of the project configuration whether or not it holds anything; this one is empty and carries no music",
       "song": "Song 1"
-    }
-  ],
-  "losses": [
+    },
     {
       "channel": "",
-      "classification": "UNSUPPORTED",
-      "corrective_action": "in the application, duplicate the instrument so each wave has its own, then re-export",
-      "feature": "instrument 'Instrument 1' on channels of different wave types",
+      "classification": "FORMAT-VERIFIED",
+      "corrective_action": "none required. Give it envelopes and this becomes a refusal, because then the meaning does differ per wave",
+      "feature": "instrument 'Instrument 1' used across waves noise, pulse, triangle",
       "line": 2,
       "pattern": "",
-      "reason": "this instrument is played on noise, pulse1, pulse2, triangle, which need noise, pulse, triangle respectively; an NMT instrument has one wave, and the same envelopes do not mean the same thing on different waves -- triangle volume is a gate, noise duty is the mode bit, and a pitch envelope is inert on noise",
+      "reason": "it is played on noise, pulse1, pulse2, triangle, which an NMT instrument cannot span, but it defines NO envelopes -- so there is nothing whose meaning could differ between waves, and it is kept as a single instrument typed 'pulse'. The engine takes envelope values from the instrument and interprets them per channel, so a bare instrument behaves the same on all four.",
       "song": "Song 1"
     }
   ],
+  "losses": [],
   "stats": {
     "frames_per_pattern": 160,
     "groove": [

@@ -1,6 +1,7 @@
 # HMP-4-R1 closure report
 
-**Status: APPLICATION QUALIFICATION BEGUN — ONE ROUND TRIP VERIFIED.**
+**Status: APPLICATION QUALIFICATION ESTABLISHED — BOTH ROUND TRIPS VERIFIED,
+REVERSE DIRECTION BUILDS.**
 
 *Updated 2026-12-18.* An external qualification run returned FamiStudio Text
 exports from FamiStudio 4.5.5. Both demonstration compositions are now
@@ -444,22 +445,48 @@ sequences are identical, `{140: 51, 1: 96, 4: 48}` on both sides, and in
 equivalent to an absent one, citing that measurement — and only all-default,
 since a missing volume envelope means full volume rather than silence.
 
-### 10.3 The reverse authoring direction
+### 10.3 The reverse authoring direction, and a refusal that was too strict
 
-The authored piece imports under `--allow-lossy` and **builds**: 600 frames,
-worst frame **3,331 of 3,500**, inside the hard limit and above the 3,000
-preferred target. Its bound class is **SAMPLED**, so under the HMP-2
-carry-forward it is **PROVISIONAL** rather than unconditionally
-production-qualified. The direction moves from UNQUALIFIED to **SUPPORTED
-UNDER CONDITIONS**.
+`demo_original_song.txt` is a genuine FamiStudio-first composition — blank
+project, `Author="Unknown"`, the default `Instrument 1`, 37 notes across all
+four channels.
+
+Defect 9's new rule refused it, and **that refusal was wrong for this file.**
+The rule's justification is that the same envelopes mean different things on
+different waves; `Instrument 1` **defines no envelopes at all**. With none
+there is nothing whose meaning could differ, so a per-wave copy would be
+identical and no sound can change. And a blank FamiStudio project starts with
+exactly such an instrument, so refusing it would have made the most ordinary
+FamiStudio-first workflow impossible for no benefit — a fix that broke the very
+direction it was meant to protect.
+
+The rule is now conditioned on the instrument defining envelopes. Envelope-free
+and spanning waves is accepted, typed by the wave carrying most of its notes,
+and reported as a diagnostic rather than passed over silently. One envelope
+restores the refusal, and a test holds that boundary.
+
+It then **imports in strict mode — no `--allow-lossy`** — and builds: 600
+frames, worst frame **3,331 of 3,500**, ACCEPTED_OVER_PREFERRED.
+
+**The remaining caveat is ours.** The bound class is **SAMPLED**, which under
+the HMP-2 carry-forward makes the verdict **PROVISIONAL**. That comes from our
+own periodicity detector, which compares consecutive loop passes: passes 2 and
+3 differ at 483 of 600 frames. The per-pass maxima are 2,848 / 2,916 / 2,848 —
+passes 1 and 3 agree — which hints the cost series may repeat every *two*
+passes, in which case playback is periodic and the detector simply does not
+look that far. Unverified: equal maxima do not prove identical series. Nothing
+about the returned file would change either way.
 
 ### 10.4 What is still outstanding
 
-One re-export: the authored piece with its instrument duplicated per wave, as
-the defect-9 diagnostic asks. That would move the reverse authoring direction
-from SUPPORTED UNDER CONDITIONS to qualified without conditions. The
-`demo_village` baseline, returned first as a FamiTracker export, was
-re-exported correctly and is qualified above.
+**Nothing from the external run.** Every requested artifact has been returned
+and assessed: both unmodified baselines (the village one re-exported after
+arriving as FamiTracker text), both edited exports, and the authored piece.
+
+One measurement remains, and it is ours to make: comparing loop pass 1 against
+pass 3 frame by frame for `demo_original_song`, which would either establish a
+two-pass period and lift the PROVISIONAL caveat or confirm the bound really is
+a sample.
 
 Tests are now **268 total, 225 host-only**, all passing, with seven new ones
 covering defects 8 and 9, the provenance rule, and the measured

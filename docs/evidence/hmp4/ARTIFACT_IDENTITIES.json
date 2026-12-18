@@ -4,7 +4,7 @@
   "classification": "FORMAT-VERIFIED",
   "application_verified": false,
   "note": "Produced by the gate run of 2026-12-17 (make qualify, exit 0, 252 tests, zero skips). FamiStudio has never been executed; nothing here is application-level qualification.",
-  "source_revision": "86cca4f4def1d3ca450540c37969e7045e42262c",
+  "source_revision": "11524ca78c482960f61fb370dc0228f26d85dd06",
   "artifacts": {
     "WP_A_BLOCKED.json": {
       "bytes": 4165,
@@ -42,6 +42,10 @@
       "bytes": 86373,
       "sha256": "c98217dcb2902a205a1eaee6206e2a1db03673b4d5fd53601e866346dd93cf9d"
     },
+    "returned_demo_original_song.json": {
+      "bytes": 14090,
+      "sha256": "dc95bc677a613ff4f4f38a2a80131eb097bfc105bd0df279c7a847b09b1b38b7"
+    },
     "returned_demo_village_unmodified.json": {
       "bytes": 40329,
       "sha256": "40be4908179e04e0ab420a7d9b53bcede2844359f28a4beee4e66ffb82e61f07"
@@ -51,8 +55,8 @@
       "sha256": "e9f6ee087cd93ef56dfa8d8108ebb4e12a7b574526dcc27946e7d58ea0d19ec0"
     },
     "returned_original_diag.json": {
-      "bytes": 1763,
-      "sha256": "870ffedd1eee89c2b3e5de7a5e13d58dfbeb7512d0ce57d8284a986c39e15998"
+      "bytes": 1970,
+      "sha256": "dec02219db6846c7ad63d167ed6a8208de6eb1a295f7799f6def1c84f9c0cac2"
     },
     "returned_village_diff.json": {
       "bytes": 3273,
@@ -125,12 +129,16 @@
         }
       },
       "reverse_direction": {
-        "imports_under_allow_lossy": true,
+        "imports_strictly": true,
+        "allow_lossy_required": false,
         "length_frames": 600,
+        "notes": 37,
         "worst_cycles": 3331,
         "hard_limit": 3500,
+        "verdict": "ACCEPTED_OVER_PREFERRED",
         "bound_class": "SAMPLED",
-        "verdict": "PROVISIONAL -- SAMPLED is excluded from unconditional production qualification"
+        "provisional_because": "our own periodicity detector compares consecutive loop passes; passes 2 and 3 differ at 483 of 600 frames. Per-pass maxima 2848/2916/2848 hint at a two-pass period, which is unverified.",
+        "limitation_owner": "the toolkit, not the returned file"
       },
       "playback_tool": {
         "tool": "tools/compare_playback.py",

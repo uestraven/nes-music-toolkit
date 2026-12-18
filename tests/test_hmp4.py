@@ -539,6 +539,43 @@ class HostRealApplicationExports(unittest.TestCase):
         self.assertIn("triangle", diag.reason)
         self.assertIn("duplicate", diag.corrective_action)
 
+    def test_an_envelope_free_instrument_may_span_waves(self):
+        """A blank FamiStudio project's default instrument has NO envelopes,
+        and a composer sketching on all four channels will use it on all four.
+        Refusing that would make the most ordinary FamiStudio-first workflow
+        impossible for no benefit: with no envelopes there is nothing whose
+        meaning could differ between waves."""
+        text = self.FIXTURE.replace(
+            '\t\tEnvelope Type="Volume" Length="2" Values="15,0"\n', ''
+        ).replace(
+            '\t\tChannel Type="Triangle"\n',
+            '\t\tChannel Type="Triangle"\n'
+            '\t\t\tPattern Name="Q"\n'
+            '\t\t\t\tNote Time="0" Value="C3" Duration="4" '
+            'Instrument="i1"\n'
+            '\t\t\tPatternInstance Time="0" Pattern="Q"\n')
+        result = import_fstext.import_text(text, source="f.txt")
+        self.assertEqual(result.losses, [], "strict import must accept it")
+        # Accepted, but visibly: the span must still be reported.
+        spans = [d for d in result.diagnostics if "across waves" in d.feature]
+        self.assertEqual(len(spans), 1)
+        self.assertIn("NO envelopes", spans[0].reason)
+
+    def test_an_instrument_with_envelopes_still_may_not_span_waves(self):
+        """The relaxation must not reopen defect 9. One envelope is enough to
+        make the meaning wave-dependent."""
+        text = self.FIXTURE.replace(
+            '\t\tChannel Type="Triangle"\n',
+            '\t\tChannel Type="Triangle"\n'
+            '\t\t\tPattern Name="Q"\n'
+            '\t\t\t\tNote Time="0" Value="C3" Duration="4" '
+            'Instrument="i1"\n'
+            '\t\t\tPatternInstance Time="0" Pattern="Q"\n')
+        with self.assertRaises(import_fstext.ImportRefused) as caught:
+            import_fstext.import_text(text, source="f.txt")
+        # The refusal must name the envelope that makes it ambiguous.
+        self.assertIn("volume", caught.exception.diagnostic.reason)
+
     def test_lossy_mode_records_the_wave_conflict_and_continues(self):
         text = self.FIXTURE.replace(
             '\t\tChannel Type="Triangle"\n',
