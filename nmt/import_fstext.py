@@ -298,10 +298,50 @@ class ImportResult:
         }
 
 
+# Formats that are plausibly mistaken for FamiStudio Text, each with the exact
+# remedy. Saying "the reader requires Type Key=\"Value\"" is true and useless:
+# it describes the grammar when what went wrong was the menu item. This has
+# happened twice now -- once with a returned qualification file in HMP-4 and
+# once with a composition delivery -- so it is recognised by name.
+MISTAKEN_FORMATS = (
+    ("# FamiTracker text export",
+     "a FamiTracker text export",
+     "FamiTracker's text format is a different format with a different "
+     "grammar, and this toolkit does not read it. If the piece is already "
+     "open in FamiStudio, use File > Export > FamiStudio Text. If it is a "
+     "FamiTracker file, open it in FamiStudio first -- FamiStudio imports "
+     "FamiTracker text -- and then export it as FamiStudio Text."),
+    ("# Dn-FamiTracker", "a Dn-FamiTracker text export",
+     "Open it in FamiStudio and use File > Export > FamiStudio Text."),
+    ("[Module]", "a FamiTracker module description",
+     "Export the module as FamiStudio Text from FamiStudio."),
+    ("MThd", "a MIDI file",
+     "This toolkit does not read MIDI. Compose in NMT-MML, or in FamiStudio "
+     "and export as FamiStudio Text."),
+    ("NESM", "an NSF, which is a compiled output",
+     "An NSF cannot be imported: it is 6502 code and engine-specific data "
+     "with no route back to a source. Export the composition instead."),
+    ("#FORMAT", "an NMT-MML composition",
+     "This is already a toolkit source. Import it as a .nmt rather than as "
+     "FamiStudio Text."),
+)
+
+
+def identify_mistaken_format(text):
+    """Name the format a file actually is, when it is a known near-miss."""
+    head = text.lstrip()[:400]
+    for signature, what, remedy in MISTAKEN_FORMATS:
+        if head.startswith(signature) or signature in head.splitlines()[0:1]:
+            return what, remedy
+    return None, None
+
+
 class Importer:
     def __init__(self, text, source="<string>", lossy=False,
                  max_timing_error_frames=0):
         self.lines = text.splitlines()
+        # Kept so a rejection can say what the file actually IS.
+        self.text = text
         self.source = str(source)
         self.lossy = lossy
         self.max_timing_error_frames = max_timing_error_frames
@@ -339,6 +379,14 @@ class Importer:
                 continue
             parsed = split_line(raw)
             if parsed is None:
+                # Before explaining the grammar, say what the file IS when
+                # that is recognisable. "The reader requires Type Key=Value"
+                # answers a question nobody asked.
+                what, remedy = identify_mistaken_format(self.text)
+                if what:
+                    raise ImportError_(
+                        "%s is %s, not FamiStudio Text. %s"
+                        % (self.source, what, remedy))
                 raise ImportError_(
                     "%s:%d: not a FamiStudio Text line: %r. The reader "
                     "requires `Type Key=\"Value\"` and rejects anything else"
@@ -441,6 +489,11 @@ class Importer:
                     (int(params["Time"]), params.get("Pattern", ""), n))
                 self.stats["pattern_instances"] += 1
             else:
+                what, remedy = identify_mistaken_format(self.text)
+                if what:
+                    raise ImportError_(
+                        "%s is %s, not FamiStudio Text. %s"
+                        % (self.source, what, remedy))
                 raise ImportError_(
                     "%s:%d: unknown command %r. The reader's commands are "
                     "Project, DPCMSample, Instrument, Envelope, DPCMMapping, "
@@ -448,6 +501,10 @@ class Importer:
                     "Note and PatternInstance" % (self.source, n, kind))
 
         if project is None:
+            what, remedy = identify_mistaken_format(self.text)
+            if what:
+                raise ImportError_("%s is %s, not FamiStudio Text. %s"
+                                   % (self.source, what, remedy))
             raise ImportError_("%s: no Project line; this is not a FamiStudio "
                                "Text file" % self.source)
         if not songs:

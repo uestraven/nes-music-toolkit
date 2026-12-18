@@ -164,6 +164,9 @@ both, so you can compare one layer at a time.
 | "unknown composition" | the studio serves only what is in `music/` — import it first |
 | "… already exist(s)" | a file of that name is there; confirm the replacement or rename it |
 | "is not an importable file type" | only `.nmt` and `.nmtinst` can be imported |
+| "… is a FamiTracker text export, not FamiStudio Text" | the wrong export menu item. Open the piece in FamiStudio and use **File → Export → FamiStudio Text**. FamiStudio can open FamiTracker text, so a FamiTracker file goes in there first |
+| "… is an NSF, which is a compiled output" | an NSF cannot be imported; see §1a |
+| "… is an NMT-MML composition" | rename it `.nmt` and import it as a composition |
 | "no such instrument library" | the composition imports a library that was not in the delivery; the message lists every path it tried |
 | MP3 export refused | `ffmpeg` is not installed; export WAV instead |
 | nothing is audible | check your browser's own volume and that the page shows `audio: EMULATOR-RENDERED` in the header |

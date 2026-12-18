@@ -461,6 +461,59 @@ class HostVolumeSlideInterchange(unittest.TestCase):
         self.assertIn("length_frames", tolerated)
 
 
+class HostMistakenFormatDiagnostics(unittest.TestCase):
+    """A near-miss file must be named, not described by grammar.
+
+    "The reader requires `Type Key=\"Value\"`" is true and answers a question
+    nobody asked: what went wrong was the menu item, not the syntax. This
+    mistake has now happened twice -- a returned qualification file in HMP-4
+    and a composition delivery in HMP-5-R1 -- which is twice more than a
+    guessable error message should allow.
+    """
+
+    CASES = (
+        ("# FamiTracker text export 0.4.2\n\n# Song information\n",
+         "FamiTracker text export", "FamiStudio Text"),
+        ("NESM\x1a\x01binary", "NSF", "cannot be imported"),
+        ("MThd\x00\x00\x00\x06", "MIDI", "does not read MIDI"),
+        ('#FORMAT 3\n#TITLE "x"\n', "NMT-MML", "Import it as a .nmt"),
+        ("[Module]\nSomething=1\n", "FamiTracker module", "Export the module"),
+    )
+
+    def test_each_near_miss_is_named_with_its_remedy(self):
+        for text, expect_name, expect_remedy in self.CASES:
+            with self.subTest(format=expect_name):
+                with self.assertRaises(import_fstext.ImportError_) as caught:
+                    import_fstext.import_text(text, source="probe.txt")
+                message = str(caught.exception)
+                self.assertIn(expect_name, message)
+                self.assertIn(expect_remedy, message)
+                self.assertNotIn("The reader requires", message,
+                                 "the grammar was explained instead of the "
+                                 "mistake being named")
+
+    def test_the_famitracker_remedy_names_the_menu_item(self):
+        with self.assertRaises(import_fstext.ImportError_) as caught:
+            import_fstext.import_text("# FamiTracker text export 0.4.2\n",
+                                      source="x.txt")
+        self.assertIn("File > Export > FamiStudio Text", str(caught.exception))
+
+    def test_a_genuine_famistudio_file_is_unaffected(self):
+        score = mml.parse_file(ROOT / "music/demo_village.nmt")
+        result = import_fstext.import_text(emit_fstext.emit(score),
+                                           source="real.txt")
+        self.assertEqual(result.score.length_frames, score.length_frames)
+
+    def test_an_unrecognised_file_still_gets_the_grammar(self):
+        """The fallback must remain for a file that is not a known near-miss:
+        naming formats is an improvement on the generic message, not a
+        replacement for it."""
+        with self.assertRaises(import_fstext.ImportError_) as caught:
+            import_fstext.import_text("totally unrelated content\n",
+                                      source="odd.txt")
+        self.assertIn("not a FamiStudio Text line", str(caught.exception))
+
+
 class HostReturnedAudioAnalysis(unittest.TestCase):
     """The returned external artifacts were audio, not Text exports. The tool
     that reads them must not overstate what audio can establish."""
