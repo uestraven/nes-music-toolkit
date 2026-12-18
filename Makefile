@@ -321,8 +321,9 @@ review:
 # prerequisites, and the whole point is that these run one at a time, from a
 # clean tree, in this order.
 qualify: clean
-	@echo "=== HMP-2 + HMP-4 QUALIFICATION: clean tree, serial, locked ==="
+	@echo "=== HMP-2 + HMP-4 + HMP-5 QUALIFICATION: clean, serial, locked ==="
 	@$(MAKE) --no-print-directory env
+	@$(MAKE) --no-print-directory gme
 	@$(LOCK) "qualify: host compile" -- $(MAKE) --no-print-directory \
 	  music instruments sfx collection capacity
 	@$(LOCK) "qualify: benchmarks and oracles" -- $(PY) tools/run_benchmarks.py
@@ -350,6 +351,22 @@ qualify: clean
 	  --json-out build/gen/imported_qualification.json
 	@$(LOCK) "qualify: external qualification package" -- \
 	  $(PY) tools/make_external_package.py
+	@$(LOCK) "qualify: instrument auditions" -- $(PY) tools/audition.py
+	@$(LOCK) "qualify: audio fidelity" -- \
+	  $(PY) tools/verify_audio_fidelity.py $(DEMOS) \
+	  --json-out build/gen/fidelity.json
+	@$(LOCK) "qualify: audio fidelity controls" -- \
+	  $(PY) tools/verify_audio_fidelity.py --controls \
+	  --json-out build/gen/fidelity_controls.json
+	@$(LOCK) "qualify: studio controls" -- $(PY) tools/studio_controls.py \
+	  --json-out build/gen/studio_controls.json
+	@$(LOCK) "qualify: exports" -- $(PY) tools/export_all.py $(DEMOS) \
+	  -o build/export --json-out build/gen/export.json
+	@$(LOCK) "qualify: distribution" -- $(PY) tools/make_distribution.py \
+	  --json-out build/gen/distribution.json
+	@$(LOCK) "qualify: host performance" -- \
+	  $(PY) tools/measure_performance.py \
+	  --json-out build/gen/performance.json
 	@$(LOCK) "qualify: artifacts" -- $(PY) tools/make_artifacts.py $(DEMOS)
 	@$(LOCK) "qualify: audio previews" -- $(PY) tools/make_previews.py $(DEMOS)
 	@$(LOCK) "qualify: review package" -- $(PY) tools/make_review.py
