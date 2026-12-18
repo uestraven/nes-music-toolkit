@@ -436,5 +436,126 @@ class HostStudioApi(unittest.TestCase):
         self.assertNotIn("cpu_budget", source)
 
 
+# ------------------------------------------------- the platform boundary
+class HostPlatformBoundary(unittest.TestCase):
+    """The amendment's rule, made enforceable.
+
+    The frontend, backend and production pipeline are shared; only dependency
+    resolution, native binaries, launching and OS integration may differ. If
+    adding a platform ever means touching anything but the tables in
+    nmt/platform.py, that is a design failure rather than a new platform's
+    fault -- so this test fails instead.
+    """
+
+    def test_only_the_platform_module_branches_on_the_platform(self):
+        offenders = []
+        for path in sorted((ROOT / "nmt").glob("*.py")):
+            if path.name == "platform.py":
+                continue
+            text = path.read_text()
+            for marker in ("sys.platform", "platform.system()", "'darwin'",
+                           '"darwin"', "'win32'", '"win32"'):
+                if marker in text:
+                    offenders.append("%s: %s" % (path.name, marker))
+        self.assertEqual(offenders, [],
+                         "platform branching outside nmt/platform.py: %s"
+                         % offenders)
+
+    def test_every_platform_has_every_concern_covered(self):
+        from nmt import platform as plat
+        for key in (plat.MACOS, plat.LINUX, plat.WINDOWS):
+            with self.subTest(platform=key):
+                self.assertIn(key, plat.LIBRARY_NAMES)
+                self.assertIn(key, plat.CC65_DIRS)
+                self.assertIn(key, plat.PLAYERS)
+                self.assertIn(key, plat.LAUNCHER)
+                self.assertIn(key, plat.EXE_SUFFIX)
+
+    def test_a_launcher_is_written_for_this_platform(self):
+        import tempfile
+        from nmt import platform as plat
+        directory = pathlib.Path(tempfile.mkdtemp())
+        path = plat.write_launcher(directory)
+        self.assertTrue(path.exists())
+        self.assertIn("nmt-cli.py studio", path.read_text())
+
+    def test_requirements_names_what_is_missing(self):
+        from nmt import platform as plat
+        report = plat.requirements()
+        for key in ("platform", "python", "playback_library", "assembler",
+                    "audio_device"):
+            self.assertIn(key, report)
+        if not report["audio_device"]:
+            self.assertTrue(report["audio_device_note"],
+                            "an unavailable device must say why")
+
+
+# ----------------------------------------------------------- exports
+class HostExports(unittest.TestCase):
+    """WP I. Two labels must survive: an isolated render is an audition, and a
+    fade is a presentation feature of one export."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+
+    def test_an_isolated_render_is_marked_as_an_audition(self):
+        path = ROOT / "build/export_solo/demo_village/MANIFEST.json"
+        if not path.exists():
+            self.skipTest("run tools/export_all.py --solo first")
+        manifest = json.loads(path.read_text())
+        self.assertTrue(manifest["isolated_channel_export"])
+        self.assertIn("AUDITION", manifest["isolated_note"])
+        audio = [f for f in manifest["files"] if f["kind"] == "wav"]
+        self.assertTrue(audio and all(f["audition"] for f in audio))
+
+    def test_a_fade_is_recorded_as_export_only(self):
+        path = ROOT / "build/export_solo/demo_village/MANIFEST.json"
+        if not path.exists():
+            self.skipTest("run tools/export_all.py --fade-ms first")
+        manifest = json.loads(path.read_text())
+        self.assertIn("changes nothing about the composition",
+                      manifest["fade_note"])
+
+    def test_the_full_export_is_not_marked_as_an_audition(self):
+        path = ROOT / "build/export/demo_village/MANIFEST.json"
+        if not path.exists():
+            self.skipTest("run tools/export_all.py first")
+        manifest = json.loads(path.read_text())
+        self.assertFalse(manifest["isolated_channel_export"])
+        kinds = {f["kind"] for f in manifest["files"]}
+        for required in ("source", "canonical-ir", "assembly",
+                         "famistudio-text", "nsf", "rom", "wav"):
+            self.assertIn(required, kinds, required)
+
+
+class HostInstrumentAuditions(unittest.TestCase):
+    """WP E: an instrument audition must use the production path."""
+
+    def test_auditions_are_generated_from_the_definitions(self):
+        from nmt import studio
+        found = studio.auditions()
+        if not found:
+            self.skipTest("run tools/audition.py first")
+        self.assertGreaterEqual(len(found), 20)
+        from nmt import instrument as inst_mod
+        library = inst_mod.Library.load(ROOT / "instruments")
+        # Keyed by instrument ID, which is what an IR instrument carries as
+        # its name; `definition.name` is the human display name.
+        for key in library:
+            self.assertIn(key, found, key)
+
+    def test_an_audition_is_served_through_the_same_path(self):
+        """Not a separate synthesis route: the audition is a .nmt that goes
+        through the production compiler and the same backend."""
+        from nmt import studio
+        found = studio.auditions()
+        if not found:
+            self.skipTest("run tools/audition.py first")
+        source = sorted(found.values())[0]
+        self.assertTrue(studio.resolve(source).exists())
+        self.assertTrue(source.endswith(".nmt"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

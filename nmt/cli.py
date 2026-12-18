@@ -193,11 +193,8 @@ def _studio(args):
           % studio.DEFAULT_HOST)
     print("  press Ctrl-C to stop")
     if not args.no_browser:
-        try:
-            import webbrowser
-            webbrowser.open(url)
-        except Exception:
-            pass
+        from . import platform as plat
+        plat.open_browser(url)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

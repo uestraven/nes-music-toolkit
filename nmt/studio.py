@@ -57,6 +57,12 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8731
 
 MUSIC_DIRS = ("music", "compositions")
+# Per-instrument diagnostic phrases, generated from each instrument's OWN
+# definition by tools/audition.py rather than hand-written -- a hand-written
+# demonstration flatters the instrument it was written for. They are rendered
+# through the same production path as a composition, so what an instrument
+# sounds like here is what it sounds like in a piece.
+AUDITION_DIR = "build/gen/auditions"
 AUDITIONABLE = ("pulse1", "pulse2", "triangle", "noise")
 
 CHANNEL_LABEL = {"pulse1": "Pulse 1", "pulse2": "Pulse 2",
@@ -74,13 +80,40 @@ def compositions():
     return found
 
 
+def auditions():
+    """The instrument audition sources, keyed by instrument id.
+
+    Mapped FORWARD from the library, not inferred backwards from filenames.
+    `tools/audition.py` names a file by replacing dots with underscores, which
+    is not invertible: `perc.hat_closed` becomes `perc_hat_closed`, and
+    reversing that gives `perc.hat.closed`. Guessing the id from the filename
+    silently lost the audition button for exactly the instruments whose id
+    already contains an underscore.
+    """
+    directory = ROOT / AUDITION_DIR
+    if not directory.is_dir():
+        return {}
+    from . import instrument as inst_mod
+    try:
+        library = inst_mod.Library.load(ROOT / "instruments")
+    except inst_mod.InstrumentError:
+        return {}
+    out = {}
+    for key in library:
+        candidate = directory / ("%s.nmt" % key.replace(".", "_"))
+        if candidate.exists():
+            out[key] = candidate.relative_to(ROOT).as_posix()
+    return out
+
+
 def resolve(source):
     """A composition path from a query string, checked against the list.
 
     Membership, not a prefix test: `music/../../etc/passwd` starts with
     `music/` and is not a composition.
     """
-    if source not in compositions():
+    allowed = set(compositions()) | set(auditions().values())
+    if source not in allowed:
         raise KeyError(source)
     return ROOT / source
 
@@ -266,7 +299,8 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/":
                 return self._send(200, PAGE, "text/html; charset=utf-8")
             if route == "/api/list":
-                return self._send(200, {"compositions": compositions()})
+                return self._send(200, {"compositions": compositions(),
+                                        "auditions": auditions()})
             if route == "/api/inspect":
                 return self._send(200, inspect(query["src"][0]))
             if route == "/api/qualify":
@@ -533,16 +567,26 @@ function drawArrange(){
   });
 }
 
-function drawInstruments(){
+async function drawInstruments(){
+  let auds={}; try{ auds=(await api('/api/list')).auditions||{}; }catch(e){}
   $('#body').innerHTML = '<table><tr><th>Instrument</th><th>Wave</th>'+
-    '<th>Volume</th><th>Duty</th><th>Pitch</th><th>Arpeggio</th></tr>'+
+    '<th>Volume</th><th>Duty</th><th>Pitch</th><th>Arpeggio</th>'+
+    '<th>Audition</th></tr>'+
     info.instruments.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.wave)}</td>
       <td>${env(i.volume,i.volume_loop,i.volume_release)}</td>
       <td>${env(i.duty)}</td><td>${env(i.pitch)}</td>
-      <td>${env(i.arpeggio)}</td></tr>`).join('')+'</table>'+
+      <td>${env(i.arpeggio)}</td><td>${auds[i.name]
+        ? '<button class="act" data-aud="'+esc(auds[i.name])+'">\u25b6</button>'
+        : '<span class="muted">\u2014</span>'}</td></tr>`).join('')+'</table>'+
+    '<div id="audplayer"></div>'+
     '<p class="tag">A triangle instrument\u2019s volume envelope is a GATE, not a '+
     'level: the triangle has no volume control. A noise instrument\u2019s duty is '+
-    'the mode bit.</p>';
+    'the mode bit.</p>'+
+    '<p class="tag">An audition is generated from the instrument\u2019s own '+
+    'definition and rendered through the SAME production path as a '+
+    'composition, so what you hear here is what it sounds like in a piece.</p>';
+  document.querySelectorAll('[data-aud]').forEach(b2=>
+    b2.onclick=()=>playInto('#audplayer', b2.dataset.aud));
 }
 
 function env(values,loop,release){

@@ -47,6 +47,8 @@ import subprocess
 import sys
 import wave
 
+from . import platform
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 MODEL_RENDERED = "MODEL-RENDERED"
@@ -151,10 +153,10 @@ class EmulatorBackend:
 
     @staticmethod
     def find_library():
-        for name in ("libgme.so", "libgme.dylib"):
-            for found in (ROOT / "build/gme").rglob(name):
-                return found
-        return None
+        # Platform-specific, so it lives in nmt/platform.py: the library is
+        # libgme.so, libgme.dylib or gme.dll from the same source and the same
+        # build script.
+        return platform.find_library()
 
     def _declare(self):
         lib = self.lib

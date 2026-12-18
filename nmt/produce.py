@@ -44,7 +44,7 @@ import shutil
 import subprocess
 import sys
 
-from . import emit_famistudio, ir, mml, playback
+from . import emit_famistudio, ir, mml, platform, playback
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT / "build/audition"
@@ -69,20 +69,9 @@ def _hash_path(digest, path):
 
 
 def default_tool(name):
-    """Where the pinned cc65 lives, matching the Makefile and build_bench.py.
-
-    It is not on PATH in this project, so looking only there reported both
-    assembler and linker as "unavailable" and quietly dropped them out of the
-    cache key -- meaning a toolchain change would not have invalidated.
-    """
-    env = os.environ.get(name.upper())
-    if env:
-        return env
-    pinned = pathlib.Path.home() / ".local/cc65-2.19/bin" / name
-    if pinned.exists():
-        return str(pinned)
-    found = shutil.which(name)
-    return found or name
+    """Where the pinned cc65 lives. Platform-specific, so it is resolved in
+    nmt/platform.py; this stays as the name the rest of the module calls."""
+    return platform.find_tool(name)
 
 
 def _tool_version(tool):
@@ -215,38 +204,10 @@ def render(source, loops=1, mute=(), rate=44100, force=False,
 
 
 # ------------------------------------------------------------------ players
-PLAYERS = (
-    # (command, args builder). afplay is macOS; the others are Linux desktops.
-    ("afplay", lambda path: ["afplay", str(path)]),
-    ("ffplay", lambda path: ["ffplay", "-nodisp", "-autoexit",
-                             "-loglevel", "error", str(path)]),
-    ("aplay", lambda path: ["aplay", "-q", str(path)]),
-    ("paplay", lambda path: ["paplay", str(path)]),
-)
-
-
-def find_player():
-    for name, build in PLAYERS:
-        if shutil.which(name):
-            return name, build
-    return None, None
-
-
-def audio_output_available():
-    """Whether audio can actually reach a device here, with the reason.
-
-    A player binary existing is not the same as a device existing: this host
-    has ffplay and paplay and no /dev/snd at all, so playback would be silently
-    discarded. Saying so is better than reporting success.
-    """
-    name, _ = find_player()
-    if name is None:
-        return False, "no audio player found (tried afplay, ffplay, aplay, " \
-                      "paplay)"
-    if sys.platform.startswith("linux") and not pathlib.Path("/dev/snd").is_dir():
-        return False, ("%s is installed but /dev/snd does not exist, so there "
-                       "is no audio device to play to" % name)
-    return True, None
+# Which command plays a WAV, and whether a device exists, are
+# platform-specific and therefore resolved in nmt/platform.py.
+find_player = platform.find_player
+audio_output_available = platform.audio_device_available
 
 
 def play(source, loops=1, mute=(), rate=44100, force=False, keep=None):

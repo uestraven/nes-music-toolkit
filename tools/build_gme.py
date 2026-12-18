@@ -28,7 +28,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "third_party/gme"
 BUILD = ROOT / "build/gme"
-LIB_NAMES = ("libgme.so", "libgme.dylib")
+# Platform-specific filenames come from nmt/platform.py so there is one place
+# that knows them.
+sys.path.insert(0, str(ROOT))
+from nmt import platform as plat                                # noqa: E402
+
+LIB_NAMES = plat.library_names()
 
 
 def vendored_hash():

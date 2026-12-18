@@ -63,7 +63,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review \
         roundtrip interop-controls qualify-imported external-package interop \
-        handoff returned playback gme fidelity studio
+        handoff returned playback gme fidelity studio export
 
 # -----------------------------------------------------------------------------
 help:
@@ -106,6 +106,7 @@ help:
 	@echo "  nmt render SOURCE.nmt -o X.wav   render to audio"
 	@echo "  nmt inspect SOURCE.nmt     structure and status"
 	@echo "  make studio                open NMT Studio in a browser"
+	@echo "  make export                every output format for the demos"
 	@echo ""
 	@echo "GATE:"
 	@echo "  make qualify       clean tree, everything, serially (~70 min)"
@@ -203,6 +204,13 @@ interop: roundtrip interop-controls external-package
 # cannot establish audio fidelity.
 gme:
 	@$(PY) tools/build_gme.py
+
+# Every production and review output for each demonstration. One compile per
+# composition, reused for the assembly, the NSF, the ROM and every render.
+export: gme
+	@$(LOCK) "exports" -- $(PY) tools/audition.py
+	@$(LOCK) "exports: formats" -- $(PY) tools/export_all.py $(DEMOS) \
+	  -o build/export --json-out build/gen/export.json
 
 # Open NMT Studio. Bound to loopback; the browser plays the audio.
 studio: gme
