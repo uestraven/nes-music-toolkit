@@ -319,10 +319,17 @@ def compare(left, right, frame_tolerance=0, ignore_cosmetic=False):
         def _last_sounding(score):
             # Trailing RESTS are excluded: they are silence, and a format that
             # pads to whole patterns lengthens them without changing the music.
+            # Only events that MAKE A SOUND extend the music. A channel
+            # control event -- a volume track value, a volume slide, a duty
+            # override, a vibrato setting -- changes how a note sounds and
+            # sounds like nothing on its own, so its duration must not push
+            # out the end of the piece. A volume slide whose duration the
+            # interchange format cannot carry was doing exactly that.
+            sounding = ("note", "release", "slide")
             best = 0
             for evs in score.flatten().values():
                 for e in evs:
-                    if e.kind == "rest":
+                    if e.kind not in sounding:
                         continue
                     best = max(best, e.frame + e.duration)
             return best

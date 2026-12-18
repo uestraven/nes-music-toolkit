@@ -166,9 +166,20 @@ def emit(score):
         per_pattern = {}
         for ev in events:
             per_pattern.setdefault(ev.frame // PATTERN_FRAMES, []).append(ev)
+        # CHANNEL-WIDE running state, deliberately outside the pattern loop.
+        # Both of these cross pattern boundaries in the music: a volume set in
+        # one pattern is still in force in the next, and so is an instrument
+        # selection. Resetting them per pattern lost the volume that a slide
+        # starts from -- bench7_expression sets volume 8 at frame 240 and
+        # slides at frame 288, which are in different 256-frame patterns, and
+        # the slide exported as 15 -> 15, a slide with nothing to slide.
+        # This is the same mistake as HMP-4 defect 6, where rest gaps were
+        # measured within one pattern.
+        current_instrument = None
+        current_volume = 15          # full volume: what a channel with no
+                                     # volume track plays at
         for p in sorted(per_pattern):
             add('\t\t\tPattern%s' % _attr("Name", "p%02d" % p))
-            current_instrument = None
             pending = {}
             for ev in per_pattern[p]:
                 t = ev.frame % PATTERN_FRAMES
@@ -177,6 +188,7 @@ def emit(score):
                     continue
                 if ev.kind == "volume":
                     pending.setdefault(t, {})["Volume"] = ev.value
+                    current_volume = ev.value
                     continue
                 if ev.kind == "duty":
                     pending.setdefault(t, {})["DutyCycle"] = ev.value
@@ -217,9 +229,20 @@ def emit(score):
                     pending.setdefault(t, {})["Value"] = "Stop"
                     continue
                 if ev.kind == "volume_slide":
+                    # FamiStudio's two attributes are START and TARGET, not
+                    # target twice: Channel.ComputeVolumeSlideNoteParams does
+                    # `volumeDelta = note.Volume - note.VolumeSlideTarget`.
+                    # Writing ev.value into both gave a delta of zero, so every
+                    # exported volume slide was a slide that did not slide --
+                    # silently, which is what §7 forbids.
+                    #
+                    # The start is the channel volume currently in force, which
+                    # the canonical representation carries as preceding
+                    # `volume` events rather than on the slide itself.
                     slot = pending.setdefault(t, {})
-                    slot["Volume"] = ev.value
+                    slot["Volume"] = current_volume
                     slot["VolumeSlideTarget"] = ev.value
+                    current_volume = ev.value
                     continue
                 if ev.kind in ("tempo", "loop", "release", "arpeggio"):
                     # Tempo and loop are song-level; release and channel
@@ -229,8 +252,8 @@ def emit(score):
             for t in sorted(pending):
                 line = '\t\t\t\tNote%s' % _attr("Time", t)
                 for key in ("Value", "Duration", "Release", "Instrument",
-                            "SlideTarget", "Volume", "VibratoDepth",
-                            "VibratoSpeed", "DutyCycle"):
+                            "SlideTarget", "Volume", "VolumeSlideTarget",
+                            "VibratoDepth", "VibratoSpeed", "DutyCycle"):
                     if key in pending[t]:
                         line += _attr(key, pending[t][key])
                 add(line)

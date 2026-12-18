@@ -893,8 +893,32 @@ class Importer:
                                 instrument=instrument))
             channel["_last_instrument"] = instrument
         if "Volume" in raw and chan != "triangle":
-            out.append(ir.Event(frame=frame, kind="volume",
-                                value=int(raw["Volume"])))
+            # A volume slide, when present, replaces the plain volume event:
+            # FamiStudio carries the START in Volume and the TARGET in
+            # VolumeSlideTarget, and the canonical representation carries the
+            # target on a `volume_slide` whose duration is explicit.
+            #
+            # The attribute was recognised by the importer and then never
+            # consumed, so every imported slide became a flat volume change --
+            # a silent loss, and the mirror of the export side writing the
+            # attribute nowhere at all.
+            target = raw.get("VolumeSlideTarget")
+            if target is not None and chan in ("pulse1", "pulse2", "noise"):
+                # FamiStudio derives the slide's duration from the distance to
+                # the next note (Channel.GetVolumeSlideDuration /
+                # FindNextNoteForVolumeSlide); the canonical representation
+                # states it. `gap` is already that distance, computed over the
+                # whole channel rather than within one pattern.
+                # Only the slide. The START volume is already in force from
+                # whatever `volume` event preceded it -- the exporter writes
+                # that same running value -- so emitting one here too produced
+                # a redundant event the comparison correctly called material.
+                out.append(ir.Event(frame=frame, kind="volume_slide",
+                                    value=int(target),
+                                    duration=max(1, gap)))
+            else:
+                out.append(ir.Event(frame=frame, kind="volume",
+                                    value=int(raw["Volume"])))
         if "DutyCycle" in raw and chan in ("pulse1", "pulse2"):
             out.append(ir.Event(frame=frame, kind="duty",
                                 value=int(raw["DutyCycle"])))

@@ -49,7 +49,7 @@ application could have found it sooner.
 | Envelope loop points | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
 | Envelope release points | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
 | Channel volume track | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
-| Volume slides | yes | yes | partial | **one-way** | yes | SUPPORTED UNDER CONDITIONS |
+| Volume slides | yes | yes | yes | **target exact, duration lost** | yes | EXPLICITLY LOSSY — see §3.1 |
 | Vibrato | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
 | Pitch slides | yes | yes | yes | equivalent | melodic only | FORMAT-VERIFIED |
 | Loop point | yes | yes | yes | equivalent | yes | FORMAT-VERIFIED |
@@ -105,6 +105,34 @@ internal index does not land on the frame an even grid would give it. The
 importer computes that error per note, reports the maximum, and **refuses** a
 conversion exceeding the policy, which defaults to **zero frames**.
 `--max-timing-error` raises it deliberately and the figure is recorded.
+
+### 3.1 Volume slides — what survives and what cannot
+
+Bidirectional interchange was completed in HMP-5. Three defects were stacked
+here, and the outermost hid the other two:
+
+| | |
+|---|---|
+| `VolumeSlideTarget` was **never written** | it was missing from the exporter's output key list, so no exported file had ever contained one |
+| start and target were **the same value** | both were written as the target. FamiStudio computes `volumeDelta = Volume - VolumeSlideTarget`, so every slide had a delta of zero — a slide that did not slide |
+| the start volume **reset at pattern boundaries** | the running channel volume was tracked per 256-frame pattern. `bench7_expression` sets volume 8 at frame 240 and slides at frame 288, in different patterns, so the slide exported from 15 instead of 8. The same mistake as defect 6, where rest gaps were measured within one pattern |
+
+With those fixed, the **target survives exactly in both directions** — four
+slides in `bench7_expression`, targets 4, 6, 15, 15, preserved through export
+and reimport.
+
+**The duration cannot survive, and this is inherent.** FamiStudio has no slide
+duration: `Channel.GetVolumeSlideDuration` infers one from the distance to the
+next note. The canonical representation states it explicitly. So a 12-frame
+fade re-imports as a 49-frame one, and the comparison reports that as
+**material** rather than tolerating it, because a 12-frame fade and a 49-frame
+fade do not sound the same.
+
+A related correction came out of this: `_last_sounding` counted a volume
+slide's duration when deciding where the music ends, so an inflated slide
+duration made the song look longer. **A channel control event makes no sound on
+its own** — volume, volume slide, duty, vibrato — and now none of them extends
+the end of the piece.
 
 Two unit traps in this format, both of which would silently retime everything:
 

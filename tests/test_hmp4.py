@@ -383,6 +383,84 @@ class HostExternalQualificationPackage(unittest.TestCase):
         self.assertIn("not APPLICATION-VERIFIED", self.readme)
 
 
+class HostVolumeSlideInterchange(unittest.TestCase):
+    """HMP-5 WP K: bidirectional volume-slide interchange.
+
+    Three defects sat on top of each other here, and the outermost hid the
+    others: the exporter never wrote VolumeSlideTarget at all, because the
+    attribute was missing from its output key list.
+    """
+
+    SOURCE = "music/bench7_expression.nmt"
+
+    def setUp(self):
+        self.score = mml.parse_file(ROOT / self.SOURCE)
+        self.text = emit_fstext.emit(self.score)
+
+    def test_the_target_attribute_is_actually_written(self):
+        """Defect: VolumeSlideTarget was absent from the exporter's key order,
+        so no exported file had ever contained one."""
+        self.assertIn("VolumeSlideTarget", self.text)
+        lines = [l for l in self.text.splitlines()
+                 if "VolumeSlideTarget" in l]
+        self.assertEqual(len(lines), 4, "bench7_expression has four slides")
+
+    def test_start_and_target_differ(self):
+        """Defect: both attributes were written as the target, giving
+        `volumeDelta = Volume - VolumeSlideTarget` of zero -- a slide that did
+        not slide."""
+        import re
+        for line in self.text.splitlines():
+            if "VolumeSlideTarget" not in line:
+                continue
+            start = int(re.search(r'Volume="(\d+)"', line).group(1))
+            target = int(re.search(r'VolumeSlideTarget="(\d+)"',
+                                   line).group(1))
+            self.assertNotEqual(start, target,
+                                "zero-delta slide: %s" % line.strip())
+
+    def test_the_start_volume_crosses_pattern_boundaries(self):
+        """Defect: the running channel volume was reset per pattern, so a
+        slide whose starting volume was set in an earlier 256-frame pattern
+        exported from the wrong value. bench7_expression sets volume 8 at
+        frame 240 and slides at frame 288 -- different patterns."""
+        import re
+        starts = sorted(int(re.search(r'Volume="(\d+)"', l).group(1))
+                        for l in self.text.splitlines()
+                        if "VolumeSlideTarget" in l)
+        self.assertIn(8, starts,
+                      "the volume set in the previous pattern was lost")
+
+    def test_a_slide_survives_reimport_with_its_target(self):
+        result = import_fstext.import_text(self.text, source="rt.txt")
+        slides = [e for evs in result.score.flatten().values() for e in evs
+                  if e.kind == "volume_slide"]
+        self.assertEqual(len(slides), 4)
+        self.assertEqual(sorted(e.value for e in slides), [4, 6, 15, 15])
+
+    def test_only_the_slide_duration_is_lost_and_it_is_reported(self):
+        """The irreducible limit. FamiStudio has no slide duration: it infers
+        one from the distance to the next note
+        (Channel.GetVolumeSlideDuration). So the target survives exactly and
+        the duration cannot, and the comparison must say so rather than
+        tolerate it -- a 12-frame fade and a 49-frame fade sound different.
+        """
+        result = import_fstext.import_text(self.text, source="rt.txt")
+        report = compare.compare(self.score.flat_score(), result.score)
+        fields = {d["field"] for d in report["material_differences"]}
+        self.assertEqual(fields, {"duration"},
+                         "only slide duration may remain material: %s"
+                         % report["material_differences"])
+
+    def test_pattern_padding_alone_is_not_material(self):
+        """A channel control event makes no sound on its own, so its duration
+        must not push out the end of the piece."""
+        result = import_fstext.import_text(self.text, source="rt.txt")
+        report = compare.compare(self.score.flat_score(), result.score)
+        tolerated = {d["field"] for d in report["tolerated_differences"]}
+        self.assertIn("length_frames", tolerated)
+
+
 class HostReturnedAudioAnalysis(unittest.TestCase):
     """The returned external artifacts were audio, not Text exports. The tool
     that reads them must not overstate what audio can establish."""
