@@ -624,5 +624,190 @@ class HostQualificationEvidence(unittest.TestCase):
             self.assertIn(key, report)
 
 
+# ------------------------------------------- HMP-5-R1 import and export
+class HostImportSafety(unittest.TestCase):
+    """A filename arriving from a browser is untrusted input.
+
+    This endpoint WRITES FILES, so the name is the attack surface. "Starts
+    with the right directory" is not a check -- `../../etc/cron.d/x.nmt` has
+    the right suffix.
+    """
+
+    def setUp(self):
+        from nmt import studio
+        self.studio = studio
+
+    def test_a_path_in_the_name_is_refused(self):
+        for bad in ("../../etc/passwd.nmt", "music/x.nmt", "/etc/x.nmt",
+                    "..\\..\\x.nmt"):
+            with self.subTest(name=bad):
+                with self.assertRaises(self.studio.ImportRejected):
+                    self.studio.safe_target(bad)
+
+    def test_only_importable_extensions_are_accepted(self):
+        for bad in ("x.txt", "x.py", "x.nes", "x", ".nmt"):
+            with self.subTest(name=bad):
+                with self.assertRaises(self.studio.ImportRejected):
+                    self.studio.safe_target(bad)
+        self.assertTrue(str(self.studio.safe_target("a.nmt")).endswith(
+            "music/a.nmt"))
+        self.assertTrue(str(self.studio.safe_target("a.nmtinst")).endswith(
+            "instruments/a.nmtinst"))
+
+    def test_hostile_characters_are_refused(self):
+        for bad in ("a;rm -rf.nmt", "a$(x).nmt", "a\nb.nmt", "a b.nmt",
+                    "-a.nmt"):
+            with self.subTest(name=bad):
+                with self.assertRaises(self.studio.ImportRejected):
+                    self.studio.safe_target(bad)
+
+    def test_an_oversized_upload_is_refused(self):
+        big = b"x" * (self.studio.MAX_UPLOAD_BYTES + 1)
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.import_files([("big.nmt", big)])
+        self.assertIn("larger than", caught.exception.reason)
+
+    def test_a_rejection_tells_the_executive_what_to_do(self):
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.safe_target("score.mid")
+        self.assertTrue(caught.exception.action,
+                        "a rejection with no action is a dead end")
+
+
+class HostImportBehaviour(_Restores):
+    """Overwrite confirmation, dependency order, and diagnostics."""
+
+    def setUp(self):
+        from nmt import studio
+        self.studio = studio
+        self.made = []
+
+    def tearDown(self):
+        for path in self.made:
+            if path.exists():
+                path.unlink()
+
+    def track(self, relative):
+        path = ROOT / relative
+        self.made.append(path)
+        return path
+
+    def test_an_existing_file_is_not_overwritten_without_confirmation(self):
+        name = "hmp5r1_dupe.nmt"
+        self.track("music/" + name)
+        body = (ROOT / SOURCE).read_bytes()
+        first = self.studio.import_files([(name, body)])
+        self.assertEqual(first["accepted"], 1)
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.import_files([(name, body)])
+        self.assertIn("already exist", caught.exception.reason)
+        self.assertIn("confirm", caught.exception.action)
+        again = self.studio.import_files([(name, body)], overwrite=True)
+        self.assertEqual(again["replaced"], ["music/" + name])
+
+    def test_nothing_is_written_when_any_name_is_refused(self):
+        """A partial import would leave half a delivery on disk."""
+        good = "hmp5r1_partial.nmt"
+        target = self.track("music/" + good)
+        with self.assertRaises(self.studio.ImportRejected):
+            self.studio.import_files([(good, b"x"), ("../evil.nmt", b"y")])
+        self.assertFalse(target.exists(),
+                         "a refused delivery still wrote a file")
+
+    def test_a_library_and_its_composition_import_together(self):
+        """The point of importing a DELIVERY rather than a file: libraries are
+        written first, so a composition naming one resolves immediately."""
+        audition = ROOT / "build/gen/auditions/lead_clear.nmt"
+        if not audition.exists():
+            self.skipTest("run tools/audition.py first")
+        composition = audition.read_text().replace(
+            "#IMPORT instruments", '#IMPORT "hmp5r1_lib.nmtinst"')
+        library = (ROOT / "instruments/pulse.nmtinst").read_text()
+        self.track("music/hmp5r1_theme.nmt")
+        self.track("instruments/hmp5r1_lib.nmtinst")
+        result = self.studio.import_files(
+            [("hmp5r1_theme.nmt", composition.encode()),
+             ("hmp5r1_lib.nmtinst", library.encode())], overwrite=True)
+        self.assertEqual(result["rejected"], 0,
+                         [r.get("error") for r in result["imported"]])
+        self.assertEqual(result["accepted"], 2)
+        self.assertIn("music/hmp5r1_theme.nmt", result["compositions"])
+
+    def test_a_missing_dependency_is_diagnosed_not_hidden(self):
+        broken = (ROOT / SOURCE).read_text().replace(
+            "#IMPORT instruments", '#IMPORT "hmp5r1_absent.nmtinst"')
+        self.track("music/hmp5r1_broken.nmt")
+        result = self.studio.import_files(
+            [("hmp5r1_broken.nmt", broken.encode())], overwrite=True)
+        row = result["imported"][0]
+        self.assertFalse(row["ok"])
+        self.assertIn("no such instrument library", row["error"])
+        self.assertIn("Tried:", row["error"])
+        self.assertTrue(row["action"])
+
+    def test_an_invalid_composition_names_its_line(self):
+        self.track("music/hmp5r1_invalid.nmt")
+        bad = (ROOT / SOURCE).read_text().replace("#IMPORT", "#IMPROT")
+        result = self.studio.import_files(
+            [("hmp5r1_invalid.nmt", bad.encode())], overwrite=True)
+        self.assertFalse(result["imported"][0]["ok"])
+        self.assertIn("hmp5r1_invalid.nmt", result["imported"][0]["error"])
+
+    def test_the_library_directory_is_searched_last(self):
+        """Added so a delivered library resolves by bare name. It must be the
+        LAST candidate, so no composition that resolves today resolves
+        differently -- it can only succeed where it previously failed."""
+        source = (ROOT / "nmt/mml.py").read_text()
+        self.assertIn("is tried LAST", source)
+        index = source.index("for base in (self._search_root")
+        order = source[index:index + 260]
+        self.assertLess(order.index("pathlib.Path.cwd()"),
+                        order.index("library_dir"))
+
+
+class HostExportSurface(unittest.TestCase):
+    """WP B: every required format, downloadable, correctly labelled."""
+
+    def setUp(self):
+        from nmt import studio
+        self.studio = studio
+
+    def test_every_mandated_format_exists(self):
+        for required in ("wav", "nsf", "fstext", "mp3", "json"):
+            self.assertIn(required, self.studio.EXPORT_FORMATS, required)
+
+    def test_an_unknown_format_is_refused_with_the_options(self):
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.export_bytes(SOURCE, "flac")
+        self.assertIn("wav", caught.exception.action)
+
+    def test_an_unknown_solo_channel_is_refused(self):
+        with self.assertRaises(self.studio.ImportRejected) as caught:
+            self.studio.export_bytes(SOURCE, "wav", solo="pulse9")
+        self.assertIn("pulse9", caught.exception.reason)
+
+    def test_a_text_export_needs_no_backend(self):
+        data, content_type, filename, _notes = self.studio.export_bytes(
+            SOURCE, "fstext")
+        self.assertTrue(data.startswith(b"Project "))
+        self.assertTrue(filename.endswith("_famistudio.txt"))
+        self.assertIn("text/plain", content_type)
+
+    def test_an_isolated_export_is_named_and_labelled(self):
+        if not self.studio.playback.EmulatorBackend.find_library():
+            self.skipTest("playback backend not built")
+        _data, _ct, filename, notes = self.studio.export_bytes(
+            SOURCE, "wav", solo="triangle")
+        self.assertIn("triangle_only", filename)
+        self.assertTrue(any("AUDITION" in n for n in notes))
+
+    def test_a_qualification_export_states_its_evidence(self):
+        data, _ct, filename, _notes = self.studio.export_bytes(SOURCE, "json")
+        report = json.loads(data)
+        self.assertIn("evidence_state", report)
+        self.assertIn("verdict", report)
+        self.assertTrue(filename.endswith("_qualification.json"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -115,7 +115,7 @@ def copy_into(source, out, files):
         files.append(rel.as_posix())
 
 
-def build(out_dir="build/dist"):
+def build(out_dir="build/dist", for_platform=None):
     out = ROOT / out_dir
     if out.exists():
         shutil.rmtree(out)
@@ -127,8 +127,10 @@ def build(out_dir="build/dist"):
         if (ROOT / doc).exists():
             copy_into(ROOT / doc, out, files)
 
-    # Platform-specific: the launcher and nothing else.
-    launcher = plat.write_launcher(out)
+    # Platform-specific: the launcher and nothing else. Which is what lets a
+    # macOS or Windows package be produced from any host -- there is nothing
+    # else in the package that could be wrong for the target.
+    launcher = plat.write_launcher(out, for_platform=for_platform)
     files.append(launcher.name)
     install = out / "install.sh"
     install.write_text(INSTALL_SH)
@@ -138,6 +140,7 @@ def build(out_dir="build/dist"):
     manifest = {
         "package": "NMT Studio",
         "built_on": plat.label(),
+        "built_for_platform": for_platform or plat.name(),
         "built_for": "any platform -- the toolkit is shared; only the "
                      "launcher and the dependency notes differ",
         "platform_specific_files": [launcher.name],
@@ -176,21 +179,45 @@ def build(out_dir="build/dist"):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default="build/dist")
+    ap.add_argument("--for", dest="for_platform",
+                    choices=("macos", "linux", "windows"),
+                    help="build for a platform other than this host's; only "
+                         "the launcher differs")
+    ap.add_argument("--all-platforms", action="store_true",
+                    help="build one package per platform")
     ap.add_argument("--json-out")
     args = ap.parse_args(argv)
-    manifest, out = build(args.out)
-    total = sum(e["bytes"] for e in manifest["files"].values())
-    print("NMT Studio distribution: %d files, %.1f MiB in %s"
-          % (manifest["file_count"], total / 1048576.0,
-             out.relative_to(ROOT)))
-    print("  built on %s; platform-specific: %s"
-          % (manifest["built_on"],
-             ", ".join(manifest["platform_specific_files"])))
+    # The friendly names used on the command line, mapped to the platform
+    # constants. `macos` is `darwin` and `windows` is `win32`; spelling them
+    # the friendly way on the command line and the real way internally keeps
+    # both readable.
+    KEYS = {"macos": plat.MACOS, "linux": plat.LINUX,
+            "windows": plat.WINDOWS}
+    if args.all_platforms:
+        targets = [(KEYS["macos"], args.out + "-macos"),
+                   (KEYS["linux"], args.out + "-linux"),
+                   (KEYS["windows"], args.out + "-windows")]
+    elif args.for_platform:
+        targets = [(KEYS[args.for_platform], args.out)]
+    else:
+        targets = [(None, args.out)]
+
+    manifests = []
+    for key, out_dir in targets:
+        manifest, out = build(out_dir, for_platform=key)
+        manifests.append(manifest)
+        total = sum(e["bytes"] for e in manifest["files"].values())
+        print("NMT Studio distribution for %-8s %d files, %.2f MiB in %s"
+              % (manifest["built_for_platform"], manifest["file_count"],
+                 total / 1048576.0, out.relative_to(ROOT)))
+        print("   platform-specific: %s"
+              % ", ".join(manifest["platform_specific_files"]))
     print("  no compiled binaries -- install.sh builds the backend on target")
     if args.json_out:
         p = pathlib.Path(args.json_out)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(manifest, indent=2) + "\n")
+        p.write_text(json.dumps(manifests if len(manifests) > 1
+                                else manifests[0], indent=2) + "\n")
     return 0
 
 

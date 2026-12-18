@@ -76,6 +76,21 @@ The platform tables cover it — `gme.dll`, a `.bat` launcher, PowerShell for
 command-line audio — and **it has not been executed**. Recorded as untested
 rather than claimed.
 
+## Which package
+
+`make dist` builds one per platform. The **shared content is byte-identical**
+across all three — verified file by file — and only the launcher differs:
+
+| Package | Launcher |
+|---|---|
+| `build/dist-macos` | `NMT Studio.command` |
+| `build/dist-linux` | `nmt-studio.sh` |
+| `build/dist-windows` | `NMT Studio.bat` |
+
+That is the amendment's rule made visible: there is nothing else in a package
+that could be wrong for the target, which is why one can be produced for any
+platform from any host.
+
 ## Verifying the package
 
 ```sh

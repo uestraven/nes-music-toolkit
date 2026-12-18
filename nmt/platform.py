@@ -157,12 +157,21 @@ LAUNCHER = {
 }
 
 
-def write_launcher(directory):
-    """A double-clickable launcher appropriate to this platform."""
-    filename, body = LAUNCHER[name()]
+def write_launcher(directory, for_platform=None):
+    """A double-clickable launcher.
+
+    `for_platform` builds one for a platform other than this host's, so a
+    package can be produced for macOS or Windows from anywhere. The launcher
+    is the ONLY platform-specific file in a distribution, which is what makes
+    that possible at all.
+    """
+    key = for_platform or name()
+    if key not in LAUNCHER:
+        raise ValueError("unknown platform %r" % key)
+    filename, body = LAUNCHER[key]
     path = pathlib.Path(directory) / filename
     path.write_text(body)
-    if name() != WINDOWS:
+    if key != WINDOWS:
         path.chmod(0o755)
     return path
 

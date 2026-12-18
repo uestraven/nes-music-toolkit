@@ -223,7 +223,7 @@ studio-controls:
 # The Executive distribution package.
 dist: gme
 	@$(LOCK) "distribution" -- $(PY) tools/make_distribution.py \
-	  --json-out build/gen/distribution.json
+	  --all-platforms --json-out build/gen/distribution.json
 
 # Open NMT Studio. Bound to loopback; the browser plays the audio.
 studio: gme
@@ -370,7 +370,7 @@ qualify: clean
 	  music/demo_village.nmt -o build/export_solo --solo triangle \
 	  --fade-ms 1500 --no-rom --no-mp3
 	@$(LOCK) "qualify: distribution" -- $(PY) tools/make_distribution.py \
-	  --json-out build/gen/distribution.json
+	  --all-platforms --json-out build/gen/distribution.json
 	@$(LOCK) "qualify: host performance" -- \
 	  $(PY) tools/measure_performance.py \
 	  --json-out build/gen/performance.json

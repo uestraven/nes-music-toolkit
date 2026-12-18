@@ -370,8 +370,16 @@ class Parser:
                            lineno, 1, self.source)
         tried = []
         target = None
+        # The repository's canonical instrument directory is tried LAST, after
+        # every existing location, so no composition that resolves today
+        # resolves differently -- this can only succeed where it previously
+        # failed. It exists so that a delivery whose library is imported into
+        # `instruments/` resolves when the composition names it by bare file
+        # name, which is what a Music Agent naturally writes.
+        library_dir = pathlib.Path(__file__).resolve().parent.parent \
+            / "instruments"
         for base in (self._search_root, self._search_root.parent,
-                     pathlib.Path.cwd()):
+                     pathlib.Path.cwd(), library_dir):
             candidate = (base / spec)
             tried.append(candidate.as_posix())
             if candidate.exists():

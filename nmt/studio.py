@@ -39,6 +39,7 @@ something, and "starts with the right directory" is not that check.
 """
 import html
 import json
+import re
 import mimetypes
 import pathlib
 import socketserver
@@ -299,6 +300,131 @@ def compare_revisions(a, b):
     }
 
 
+# ------------------------------------------------------------------ import
+# A FILENAME ARRIVING FROM A BROWSER IS UNTRUSTED. It is reduced to its base
+# name, checked against an allowed extension, and checked against a
+# conservative character set. "Starts with the right directory" is not a check
+# -- `../../etc/cron.d/x.nmt` has the right suffix -- and neither is trusting
+# the browser to send something sane.
+SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,78}$")
+IMPORTABLE = {".nmt": "music", ".nmtinst": "instruments"}
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+
+
+class ImportRejected(Exception):
+    """A rejection the Executive can act on, not a traceback."""
+
+    def __init__(self, reason, action=None):
+        super().__init__(reason)
+        self.reason = reason
+        self.action = action
+
+
+def safe_target(filename):
+    """Where an uploaded file may be written, or a rejection explaining why."""
+    name = pathlib.PurePosixPath(str(filename).replace("\\", "/")).name
+    if not name or name != filename:
+        # Any directory component at all is a refusal, not a cleanup: a client
+        # sending one is not doing what this endpoint is for.
+        raise ImportRejected(
+            "the file name %r contains a path" % filename,
+            "send a plain file name")
+    suffix = pathlib.PurePosixPath(name).suffix.lower()
+    if suffix not in IMPORTABLE:
+        raise ImportRejected(
+            "%s is not an importable file type" % (suffix or "a file with no "
+                                                   "extension"),
+            "NMT Studio imports .nmt compositions and .nmtinst instrument "
+            "libraries")
+    if not SAFE_NAME.match(name):
+        raise ImportRejected(
+            "the file name %r has characters this toolkit will not write"
+            % name,
+            "use letters, digits, dots, dashes and underscores")
+    return ROOT / IMPORTABLE[suffix] / name
+
+
+def import_files(uploads, overwrite=False):
+    """Write uploaded compositions and libraries, then validate them.
+
+    `uploads` is a list of (filename, bytes). Instrument libraries are written
+    FIRST, so that a composition arriving with its dependencies in one drop
+    can resolve them immediately -- which is the whole point of importing a
+    delivery rather than a file.
+
+    Nothing is written until every name is accepted and every overwrite is
+    confirmed: a partial import that left half a delivery on disk would be
+    worse than a refusal.
+    """
+    planned = []
+    for filename, data in uploads:
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise ImportRejected(
+                "%s is %.1f MB, larger than this endpoint accepts"
+                % (filename, len(data) / 1048576.0),
+                "compositions and libraries are text and are far smaller "
+                "than %d MB" % (MAX_UPLOAD_BYTES // 1048576))
+        planned.append((safe_target(filename), data, filename))
+
+    existing = [t for t, _d, _f in planned if t.exists()]
+    if existing and not overwrite:
+        raise ImportRejected(
+            "%s already exist(s)"
+            % ", ".join(t.relative_to(ROOT).as_posix() for t in existing),
+            "confirm the overwrite to replace it, or rename the file")
+
+    # Libraries before compositions.
+    planned.sort(key=lambda row: 0 if row[0].suffix == ".nmtinst" else 1)
+    written = []
+    replaced = []
+    for target, data, _filename in planned:
+        if target.exists():
+            replaced.append(target.relative_to(ROOT).as_posix())
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        written.append(target)
+
+    # Validate AFTER writing, because a composition's dependencies may be in
+    # the same delivery, and report per file so a bad one names itself.
+    results = []
+    for target in written:
+        relative = target.relative_to(ROOT).as_posix()
+        row = {"file": relative, "kind": IMPORTABLE[target.suffix.lower()],
+               "replaced": relative in replaced}
+        if target.suffix.lower() == ".nmt":
+            try:
+                score = mml.parse_file(target)
+                row.update({"ok": True, "title": score.title,
+                            "asset_id": score.asset_id,
+                            "length_frames": score.length_frames,
+                            "instruments": [i.name for i in
+                                            score.instruments]})
+            except (mml.MMLError, ir.IRError) as exc:
+                row.update({"ok": False, "error": str(exc),
+                            "action": "fix the source, or send the "
+                                      "instrument library it imports"})
+        else:
+            from . import instrument as inst_mod
+            try:
+                library = inst_mod.parse_file(target)
+                row.update({"ok": True,
+                            "definitions": [d.name for d in library]})
+            except inst_mod.InstrumentError as exc:
+                row.update({"ok": False, "error": str(exc),
+                            "action": "fix the definition"})
+        results.append(row)
+
+    return {
+        "imported": results,
+        "accepted": sum(1 for r in results if r.get("ok")),
+        "rejected": sum(1 for r in results if not r.get("ok")),
+        "replaced": replaced,
+        "compositions": compositions(),
+        "note": "Instrument libraries are written before compositions so a "
+                "delivery that includes both resolves in one import.",
+    }
+
+
 def famistudio_export(source):
     """WP K step 3: write FamiStudio Text beside the composition.
 
@@ -379,6 +505,100 @@ def render_audio(source, mute=(), loops=1):
     return render, info
 
 
+# ------------------------------------------------------------------ export
+EXPORT_FORMATS = {
+    "wav": ("audio/wav", ".wav", "lossless listening"),
+    "mp3": ("audio/mpeg", ".mp3", "convenient review"),
+    "nsf": ("audio/x-nsf", ".nsf", "NES music playback"),
+    "fstext": ("text/plain; charset=utf-8", "_famistudio.txt",
+               "FamiStudio Text, for external editing"),
+    "json": ("application/json", "_qualification.json",
+             "machine-readable qualification"),
+    "ir": ("application/json", ".json", "canonical representation"),
+}
+
+
+def export_bytes(source, fmt, loops=1, solo=None):
+    """One export, as (bytes, content type, download filename, notes).
+
+    Everything is produced by the SAME pipeline the studio plays through --
+    no separate export path exists, so a downloaded WAV is the audio that was
+    auditioned rather than something regenerated by other means.
+    """
+    if fmt not in EXPORT_FORMATS:
+        raise ImportRejected("unknown export format %r" % fmt,
+                             "choose one of: %s"
+                             % ", ".join(sorted(EXPORT_FORMATS)))
+    path = resolve(source)
+    stem = path.stem
+    content_type, suffix, _why = EXPORT_FORMATS[fmt]
+    notes = []
+
+    mute = ()
+    if solo:
+        if solo not in playback.CHANNELS:
+            raise ImportRejected("unknown channel %r" % solo,
+                                 "choose one of: %s"
+                                 % ", ".join(c for c in playback.CHANNELS
+                                             if c != "dmc"))
+        mute = tuple(c for c in playback.CHANNELS if c != solo)
+        stem = "%s_%s_only" % (stem, solo)
+        notes.append("An isolated-channel render is an AUDITION artifact, "
+                     "not the canonical production mix.")
+
+    if fmt in ("wav", "mp3"):
+        render, _info = produce.render(path, loops=loops, mute=mute)
+        notes.append("%s, %d loop(s)" % (render.provenance, loops))
+        import io
+        import wave as wave_mod
+        buffer = io.BytesIO()
+        with wave_mod.open(buffer, "wb") as out:
+            out.setnchannels(render.channels)
+            out.setsampwidth(2)
+            out.setframerate(render.rate)
+            out.writeframes(render.samples)
+        data = buffer.getvalue()
+        if fmt == "mp3":
+            import shutil
+            import subprocess
+            import tempfile
+            if shutil.which("ffmpeg") is None:
+                raise ImportRejected(
+                    "MP3 export needs ffmpeg and it is not installed",
+                    "export WAV instead, or install ffmpeg")
+            tmp = pathlib.Path(tempfile.mkdtemp())
+            wav_path = tmp / "a.wav"
+            mp3_path = tmp / "a.mp3"
+            wav_path.write_bytes(data)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
+                            "-i", str(wav_path), "-codec:a", "libmp3lame",
+                            "-q:a", "4", str(mp3_path)], check=True)
+            data = mp3_path.read_bytes()
+        return data, content_type, stem + suffix, notes
+
+    if fmt == "nsf":
+        nsf, info = produce.build_nsf(path)
+        notes.append("playback artifact %s"
+                     % ("reused from cache" if info["cached"] else "built now"))
+        return nsf.read_bytes(), content_type, stem + suffix, notes
+
+    score = mml.parse_file(path)
+    if fmt == "fstext":
+        from . import emit_fstext
+        notes.append("FORMAT-VERIFIED interchange; the .nmt remains the "
+                     "source of record until a revision is promoted.")
+        return (emit_fstext.emit(score).encode(), content_type,
+                stem + suffix, notes)
+    if fmt == "ir":
+        return score.to_json().encode(), content_type, stem + suffix, notes
+
+    report = qualification(source)
+    report["exported_for"] = source
+    notes.append("Reports measured evidence or states that there is none.")
+    return (json.dumps(report, indent=2).encode(), content_type,
+            stem + suffix, notes)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "NMTStudio/1.0"
 
@@ -399,6 +619,49 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        """Uploads. `multipart/form-data` from the page's file input and its
+        drop target; a single raw body is also accepted so the endpoint can be
+        exercised without a browser."""
+        parsed = urllib.parse.urlparse(self.path)
+        query = urllib.parse.parse_qs(parsed.query)
+        if parsed.path != "/api/import":
+            return self._send(404, {"error": "no such route",
+                                    "route": parsed.path})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length <= 0:
+                raise ImportRejected("no file was sent",
+                                     "choose a .nmt or .nmtinst file")
+            if length > MAX_UPLOAD_BYTES * 8:
+                raise ImportRejected(
+                    "the upload is larger than this endpoint accepts",
+                    "import compositions and libraries, which are text")
+            body = self.rfile.read(length)
+            content_type = self.headers.get("Content-Type") or ""
+            if content_type.startswith("multipart/form-data"):
+                uploads = _parse_multipart(body, content_type)
+            else:
+                name = query.get("filename", [""])[0]
+                if not name:
+                    raise ImportRejected(
+                        "a raw upload needs ?filename=",
+                        "or send multipart/form-data, which carries the name")
+                uploads = [(name, body)]
+            if not uploads:
+                raise ImportRejected("no file parts were found",
+                                     "attach at least one file")
+            overwrite = query.get("overwrite", ["0"])[0] in ("1", "true",
+                                                             "yes")
+            return self._send(200, import_files(uploads,
+                                                overwrite=overwrite))
+        except ImportRejected as exc:
+            return self._send(400, {"error": exc.reason,
+                                    "action": exc.action})
+        except Exception as exc:                            # noqa: BLE001
+            return self._send(500, {"error": "the import failed",
+                                    "detail": str(exc)})
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(parsed.query)
@@ -416,6 +679,29 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/compare":
                 return self._send(200, compare_revisions(query["a"][0],
                                                          query["b"][0]))
+            if route == "/api/export":
+                fmt = query.get("format", ["wav"])[0]
+                loops = max(1, min(8, int(query.get("loops", ["1"])[0])))
+                solo = query.get("solo", [None])[0] or None
+                data, content_type, filename, notes = export_bytes(
+                    query["src"][0], fmt, loops=loops, solo=solo)
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(data)))
+                # The header that makes a browser SAVE rather than play it.
+                self.send_header("Content-Disposition",
+                                 'attachment; filename="%s"' % filename)
+                if notes:
+                    self.send_header("X-NMT-Note", " | ".join(notes))
+                self.end_headers()
+                return self.wfile.write(data)
+            if route == "/api/export-formats":
+                return self._send(200, {
+                    "formats": {k: {"content_type": v[0], "suffix": v[1],
+                                    "purpose": v[2]}
+                                for k, v in EXPORT_FORMATS.items()},
+                    "channels": [c for c in playback.CHANNELS if c != "dmc"],
+                })
             if route == "/api/famistudio-export":
                 return self._send(200,
                                   famistudio_export(query["src"][0]))
@@ -458,6 +744,9 @@ class Handler(BaseHTTPRequestHandler):
                     out.writeframes(render.samples)
                 return self._send(200, buffer.getvalue(), "audio/wav")
             return self._send(404, {"error": "no such route", "route": route})
+        except ImportRejected as exc:
+            return self._send(400, {"error": exc.reason,
+                                    "action": exc.action})
         except KeyError as exc:
             return self._send(400, {
                 "error": "unknown composition",
@@ -471,6 +760,34 @@ class Handler(BaseHTTPRequestHandler):
         except (produce.ProduceError, playback.PlaybackError) as exc:
             return self._send(503, {"error": "playback is unavailable",
                                     "detail": str(exc)})
+
+
+def _parse_multipart(body, content_type):
+    """The file parts of a multipart/form-data body.
+
+    Written here rather than with `cgi`, which was removed from the standard
+    library in Python 3.13 and would have been a dependency on a module that
+    no longer exists. `email` parses MIME and is still in the library, which is
+    what this uses.
+    """
+    import email
+    header = "Content-Type: %s\r\nMIME-Version: 1.0\r\n\r\n" % content_type
+    message = email.message_from_bytes(header.encode() + body)
+    uploads = []
+    if not message.is_multipart():
+        raise ImportRejected("the upload is not multipart/form-data",
+                             "attach the file with a file input")
+    for part in message.walk():
+        if part.is_multipart():
+            continue
+        filename = part.get_filename()
+        if not filename:
+            continue
+        payload = part.get_payload(decode=True)
+        if payload is None:
+            continue
+        uploads.append((filename, payload))
+    return uploads
 
 
 class Server(socketserver.ThreadingMixIn, HTTPServer):
@@ -548,6 +865,15 @@ PAGE = """<!DOCTYPE html>
  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;
    border:1px solid var(--line)}
  audio{width:100%;margin-top:8px}
+ #importbar{padding:10px 12px;border-bottom:1px solid var(--line)}
+ #importbar button{width:100%}
+ #drop{position:fixed;inset:0;background:rgba(20,24,34,.92);display:none;
+   align-items:center;justify-content:center;z-index:50;font-size:18px;
+   border:3px dashed var(--p1)}
+ #drop.on{display:flex}
+ .imp{font-size:12px;padding:6px 12px;border-bottom:1px solid var(--line)}
+ .imp.bad{color:var(--warn)}
+ .imp.good{color:var(--tri)}
  .tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
  .tabs button{background:none;border:0;color:var(--dim);padding:7px 12px;
    cursor:pointer;font:inherit;border-bottom:2px solid transparent}
@@ -558,8 +884,17 @@ PAGE = """<!DOCTYPE html>
   <span class="tag" id="prov">\u2014</span>
   <span class="tag" style="margin-left:auto" id="status">ready</span>
 </header>
+<div id="drop">Drop .nmt compositions and .nmtinst libraries to import</div>
 <main>
-  <aside id="list"></aside>
+  <aside>
+    <div id="importbar">
+      <button class="act" id="pick">\u2b06 Import composition\u2026</button>
+      <input type="file" id="file" multiple accept=".nmt,.nmtinst"
+             style="display:none">
+      <p class="tag" id="droppy">or drop .nmt / .nmtinst files anywhere</p>
+    </div>
+    <div id="list"></div>
+  </aside>
   <section id="work"><p class="muted">Choose a composition on the left.</p></section>
 </main>
 <script>
@@ -581,7 +916,7 @@ async function api(path){
   return j;
 }
 
-async function boot(){
+async function boot(select){
   const {compositions} = await api('/api/list');
   const list = $('#list'); list.innerHTML='';
   compositions.forEach(src=>{
@@ -590,7 +925,10 @@ async function boot(){
     b.onclick=()=>open_(src);
     b.dataset.src=src; list.appendChild(b);
   });
-  if(compositions.length) open_(compositions[0]);
+  const want = (select && compositions.includes(select)) ? select
+             : (current && compositions.includes(current) ? current
+             : compositions[0]);
+  if(want) open_(want);
 }
 
 async function open_(src){
@@ -633,6 +971,15 @@ function draw(){
         c==='triangle'?'Triangle':'Noise'}</button>`).join('')}
      <button class="act" id="clear">All channels</button>
    </div>
+   <div class="row" id="exportrow">
+     <span class="tag">Export</span>
+     <button class="act" data-x="wav">WAV</button>
+     <button class="act" data-x="nsf">NSF</button>
+     <button class="act" data-x="fstext">FamiStudio Text</button>
+     <button class="act" data-x="mp3">MP3</button>
+     <button class="act" data-x="json">Qualification JSON</button>
+     <span class="tag" id="xnote"></span>
+   </div>
    <div id="player"></div>
    <div id="body"></div>`;
   w.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
@@ -649,6 +996,20 @@ function draw(){
       draw();
     };
     b.title='click to mute, shift-click to solo';
+  });
+  w.querySelectorAll('[data-x]').forEach(b2=>b2.onclick=()=>{
+    const loops = $('#loops') ? $('#loops').value : 1;
+    const solo = soloed ? '&solo='+soloed : '';
+    const url='/api/export?src='+encodeURIComponent(current)+
+      '&format='+b2.dataset.x+'&loops='+loops+solo;
+    // A download, not a navigation: the server sets Content-Disposition and
+    // the browser saves it wherever the Executive's downloads go.
+    const a2=document.createElement('a'); a2.href=url; a2.download='';
+    document.body.appendChild(a2); a2.click(); a2.remove();
+    $('#xnote').textContent = (b2.dataset.x==='wav'||b2.dataset.x==='mp3')
+      ? (soloed? 'downloading '+soloed+' only \u2014 an audition artifact'
+               : 'downloading '+loops+' loop(s) of the full arrangement')
+      : 'downloading\u2026';
   });
   if(tab==='arrange') drawArrange();
   if(tab==='instruments') drawInstruments();
@@ -835,9 +1196,66 @@ function playInto(where, src){
   audio.play().catch(()=>{});
 }
 
+async function sendFiles(files, overwrite){
+  if(!files || !files.length) return;
+  const form = new FormData();
+  [...files].forEach(f=>form.append('f', f, f.name));
+  status('importing '+files.length+' file(s)\u2026');
+  const r = await fetch('/api/import'+(overwrite?'?overwrite=1':''),
+                        {method:'POST', body:form});
+  const j = await r.json();
+  if(!r.ok){
+    // The one case worth a question rather than an error: the file exists.
+    if(/already exist/.test(j.error||'')){
+      if(confirm(j.error+'\n\nReplace it?')) return sendFiles(files, true);
+      status('import cancelled'); return;
+    }
+    status(j.error||'import failed', true);
+    alert((j.error||'import failed')+(j.action? '\n\n'+j.action : ''));
+    return;
+  }
+  report(j);
+  await boot(j.imported.filter(x=>x.ok && x.file.endsWith('.nmt'))
+                       .map(x=>x.file)[0]);
+}
+
+function report(j){
+  const host=$('#importbar');
+  host.querySelectorAll('.imp').forEach(e=>e.remove());
+  j.imported.forEach(r=>{
+    const d=document.createElement('div');
+    d.className='imp '+(r.ok?'good':'bad');
+    d.textContent=(r.ok?'\u2713 ':'\u2717 ')+r.file.split('/').pop()+
+      (r.ok? (r.title? ' \u2014 '+r.title
+             : (r.definitions? ' \u2014 '+r.definitions.length+' instrument(s)':''))
+           : ' \u2014 '+(r.error||'').split(': ').slice(-1)[0].slice(0,70));
+    if(!r.ok && r.action) d.title=r.action;
+    host.appendChild(d);
+  });
+  status(j.accepted+' imported'+(j.rejected? ', '+j.rejected+' rejected':''),
+         j.rejected>0);
+}
+
+function wireImport(){
+  $('#pick').onclick=()=>$('#file').click();
+  $('#file').onchange=e=>{ sendFiles(e.target.files); e.target.value=''; };
+  const veil=$('#drop');
+  let depth=0;
+  window.addEventListener('dragenter',e=>{
+    e.preventDefault(); depth++; veil.classList.add('on'); });
+  window.addEventListener('dragover',e=>e.preventDefault());
+  window.addEventListener('dragleave',e=>{
+    depth--; if(depth<=0){ depth=0; veil.classList.remove('on'); } });
+  window.addEventListener('drop',e=>{
+    e.preventDefault(); depth=0; veil.classList.remove('on');
+    sendFiles(e.dataTransfer.files);
+  });
+}
+
 function play(){ playInto('#player', current); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+wireImport();
 boot();
 </script></body></html>
 """

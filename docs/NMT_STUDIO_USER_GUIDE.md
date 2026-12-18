@@ -21,6 +21,29 @@ Stop it with Ctrl-C.
 Every `.nmt` in `music/` is listed down the left. Click one. There is no File
 dialog to navigate and nothing to import.
 
+### 1a. Receive a composition from the Music Agent
+
+**You do not need to move files into any directory.** Either:
+
+- press **⬆ Import composition…** at the top left and choose the files, or
+- **drag them anywhere onto the window** — the whole page is a drop target.
+
+Drop the `.nmt` **and any `.nmtinst` instrument libraries together**, in one
+go. Libraries are written first, so a composition that depends on one resolves
+immediately. Each file reports back under the button: a tick with its title, or
+a cross with what is wrong and what to do about it.
+
+If a file of that name already exists you are **asked before anything is
+replaced**, and nothing at all is written until you confirm — a refused
+delivery never leaves half of itself behind.
+
+The list refreshes and the newly imported composition is selected, so the next
+thing you do is press Play.
+
+**What it will not accept:** anything that is not a `.nmt` or `.nmtinst`, a
+name containing a path, or a name with unusual characters. Each refusal says
+which rule it broke.
+
 ### 2. Press Play
 The **▶ Play** button renders the composition and plays it. What you hear is
 the **real compiled music** — the same compiler, the same sound engine and the
@@ -68,6 +91,28 @@ Two things there are easy to misread, so they are noted on the page itself:
   triangle channel has no volume control at all;
 - a **noise** instrument's duty envelope is the **mode bit**, not a timbre.
 
+### 5a. Export
+
+The **Export** row sits above the player on every composition:
+
+| Button | What you get |
+|---|---|
+| **WAV** | lossless audio, EMULATOR-RENDERED |
+| **NSF** | NES music file, playable in any chiptune player |
+| **FamiStudio Text** | for editing in FamiStudio |
+| **MP3** | convenient sharing (needs `ffmpeg`) |
+| **Qualification JSON** | the measured figures, machine-readable |
+
+Each one **downloads through your browser** to wherever your downloads go.
+
+Two controls change what an audio export contains:
+
+- **`loops`** — the same selector the player uses, so a two-loop WAV is two
+  loops.
+- **a soloed channel** — shift-click a channel first and the WAV contains only
+  that channel. The file is named for it (`..._triangle_only.wav`) and is
+  **an audition artifact, not the production mix**.
+
 ### 6. Check qualification, and compare revisions
 The **Qualification** tab shows source validation, compiled data size,
 instrument count, measured CPU against the budget, bound classification, audio
@@ -98,5 +143,9 @@ both, so you can compare one layer at a time.
 |---|---|
 | "the playback backend is not built" | `make gme` |
 | "the composition does not compile" | the message names the file, line and column |
-| "unknown composition" | the studio serves only what is in `music/` |
+| "unknown composition" | the studio serves only what is in `music/` — import it first |
+| "… already exist(s)" | a file of that name is there; confirm the replacement or rename it |
+| "is not an importable file type" | only `.nmt` and `.nmtinst` can be imported |
+| "no such instrument library" | the composition imports a library that was not in the delivery; the message lists every path it tried |
+| MP3 export refused | `ffmpeg` is not installed; export WAV instead |
 | nothing is audible | check your browser's own volume and that the page shows `audio: EMULATOR-RENDERED` in the header |
