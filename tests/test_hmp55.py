@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 from nmt import analysis_model, emit_famistudio, harmony, intent, mml  # noqa: E402
 from nmt import findings as F                                       # noqa: E402
 from nmt import register as R                                       # noqa: E402
+from nmt import motifs as MO                                        # noqa: E402
+from nmt import timing                                              # noqa: E402
 from nmt import transitions as T                                    # noqa: E402
 from nmt import voice_leading as VL                                 # noqa: E402
 
@@ -768,3 +770,216 @@ class DataLoopTransitions(unittest.TestCase):
         self.assertEqual(places, [])
         self.assertEqual(len(unavailable), 1)
         self.assertIn("no seam to analyse", unavailable[0]["because"])
+
+
+WATERMILL = {"id": "WATERMILL_MAIN", "degrees": [3, 2, 1, 6],
+             "intervals": [-2, -2, -3], "rhythm": [72, 24, 48, 48],
+             "contour": "descending"}
+
+
+class DataTiming(unittest.TestCase):
+    """WP F: musical time, channel alignment and metadata."""
+
+    def test_the_tick_convention_matches_the_parser(self):
+        """§F.1 says to confirm it before implementing, so it is checked."""
+        import re
+        source = pathlib.Path(mml.__file__).read_text()
+        self.assertIn("beats_per_bar * (4 * state.ticks_per_beat) // beat_unit",
+                      source,
+                      "the analyzer's bar arithmetic is copied from this line; "
+                      "if the parser changed, the analyzer must too")
+
+    def test_the_approved_arrangements_have_no_timing_defects(self):
+        for name in ("mus001_01_periodI", "mus001_02_periodII",
+                     "mus001_03_periodIII"):
+            with self.subTest(composition=name):
+                _s, a = mml.parse_file_with_analysis(
+                    ROOT / ("music/%s.nmt" % name))
+                found, _limitations = timing.analyse(a)
+                self.assertEqual([f for f in found if f.actionable], [])
+
+    def test_an_inherited_loop_marker_is_not_a_defect(self):
+        """§F.2 forbids requiring a redundant marker on every channel."""
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        declared = [c for c, t in a.loop_marks.items() if t is not None]
+        self.assertEqual(len(declared), 1,
+                         "this arrangement declares the loop once, which is "
+                         "the shape the check must accept")
+        marker = [f for f in timing.alignment_findings(a)
+                  if f.finding_id == "TIMING-LOOP-MARKER-001"]
+        self.assertEqual(marker[0].severity, F.PASS)
+        self.assertIn("inherit", " ".join(marker[0].evidence))
+
+    def test_an_unused_channel_is_not_applicable_not_empty(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_03_periodIII.nmt")
+        found = timing.silent_channel_findings(a)
+        noise = [f for f in found if f.channel == "noise"]
+        self.assertEqual(noise[0].severity, F.NOT_APPLICABLE,
+                         "Period III has no noise channel by composition")
+
+    def test_a_declared_role_on_an_empty_channel_is_a_violation(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_03_periodIII.nmt")
+        found = timing.silent_channel_findings(a, {"noise": "percussion"})
+        noise = [f for f in found if f.channel == "noise"]
+        self.assertEqual(noise[0].severity, F.INTENT_VIOLATION)
+
+    def test_the_declared_tempo_is_compared_not_the_realised_one(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        found, _lim = timing.metadata_findings(a)
+        tempo = [f for f in found if f.finding_id == "METADATA-TEMPO-001"]
+        self.assertEqual(tempo[0].severity, F.PASS,
+                         "#TEMPO 100 against a realised 100.16 is the frame "
+                         "grid working, not a defect")
+
+    def test_a_declared_form_is_checked_against_the_music(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI_intro_candidate.nmt")
+        spec = intent.validate({"schema_version": 1,
+                                "form": {"intro_bars": 4, "loop_bars": 28}})
+        found, _lim = timing.metadata_findings(a, intent=spec)
+        form = {f.finding_id: f for f in found
+                if f.finding_id.startswith("METADATA-FORM")}
+        self.assertEqual(form["METADATA-FORM-001"].severity, F.PASS,
+                         "the candidate's introduction is four bars")
+        self.assertEqual(form["METADATA-FORM-002"].severity, F.PASS,
+                         "and its loop is 28")
+
+    def test_a_wrong_declared_form_is_an_intent_violation(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        spec = intent.validate({"schema_version": 1,
+                                "form": {"intro_bars": 4}})
+        found, _lim = timing.metadata_findings(a, intent=spec)
+        form = [f for f in found if f.finding_id == "METADATA-FORM-001"]
+        self.assertEqual(form[0].severity, F.INTENT_VIOLATION,
+                         "the approved arrangement loops from bar 1, so a "
+                         "declared four-bar introduction contradicts it")
+
+    def test_prose_is_reported_as_a_limitation_not_a_rule(self):
+        """§A.2: prose never becomes a requirement."""
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        _found, limitations = timing.metadata_findings(a)
+        self.assertTrue(limitations)
+        self.assertIn("NOT interpreted", limitations[0])
+
+
+class DataMotifIdentity(unittest.TestCase):
+    """WP G: identity, transformation, and what must NOT match."""
+
+    def motif(self):
+        return MO.Motif.from_spec(WATERMILL)
+
+    def analyse(self, name):
+        _s, a = mml.parse_file_with_analysis(ROOT / ("music/%s.nmt" % name))
+        return a, MO.find(a, self.motif())
+
+    def test_a_short_motif_is_refused(self):
+        """Two intervals coincide by accident constantly."""
+        with self.assertRaises(MO.MotifError) as caught:
+            MO.Motif.from_spec({"id": "TOO_SHORT",
+                                "intervals": [-2, -2]}).validate()
+        self.assertIn("at least", str(caught.exception))
+
+    def test_period_one_statements_match_the_documentation(self):
+        """The arrangement's own header states bars 1, 5, 9, 13, 23 and 25."""
+        _a, found = self.analyse("mus001_01_periodI")
+        self.assertEqual([m.bar for m in found], [1, 5, 9, 13, 23, 25])
+        self.assertTrue(all(m.transformation == MO.EXACT for m in found))
+        self.assertTrue(all(m.confidence == "high" for m in found))
+        self.assertTrue(all(m.channel == "pulse1" for m in found))
+
+    def test_period_two_statements_match_the_documentation(self):
+        """Its header states bars 1, 5, 9, 25 -- and says the CONTOUR returns
+        at 7 and 23, which must not be reported as statements."""
+        _a, found = self.analyse("mus001_02_periodII")
+        self.assertEqual([m.bar for m in found], [1, 5, 9, 25])
+        self.assertNotIn(7, [m.bar for m in found],
+                         "bar 7 is a contour return, and a contour is not "
+                         "identity")
+        self.assertNotIn(23, [m.bar for m in found])
+
+    def test_period_three_is_recognised_as_a_reinterpretation(self):
+        """Degrees 3-2-1-6 in C minor, stated at double length."""
+        _a, found = self.analyse("mus001_03_periodIII")
+        kinds = {m.bar: m.transformation for m in found}
+        self.assertEqual(kinds.get(1), MO.AUGMENTED,
+                         "bars 1-4 state the motif at double length")
+        self.assertEqual(kinds.get(5), MO.MODAL,
+                         "bars 5-8 state it at its own rhythm in minor")
+        self.assertTrue(all(m.confidence == "high" for m in found),
+                        "a degree-confirmed reinterpretation is a strong "
+                        "claim, not a resemblance")
+
+    def test_unrelated_descending_melodies_do_not_match(self):
+        """§G.3's explicit requirement, as a discriminating control."""
+        cases = {
+            "descending scale": [79, 77, 76, 74],
+            "descending thirds": [81, 77, 74, 71],
+            "same contour, other degrees": [72, 71, 69, 65],
+            "sequence within the key": [81, 79, 77, 74],
+        }
+        for label, pitches in cases.items():
+            with self.subTest(melody=label):
+                score = _synthetic(pitches)
+                self.assertEqual(
+                    MO.find(score, self.motif()), [],
+                    "%s has the same descending contour and the same note "
+                    "count as the motif, and is not the motif" % label)
+
+    def test_a_contour_alone_never_grounds_a_match(self):
+        for pitches in ([79, 77, 76, 74], [72, 71, 69, 65]):
+            score = _synthetic(pitches)
+            notes = score.channels["pulse1"].pitched
+            intervals = tuple(b.midi - a.midi for a, b in zip(notes,
+                                                              notes[1:]))
+            self.assertEqual(MO.contour_of(intervals), "descending")
+            self.assertEqual(MO.find(score, self.motif()), [])
+
+    def test_a_chromatic_candidate_is_not_claimed(self):
+        """Degrees unreadable means no claim, not a weak one."""
+        score = _synthetic([76, 74, 72, 70])          # Bb4 is chromatic in C
+        self.assertEqual(MO.find(score, self.motif()), [])
+
+    def test_an_absent_motif_is_inconclusive_not_a_denial(self):
+        score = _synthetic([60, 62, 64, 65])
+        found = MO.findings_for(score, self.motif(), [])
+        self.assertEqual(found[0].severity, F.INCONCLUSIVE)
+        self.assertTrue(any("not proof" in e for e in found[0].evidence),
+                        "absence of a match is not proof of absence")
+
+    def test_no_similarity_is_presented_as_a_probability(self):
+        """§G.3 forbids it."""
+        _a, found = self.analyse("mus001_01_periodI")
+        row = found[0].to_dict()
+        self.assertIn("measurement_note", row)
+        self.assertIn("not a probability", row["measurement_note"])
+        self.assertLessEqual(row["interval_similarity"], 1.0)
+
+    def test_every_match_carries_its_location_and_evidence(self):
+        _a, found = self.analyse("mus001_01_periodI")
+        for match in found:
+            self.assertIsNotNone(match.source_location)
+            self.assertIsNotNone(match.source_location.get("line"))
+            self.assertTrue(match.evidence)
+
+
+def _synthetic(pitches, key="C major", durations=(72, 24, 48, 48)):
+    """A four-note melody with no composition behind it, for controls."""
+    score = analysis_model.AnalysisScore(ticks_per_quarter=48,
+                                        time_signature="4/4", key=key)
+    chan = analysis_model.ChannelAnalysis(channel="pulse1", bar_ticks=192)
+    tick = 0
+    for pitch, duration in zip(pitches, durations):
+        chan.moments.append(analysis_model.Moment(
+            channel="pulse1", kind="note", tick=tick, bar=score.bar_of(tick),
+            beat=score.beat_of(tick), duration_ticks=duration,
+            site=analysis_model.Site(line=1), midi=pitch))
+        tick += duration
+    chan.end_tick = tick
+    score.channels["pulse1"] = chan
+    return score
