@@ -1,0 +1,67 @@
+{
+  "gate": "silent-channel audibility",
+  "loops": 2,
+  "compositions": [
+    {
+      "source": "music/mus001_01_periodI_intro_candidate.nmt",
+      "title": "The Watermill Village -- Period I (restored introduction)",
+      "loop_frame": 576,
+      "length_frames": 4608,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 108,
+          "length_frames": 4608,
+          "sounding_blocks": 69,
+          "blocks": 77
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 130,
+          "length_frames": 4608,
+          "sounding_blocks": 76,
+          "blocks": 77
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 118,
+          "length_frames": 4608,
+          "sounding_blocks": 77,
+          "blocks": 77
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 56,
+          "length_frames": 4608,
+          "sounding_blocks": 67,
+          "blocks": 77
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.171509,
+        "pulse2": 0.345337,
+        "triangle": 0.228149,
+        "noise": 0.038452
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    }
+  ],
+  "verdict": "PASSED"
+}

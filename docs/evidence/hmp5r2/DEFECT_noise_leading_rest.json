@@ -1,7 +1,7 @@
 {
   "defect": "a noise phrase whose first row is a rest renders the whole NSF silent",
   "found_by": "the HMP-5-R2 silent-channel audibility gate, on its first run against its own fixtures",
-  "status": "REPORTED, NOT CORRECTED",
+  "status": "SUPERSEDED -- root cause determined under HMP-5-R2.1. This record is the original report, kept for the reproduction and the exclusions it establishes; the determination that the defect lies in Game Music Emu and not in the image, the engine or the data is in the record it points to.",
   "why_not_corrected": [
     "It is not the instrument-initialization defect HMP-5-R2 authorizes correction of. The compiled data is BYTE-IDENTICAL before and after the HMP-5-R2 compiler correction, so the correction neither caused it nor masks it.",
     "The same music data plays correctly through the ROM harness and fails only through the NSF path, so the cause is not established to be in the compiler at all.",
@@ -34,5 +34,6 @@
     "loop_inlining": "the channel-stream head is identical with inline_at_loop on and off"
   },
   "next_step_if_authorized": "bisect the NSF entry path against the ROM path -- they differ in nsf_entry.s versus header.s -- and trace the NSF's init and play routines in the verification emulator rather than in Game Music Emu, which reports nothing.",
-  "coverage": "tests/fixtures/hmp5r2/sc12_triangle_noise_audible.nmt deliberately opens its noise part on a stroke so that SC-12 measures instrument initialization on the triangle and noise channels rather than this unrelated failure."
+  "coverage": "tests/fixtures/hmp5r2/sc12_triangle_noise_audible.nmt deliberately opens its noise part on a stroke so that SC-12 measures instrument initialization on the triangle and noise channels rather than this unrelated failure.",
+  "superseded_by": "docs/evidence/hmp5r2/HMP_AUDIO_002_ROOT_CAUSE.json"
 }

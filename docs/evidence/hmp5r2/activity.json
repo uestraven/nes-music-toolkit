@@ -1,0 +1,2548 @@
+{
+  "verification": "musical activity against the canonical score",
+  "checks": [
+    "note_onsets",
+    "pitches",
+    "rests",
+    "retrigger"
+  ],
+  "frames": "whole composition plus a tail",
+  "window_note": "the whole composition is traced: these checks refuse to pass a note they could not observe, so a prefix would report every arrangement longer than the window as a failure rather than verify its opening",
+  "compositions": [
+    {
+      "source": "music/bench1_quartet.nmt",
+      "title": "Diagnostic 1: Quartet",
+      "length_frames": 481,
+      "frames_traced": 489,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 8
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 18,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 14,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 2
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 10.7
+    },
+    {
+      "source": "music/bench2_envelopes.nmt",
+      "title": "Diagnostic 2: Envelopes",
+      "length_frames": 481,
+      "frames_traced": 489,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope and a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope and a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 17,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 18,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 14,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 17,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 12.9
+    },
+    {
+      "source": "music/bench3_patterns.nmt",
+      "title": "Diagnostic 3: Patterns",
+      "length_frames": 874,
+      "frames_traced": 882,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 63,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 64,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 63,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 16
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 36.9
+    },
+    {
+      "source": "music/bench4_vibrato.nmt",
+      "title": "Diagnostic 4: Vibrato",
+      "length_frames": 1154,
+      "frames_traced": 1162,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 11,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 12,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 2,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 11,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 13,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 14,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 2,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 13,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 34.2
+    },
+    {
+      "source": "music/bench6_stress.nmt",
+      "title": "Diagnostic 6: Stress",
+      "length_frames": 385,
+      "frames_traced": 393,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 63,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope and a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 63,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 63,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope and a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 63,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 63,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 64,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 63,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 9.1
+    },
+    {
+      "source": "music/bench7_expression.nmt",
+      "title": "Diagnostic 7: Expression",
+      "length_frames": 433,
+      "frames_traced": 441,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 8
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 17.5
+    },
+    {
+      "source": "music/bench8_relative.nmt",
+      "title": "Diagnostic 8: Relative",
+      "length_frames": 512,
+      "frames_traced": 520,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 8
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 13.5
+    },
+    {
+      "source": "music/demo_battle.nmt",
+      "title": "Clash of Banners",
+      "length_frames": 768,
+      "frames_traced": 776,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 51,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 51,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 15,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 47,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 48,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 63,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 64,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 63,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 24.0
+    },
+    {
+      "source": "music/demo_character.nmt",
+      "title": "What the River Took",
+      "length_frames": 1536,
+      "frames_traced": 1544,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 23,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 23,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 56,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 56,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 55,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 10,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 12,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 1
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 46.0
+    },
+    {
+      "source": "music/demo_dungeon.nmt",
+      "title": "Beneath the Vaults",
+      "length_frames": 1152,
+      "frames_traced": 1160,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 6,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 24.6
+    },
+    {
+      "source": "music/demo_overworld.nmt",
+      "title": "The Long Road",
+      "length_frames": 1024,
+      "frames_traced": 1032,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 38,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 39,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 38,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 23,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 23.4
+    },
+    {
+      "source": "music/demo_village.nmt",
+      "title": "Hearthlight",
+      "length_frames": 1280,
+      "frames_traced": 1288,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 39,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 4,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 39,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 15,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 27.2
+    },
+    {
+      "source": "music/demo_wayfarer.nmt",
+      "title": "The Wayfarer's Road",
+      "length_frames": 1024,
+      "frames_traced": 1032,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 46,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 46,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 10,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 45,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 14,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 34,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 34,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 30,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 33,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 21.9
+    },
+    {
+      "source": "music/mus001_01_periodI_intro_candidate.nmt",
+      "title": "The Watermill Village -- Period I (restored introduction)",
+      "length_frames": 4608,
+      "frames_traced": 4616,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 108,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 6,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 107,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 130,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 130,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 94,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 129,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 117,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 118,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 56,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 56,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 116,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 55,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 94.1
+    },
+    {
+      "source": "music/mus001_01_periodI.nmt",
+      "title": "The Watermill Village -- Period I",
+      "length_frames": 4608,
+      "frames_traced": 4616,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 107,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 6,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 107,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 130,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 130,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 94,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 129,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 117,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 118,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 56,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 56,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 116,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 55,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 95.2
+    },
+    {
+      "source": "music/mus001_02_periodII.nmt",
+      "title": "The Watermill Village -- Period II",
+      "length_frames": 4928,
+      "frames_traced": 4936,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 103,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 104,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 103,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 48,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 48,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 29,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 47,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 55,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 57,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 1
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 20,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 20,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 48,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 19,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 100.5
+    },
+    {
+      "source": "music/mus001_03_periodIII.nmt",
+      "title": "The Watermill Village -- Period III",
+      "length_frames": 4096,
+      "frames_traced": 4104,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 22,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 22,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 18,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 21,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 13,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 14,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 83.6
+    },
+    {
+      "source": "music/mus001a_candA_p1.nmt",
+      "title": "Barley and Rain -- Period I",
+      "length_frames": 768,
+      "frames_traced": 776,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 25,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 24,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 23,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 15,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 15.9
+    },
+    {
+      "source": "music/mus001a_candA_p2.nmt",
+      "title": "Barley and Rain -- Period II",
+      "length_frames": 1368,
+      "frames_traced": 1376,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 38,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 38,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 38,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 39,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 38,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 23,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 23,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 28.1
+    },
+    {
+      "source": "music/mus001a_candA_p3.nmt",
+      "title": "Barley and Rain -- Period III",
+      "length_frames": 1440,
+      "frames_traced": 1448,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 18,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 19,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 4,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 18,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 6,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 6,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 29.5
+    },
+    {
+      "source": "music/mus001a_candB_p1.nmt",
+      "title": "The Wide Years -- Period I",
+      "length_frames": 1088,
+      "frames_traced": 1096,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 29,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a pitch envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 29,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 63,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 64,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 63,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 22.5
+    },
+    {
+      "source": "music/mus001a_candB_p2.nmt",
+      "title": "The Wide Years -- Period II",
+      "length_frames": 2016,
+      "frames_traced": 2024,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 42,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 43,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 42,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 33,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 34,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 33,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 25,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 27,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 1
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 23,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 41.5
+    },
+    {
+      "source": "music/mus001a_candB_p3.nmt",
+      "title": "The Wide Years -- Period III",
+      "length_frames": 2048,
+      "frames_traced": 2056,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 25,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 3,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 24,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 6,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 42.1
+    },
+    {
+      "source": "music/mus001a_candC_p1.nmt",
+      "title": "Old Stones, Still Water -- Period I",
+      "length_frames": 672,
+      "frames_traced": 680,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 19,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 20,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 19,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "verdict": "NOT APPLICABLE",
+              "detail": "an instrument on this channel defines a arpeggio envelope, which moves the pitch at the attack, so the programmed period is not the bare note's. The oracle verifies this through its arpeggio and pitch-envelope checks."
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 23,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 24,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 15,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 14.5
+    },
+    {
+      "source": "music/mus001a_candC_p2.nmt",
+      "title": "Old Stones, Still Water -- Period II",
+      "length_frames": 1728,
+      "frames_traced": 1736,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 37,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 38,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 37,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 47,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 48,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 47,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 9,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 1
+        },
+        "noise": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 8,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 16,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 7,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 36.2
+    },
+    {
+      "source": "music/mus001a_candC_p3.nmt",
+      "title": "Old Stones, Still Water -- Period III",
+      "length_frames": 1728,
+      "frames_traced": 1736,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 14,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 15,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 2,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 14,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 6,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 6,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 4,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 5,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 0,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 35.3
+    }
+  ],
+  "verdict": "VERIFIED"
+}

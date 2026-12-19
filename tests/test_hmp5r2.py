@@ -400,6 +400,135 @@ class DataStudioExposure(unittest.TestCase):
                       "reading, or the gate is advisory")
 
 
+class DataMusicalActivity(unittest.TestCase):
+    """HMP-5-R2.1: the replacement for the removed attack-count check."""
+
+    def test_the_activity_checks_are_the_oracle_s_own(self):
+        """Not a new instrument. The oracle already asks the right question.
+
+        `check_note_onsets` requires that SOMETHING in the APU changed within
+        one frame of each note the score attacks -- period, volume, duty or the
+        triangle's linear counter. That is re-articulation observed, rather
+        than inferred from one register the engine deliberately avoids
+        rewriting.
+        """
+        import oracle
+        import verify_activity
+        names = dict(oracle.ALL_CHECKS)
+        for check in verify_activity.ACTIVITY_CHECKS:
+            self.assertIn(check, names,
+                          "the activity verification must be built from the "
+                          "oracle's checks, which the negative controls "
+                          "already prove discriminate")
+
+    def test_the_whole_composition_is_traced_not_a_prefix(self):
+        """These checks refuse to pass a note they could not observe.
+
+        Pointed at a prefix they report "past the end of the trace" rather
+        than verifying an opening and calling the arrangement checked, so the
+        trace length must follow the composition.
+        """
+        import verify_activity
+        self.assertIsNone(
+            verify_activity.verify.__defaults__[0],
+            "the default trace length must be the composition's own length, "
+            "not a fixed window")
+
+    def test_a_channel_with_no_instrument_programmes_volume_zero(self):
+        """Why the retrigger check is the one that catches this defect.
+
+        With no instrument selected the engine programmes volume 0, so the
+        period still changes at every note and `note_onsets` PASSES on data
+        whose channel is inaudible. `retrigger` compares the programmed volume
+        against the instrument's own envelope and fails. Recorded because it
+        is the reason the check set is a set.
+        """
+        import verify_activity
+        self.assertIn("retrigger", verify_activity.ACTIVITY_CHECKS,
+                      "note_onsets alone passes on a channel that has no "
+                      "instrument: the period still changes at every note and "
+                      "only the volume is wrong. Measured against the "
+                      "pre-correction compiler, retrigger is the check that "
+                      "failed -- see WP_C_REGRESSION.json")
+        self.assertIn("note_onsets", verify_activity.ACTIVITY_CHECKS)
+
+
+@unittest.skipUnless(HAVE_TOOLCHAIN, "ca65/ld65 needed to build an NSF")
+class RuntimeNsfContainer(unittest.TestCase):
+    """HMP-AUDIO-002: the NSF image is correct; the backend is not."""
+
+    FIXTURE = "defect_noise_leading_rest"
+
+    def nsf_rom(self, name):
+        import nsf_to_rom
+        nsf, _info = produce.build_nsf(FIXTURES / (name + ".nmt"))
+        out = ROOT / "build/hmp5r2/audio002" / (name + "_wrapped.nes")
+        nsf_to_rom.build(nsf, out)
+        return out
+
+    def test_the_wrapper_runs_an_nsf_where_it_can_be_observed(self):
+        """The instrument itself: an NSF image, executed and watched.
+
+        Black-box differential testing against the audio backend reached its
+        limit -- it advances the track, warns about nothing, and emits zero.
+        So the image is run under a machine built to the NSF specification and
+        its register traffic read directly.
+        """
+        import nesemu.nes as nes_mod
+        rom = self.nsf_rom(self.FIXTURE)
+        machine = nes_mod.NES(str(rom), ram_seed=0)
+        machine.reset()
+        machine.run_frames(120)
+        writes = machine.apu_writes
+        self.assertGreater(len(writes), 500,
+                           "the wrapped NSF must actually run: no register "
+                           "traffic means the wrapper, not the image, is what "
+                           "failed")
+        enables = {v for _c, a, v in writes if a == 0x4015}
+        self.assertIn(0x0F, enables,
+                      "the engine must enable the channels under the NSF "
+                      "container exactly as it does on the cartridge")
+
+    def test_the_failing_image_drives_the_pulses_correctly(self):
+        """The finding, stated as an assertion.
+
+        The defect silences every channel in the backend. Under a conformant
+        machine the pulse channels are driven normally, which is what shows
+        the silence cannot come from the image.
+        """
+        import nesemu.nes as nes_mod
+        rom = self.nsf_rom(self.FIXTURE)
+        machine = nes_mod.NES(str(rom), ram_seed=0)
+        machine.reset()
+        machine.run_frames(120)
+        for reg, chan in ((0x4000, "pulse1"), (0x4004, "pulse2")):
+            levels = {v & 0x0F for _c, a, v in machine.apu_writes if a == reg}
+            self.assertTrue(
+                levels - {0},
+                "%s is never programmed above volume 0 under the NSF "
+                "container, which would make the image itself the cause"
+                % chan)
+
+    @unittest.skipUnless(HAVE_EMULATOR, "libgme needed")
+    def test_the_cartridge_plays_what_the_backend_will_not(self):
+        """The production claim, and the limitation beside it.
+
+        The cartridge ROM is the production artifact and plays this data. The
+        audition backend renders it silent. If this test ever fails because
+        the backend HAS played it, the backend was upgraded and
+        docs/evidence/hmp5r2/HMP_AUDIO_002_ROOT_CAUSE.json plus the standing
+        limitation should be retired -- that is a result worth being told
+        about, not a breakage.
+        """
+        render, _info = produce.render(FIXTURES / (self.FIXTURE + ".nmt"),
+                                       loops=1, rate=RATE)
+        self.assertEqual(
+            render.peak(), 0,
+            "the audition backend now plays HMP-AUDIO-002's fixture. Check "
+            "whether the vendored Game Music Emu changed, then retire the "
+            "limitation if it did")
+
+
 @unittest.skipUnless(HAVE_TOOLCHAIN and HAVE_EMULATOR,
                      "ca65/ld65 and libgme are needed for real playback")
 class RuntimeAudibility(unittest.TestCase):

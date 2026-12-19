@@ -61,7 +61,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
 
 .PHONY: help check env music instruments sfx collection lab preview \
         artifacts cpu cpu-demos oracles controls test qualify clean \
-        clean-artifacts capacity sfxqual review audibility \
+        clean-artifacts capacity sfxqual review audibility activity \
         roundtrip interop-controls qualify-imported external-package interop \
         handoff returned playback gme fidelity studio export \
         studio-controls dist
@@ -316,6 +316,14 @@ audibility:
 	@$(LOCK) "audibility" -- $(PY) tools/verify_audibility.py $(MUSIC) \
 	  --json-out build/gen/audibility.json
 
+# Musical activity: for every note the score attacks, did anything in the APU
+# change within a frame of it, and did a re-attack restart the envelope? This
+# replaces the attack-count check HMP-5-R2 removed, and it is the oracle's own
+# checks pointed at the production repertoire -- which they had never covered.
+activity:
+	@$(LOCK) "musical activity" -- $(PY) tools/verify_activity.py $(MUSIC) \
+	  --json-out build/gen/activity.json
+
 sfxqual:
 	@$(LOCK) "sfx qualification" -- $(PY) tools/make_sfxtest.py
 	@$(LOCK) "sfx oracle" -- $(PY) tools/sfx_oracle.py \
@@ -361,6 +369,9 @@ qualify: clean
 	@$(LOCK) "qualify: silent-channel gate" -- \
 	  $(PY) tools/verify_audibility.py $(MUSIC) \
 	  --json-out build/gen/audibility.json
+	@$(LOCK) "qualify: musical activity" -- \
+	  $(PY) tools/verify_activity.py $(MUSIC) \
+	  --json-out build/gen/activity.json
 	@$(LOCK) "qualify: interop round trip" -- $(PY) tools/roundtrip.py $(DEMOS) \
 	  --json-out build/gen/roundtrip.json
 	@$(LOCK) "qualify: interop negative controls" -- \

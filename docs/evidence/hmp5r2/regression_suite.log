@@ -454,6 +454,12 @@ test_sc07_non_zero_loop_point_with_instrument_changes (tests.test_hmp5r2.DataIns
 SC-07. The instrument must be RESTORED at the loop label. ... ok
 test_sc13_rests_and_unused_channels_are_untouched (tests.test_hmp5r2.DataInstrumentSelection.test_sc13_rests_and_unused_channels_are_untouched)
 SC-13. Intentional silence must not provoke an emission. ... ok
+test_a_channel_with_no_instrument_programmes_volume_zero (tests.test_hmp5r2.DataMusicalActivity.test_a_channel_with_no_instrument_programmes_volume_zero)
+Why the retrigger check is the one that catches this defect. ... ok
+test_the_activity_checks_are_the_oracle_s_own (tests.test_hmp5r2.DataMusicalActivity.test_the_activity_checks_are_the_oracle_s_own)
+Not a new instrument. The oracle already asks the right question. ... ok
+test_the_whole_composition_is_traced_not_a_prefix (tests.test_hmp5r2.DataMusicalActivity.test_the_whole_composition_is_traced_not_a_prefix)
+These checks refuse to pass a note they could not observe. ... ok
 test_a_silent_channel_withholds_production_acceptance (tests.test_hmp5r2.DataStudioExposure.test_a_silent_channel_withholds_production_acceptance)
 The wiring, asserted where the decision is actually made. ... ok
 test_the_studio_never_decides_audibility_itself (tests.test_hmp5r2.DataStudioExposure.test_the_studio_never_decides_audibility_itself)
@@ -476,6 +482,12 @@ test_sc11_both_pulse_channels_are_audible (tests.test_hmp5r2.RuntimeAudibility.t
 test_sc12_triangle_and_noise_are_audible (tests.test_hmp5r2.RuntimeAudibility.test_sc12_triangle_and_noise_are_audible) ... ok
 test_sc13_intentional_silence_is_not_reported (tests.test_hmp5r2.RuntimeAudibility.test_sc13_intentional_silence_is_not_reported)
 SC-13 at runtime: the gate must stay quiet about intended quiet. ... ok
+test_the_cartridge_plays_what_the_backend_will_not (tests.test_hmp5r2.RuntimeNsfContainer.test_the_cartridge_plays_what_the_backend_will_not)
+The production claim, and the limitation beside it. ... ok
+test_the_failing_image_drives_the_pulses_correctly (tests.test_hmp5r2.RuntimeNsfContainer.test_the_failing_image_drives_the_pulses_correctly)
+The finding, stated as an assertion. ... ok
+test_the_wrapper_runs_an_nsf_where_it_can_be_observed (tests.test_hmp5r2.RuntimeNsfContainer.test_the_wrapper_runs_an_nsf_where_it_can_be_observed)
+The instrument itself: an NSF image, executed and watched. ... ok
 test_no_rom_enables_a_mapper_irq (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_enables_a_mapper_irq) ... ok
 test_no_rom_leaves_the_apu_frame_irq_enabled (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_leaves_the_apu_frame_irq_enabled) ... ok
 test_no_rom_reads_ppudata_with_the_dmc_enabled (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_reads_ppudata_with_the_dmc_enabled) ... ok
@@ -531,6 +543,6 @@ test_the_benchmarks_nmtc_can_and_cannot_play_are_the_documented_ones (tests.test
 test_the_period_table_is_generated_from_the_documented_formula (tests.test_toolkit.HostNmtcEmitter.test_the_period_table_is_generated_from_the_documented_formula) ... ok
 
 ----------------------------------------------------------------------
-Ran 398 tests in 978.935s
+Ran 404 tests in 1049.137s
 
 OK

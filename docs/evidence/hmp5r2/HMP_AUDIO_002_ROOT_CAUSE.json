@@ -1,0 +1,56 @@
+{
+  "defect": "HMP-AUDIO-002 -- a noise rest on the first row of a channel stream silences the whole NSF",
+  "status": "ROOT CAUSE DETERMINED",
+  "determination": "The defect is in GAME MUSIC EMU, the audition backend. The NSF image, the vendored playback engine and the compiled music data are all correct.",
+
+  "how_that_was_established": {
+    "method": "The NSF images themselves were executed in the verification emulator, under a machine built to the NSF specification, and their APU register sequences compared.",
+    "instrument": "tools/nsf_to_rom.py -- wraps an NSF in an MMC3 cartridge whose driver does what a player does: silences the APU, clears RAM to zero, writes $4015 = $0F, calls INIT once with A = song and X = 0, and calls PLAY once per frame off the NMI. The driver is hand-assembled and depends on nothing in the project's build, so it cannot share whatever the NSF path might have been doing wrong.",
+    "result": "The failing image and the one-byte-patched working image produce 1,115 APU writes each, and their write SEQUENCES differ at exactly one place and in exactly the way the score requires: at write 42 the failing image writes $400C = $F0 and $400E = $00 -- noise volume zero, the rest the score asks for -- where the patched image writes $400C = $F4 and $400E = $02, a stroke. Every other write, on every channel, is identical.",
+    "conclusion": "A machine that behaves as the specification describes plays the failing image correctly. The pulses are driven identically in both. Nothing in the image can explain silence on the pulse channels, and nothing in it does."
+  },
+
+  "the_reproduction_is_one_byte": {
+    "images": "build/hmp5r2/audio002/",
+    "fixtures": "tests/fixtures/hmp5r2/defect_noise_leading_rest.nmt and its control",
+    "difference": "the two NSFs differ in exactly TWO bytes, at offsets 3012 and 3076, each $00 against $21",
+    "which_byte_matters": "offset 3076 ALONE. Patching the phrase body at 3012 changes nothing; patching 3076, the loop-inlined copy at the head of the noise channel's own stream, restores full playback (peak 0 -> 10213).",
+    "value_sweep_at_offset_3076": {
+      "$00": "peak 0 -- silence",
+      "$01": "peak 10213",
+      "$20": "peak 10213",
+      "$21": "peak 10213",
+      "$22": "peak 10213",
+      "$40": "peak 10185",
+      "$80": "peak 11415",
+      "$FF": "peak 0 -- silence"
+    },
+    "position_control": "the same values written at an unrelated data offset (3050) play normally, so the sensitivity is to this POSITION as well as to the value"
+  },
+
+  "characterisation": "Game Music Emu emits digital zero on EVERY channel when the first noise state a track programs is volume zero at period index 0 -- $400C = $F0 followed by $400E = $00 -- which is what a rest on the first row of the noise channel compiles to. A rest anywhere later in the same part plays correctly, so it is the state at track start that matters, not the rest.",
+
+  "what_was_excluded": {
+    "the_compiler_correction": "the compiled data is byte-identical before and after the HMP-5-R2 correction for this fixture and for every other composition measured",
+    "the_music_data": "the cartridge ROM built from the same data passes the full musical-activity verification -- note onsets, pitches, rests and retrigger on every channel",
+    "the_playback_engine": "the engine is the same object code in both containers; nsf_entry.s is two jumps, to bench_audio_init and bench_audio_update, the same entry points the cartridge harness calls",
+    "the_NSF_image_layout": "both images are 3135 bytes with identical load, init and play addresses; the only differences are the two data bytes",
+    "uninitialised_RAM": "the cartridge produces identical register traffic with RAM seeded 0x5B, 0x00 and 0xFF, so no path depends on unwritten memory",
+    "the_emulator_accuracy_setting": "gme behaves identically with gme_enable_accuracy on and off",
+    "silence_trimming": "gme_ignore_silence makes no difference, and gme_tell advances to 11,145 ms in both cases, so the backend believes it played the track",
+    "a_backend_diagnostic": "gme_warning() returns NULL for the failing image; the backend reports nothing at all"
+  },
+
+  "production_impact": {
+    "shipped_audio": "NONE. The production artifact is the cartridge ROM, which plays this data correctly and is verified to do so.",
+    "approved_repertoire": "no composition in music/ triggers it; all pass the silent-channel gate",
+    "where_it_does_bite": "the AUDITION and REVIEW path. A composition with this shape is rendered as silent, so a reviewer auditioning it through the studio or a WAV export would be shown silence for music that the cartridge plays correctly. That is the limitation this defect leaves behind, and it is recorded as a standing qualification limitation rather than closed."
+  },
+
+  "why_it_was_not_fixed": [
+    "The fault is in a vendored third-party library. HMP-4 section 4 forbids modifying the vendored engine without escalation, and the same restraint applies to the vendored audio backend: patching Game Music Emu would make every audio result in this project depend on a local modification of the tool used to produce it.",
+    "No safe compiler workaround exists. The obvious one -- do not emit a stop note on the first row of a channel stream, since nothing is sounding at frame 0 -- is WRONG for a looping song: when the loop point is frame 0 that row is also the loop target, something IS sounding on every return to it, and dropping the note-off would leave the previous note held across the seam. It was considered and rejected rather than shipped."
+  ],
+
+  "if_further_work_is_authorized": "Narrow it inside Game Music Emu's Nes_Noise and Nes_Apu: the suspect is the noise channel's state at track start when period index 0 is programmed before any non-zero period, and the question is why that silences the pulse channels, which share only the non-linear mixer and the Blip_Buffer with it. An upstream report would need that narrowing; this record does not claim it."
+}
