@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from nmt import analysis_model, emit_famistudio, harmony, intent, mml  # noqa: E402
 from nmt import findings as F                                       # noqa: E402
 from nmt import register as R                                       # noqa: E402
+from nmt import transitions as T                                    # noqa: E402
 from nmt import voice_leading as VL                                 # noqa: E402
 
 FIXTURES = ROOT / "tests/fixtures/hmp55"
@@ -672,3 +673,98 @@ class DataAccompanimentConsistency(unittest.TestCase):
                     self.assertEqual(
                         [f for f in R.accompaniment_findings(a, channel)
                          if f.actionable], [])
+
+
+class DataLoopTransitions(unittest.TestCase):
+    """WP E: the seams, and the one that is always forgotten."""
+
+    def test_both_transitions_into_the_loop_target_are_found(self):
+        """§E.1's worked example, on the real restoration candidate.
+
+        A four-bar introduction with a 28-bar body arrives at bar 5 twice:
+        once from bar 4 on the way in, and for ever from bar 32.
+        """
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI_intro_candidate.nmt")
+        places = {(s.kind, s.from_bar, s.to_bar) for s in T.seams(a)}
+        self.assertIn(("intro_to_body", 4, 5), places,
+                      "the introduction seam is heard once")
+        self.assertIn(("loop", 32, 5), places,
+                      "the loop seam is heard on every pass, and is the one "
+                      "nobody auditions")
+        once = {s.kind: s.once_only for s in T.seams(a)}
+        self.assertTrue(once["intro_to_body"])
+        self.assertFalse(once["loop"])
+
+    def test_a_loop_at_frame_zero_has_one_seam(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        kinds = [s.kind for s in T.seams(a)]
+        self.assertEqual(kinds, ["loop"],
+                         "with no introduction there is no introduction seam")
+
+    def test_the_musical_end_is_not_the_last_onset(self):
+        """The method fault this model exists to avoid.
+
+        The parser records an event's ONSET, so a final note that fills its bar
+        ends after the last onset. Comparing against the onset reported the
+        approved arrangement's final note as overrunning the composition.
+        """
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        self.assertEqual(a.end_tick, 6120, "the last onset")
+        self.assertEqual(a.musical_end_tick, 6144, "where sound stops")
+        self.assertEqual(a.loop_boundary_tick, 6144, "the final barline")
+        self.assertEqual(a.bars, 32)
+
+    def test_the_approved_arrangements_have_clean_seams(self):
+        """False-positive behaviour at the seam, on approved material."""
+        for name in ("mus001_01_periodI", "mus001_02_periodII",
+                     "mus001_03_periodIII",
+                     "mus001_01_periodI_intro_candidate"):
+            with self.subTest(composition=name):
+                _s, a = mml.parse_file_with_analysis(
+                    ROOT / ("music/%s.nmt" % name))
+                found, _na, _places = T.analyse(a)
+                self.assertEqual([f for f in found if f.actionable], [])
+
+    def test_ma12_a_repeated_introduction_is_caught(self):
+        _s, a = mml.parse_file_with_analysis(
+            FIXTURES / "ma12_repeated_introduction.nmt")
+        found, _na, places = T.analyse(a)
+        self.assertEqual(len(places), 2)
+        caught = [f for f in found
+                  if f.finding_id == "TRANSITION-REPEATED-INTRO-001"]
+        self.assertTrue(caught)
+        self.assertEqual(caught[0].severity, F.WARNING)
+        self.assertIn("heard again on every pass", caught[0].reason)
+
+    def test_a_contrasting_seam_is_preserved(self):
+        """§E.3: legitimate contrasting transitions must not be reported."""
+        _s, a = mml.parse_file_with_analysis(
+            FIXTURES / "ma_positive_loop_seam.nmt")
+        found, _na, _places = T.analyse(a)
+        self.assertEqual([f for f in found if f.actionable], [])
+
+    def test_short_compositions_report_the_windows_they_lack(self):
+        """§E.2 must handle music shorter than a window, and say so."""
+        # Three bars: the four-bar window does not fit. A FOUR-bar loop fits
+        # it exactly, which is why this uses a shorter fixture.
+        _s, a = mml.parse_file_with_analysis(
+            FIXTURES / "ma_positive_suspension.nmt")
+        self.assertEqual(a.bars, 3)
+        _found, unavailable, _places = T.analyse(a)
+        self.assertTrue(unavailable,
+                        "a three-bar loop cannot fill the four-bar window, and "
+                        "the report must name the window it could not use")
+        self.assertTrue(any("4 bar" in u["check"] for u in unavailable))
+        for item in unavailable:
+            self.assertIn("shorter than", item["because"])
+
+    def test_a_composition_without_a_loop_says_so(self):
+        analysis = analysis_model.AnalysisScore(ticks_per_quarter=48,
+                                               time_signature="4/4")
+        _found, unavailable, places = T.analyse(analysis)
+        self.assertEqual(places, [])
+        self.assertEqual(len(unavailable), 1)
+        self.assertIn("no seam to analyse", unavailable[0]["because"])

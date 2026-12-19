@@ -247,8 +247,38 @@ class AnalysisScore:
         return max((c.end_tick for c in self.channels.values()), default=0)
 
     @property
+    def musical_end_tick(self):
+        """Where the music actually stops sounding.
+
+        NOT `end_tick`, which is the last EVENT'S ONSET -- the parser records
+        the tick an event begins at, so a final note that fills its bar ends
+        after it. Measured on MUS-001-01: the last onset is 6120 and the music
+        ends at 6144, which is exactly 32 bars. Comparing a note's end against
+        `end_tick` reported that final note as overrunning the composition,
+        which it does not; it fills the bar it is in. That false positive is
+        why this property exists.
+        """
+        ends = [m.end_tick for chan in self.channels.values()
+                for m in chan.voices]
+        return max(ends) if ends else self.end_tick
+
+    @property
+    def loop_boundary_tick(self):
+        """The barline a looping composition returns from.
+
+        Bar-aligned, because a composition is written in whole bars and the
+        loop happens at a barline. A note ending exactly here is filling its
+        last bar, not overrunning.
+        """
+        end = self.musical_end_tick
+        if not self.bar_ticks:
+            return end
+        return -(-end // self.bar_ticks) * self.bar_ticks
+
+    @property
     def bars(self):
-        return -(-self.end_tick // self.bar_ticks) if self.end_tick else 0
+        return -(-self.musical_end_tick // self.bar_ticks) \
+            if self.musical_end_tick else 0
 
     @property
     def loop_tick(self):

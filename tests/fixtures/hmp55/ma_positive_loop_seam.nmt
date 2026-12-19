@@ -1,0 +1,31 @@
+; HMP-5.5 POSITIVE control -- a clean loop seam with a DELIBERATE contrast.
+; NOT a production composition.
+;
+; The body ends on a different texture from the one it begins with, which is a
+; legitimate contrasting transition. Section E.3 requires those be preserved, so
+; this fixture must produce nothing actionable.
+#FORMAT 3
+#TITLE "POSITIVE clean loop seam"
+#ASSET_ID "ma-positive-seam"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+@pattern seam_a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern seam_b
+  o5 g4 f4 e4 d4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  seam_a seam_b seam_a seam_b
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 g1 | o3 c1 | o3 g1 |
