@@ -1,0 +1,48 @@
+; HMP-5.5 control MA-09 / MA-08 -- an inconsistent walking bass.
+; NOT a production composition.
+;
+; TRIANGLE plays the same root-and-fifth figure four times, transposed. In the
+; third bar ONE note -- the repeated root on beat 3 -- is written an octave
+; high: `o4 c` where `o3 c` was meant. The other three figures keep it in
+; place. That is the shape of an MML octave slip, and it is invisible in a
+; source diff across four similar patterns.
+#FORMAT 3
+#TITLE "MA-09 inconsistent walking bass"
+#ASSET_ID "ma-09"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+; Three figures that agree: the fifth always sounds five semitones BELOW the
+; root, so each figure's step sequence is (-5, +5, -5) wherever it is
+; transposed to.
+@pattern walk_c
+  o3 c4 o2 g4 o3 c4 o2 g4 |
+end
+
+@pattern walk_f
+  o3 f4 o3 c4 o3 f4 o3 c4 |
+end
+
+; The slip: the third note is an octave below where the figure puts it.
+; Deliberately WITHIN the instrument's declared range -- the compiler already
+; refuses a slip that leaves it, so the slips worth analysing are the ones
+; that stay inside it.
+@pattern walk_d_slipped
+  o3 d4 o2 a4 o2 d4 o2 a4 |
+end
+
+@pattern walk_g
+  o3 g4 o3 d4 o3 g4 o3 d4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e1 | o5 f1 | o5 g1 | o5 g1 |
+TRIANGLE:
+  @bass.walking
+  $
+  walk_c walk_f walk_d_slipped walk_g

@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from nmt import analysis_model, emit_famistudio, harmony, intent, mml  # noqa: E402
 from nmt import findings as F                                       # noqa: E402
+from nmt import register as R                                       # noqa: E402
 from nmt import voice_leading as VL                                 # noqa: E402
 
 FIXTURES = ROOT / "tests/fixtures/hmp55"
@@ -549,3 +550,125 @@ class DataCadences(unittest.TestCase):
             harmony.parse_chord("Dm"), harmony.parse_chord("C"), "C", "major")
         self.assertIsNone(name)
         self.assertIn("not one of the named cadences", evidence[-1])
+
+
+class DataRegisterAndHardware(unittest.TestCase):
+    """WP D: where the voices sit, and what the timer can place."""
+
+    def test_the_timer_math_is_the_engines_own(self):
+        """§D.3 demands actual timer calculations, not invented limits."""
+        from nmt import emit_famistudio as E
+        mismatches = []
+        for midi in range(24, 108):
+            idx = midi + E.NOTE_INDEX_FOR_MIDI_0
+            if not 1 <= idx <= E.NOTE_TABLE_LAST:
+                continue
+            mine, _hz, _cents = R.timer_for(midi, "pulse1")
+            if mine != E._famistudio_period(idx):
+                mismatches.append(midi)
+        self.assertEqual(mismatches, [],
+                         "the register analysis must compute the same timer "
+                         "the production compiler programs")
+
+    def test_quantisation_error_is_measured_not_assumed(self):
+        """It is small low down and large high up, which is the whole point:
+        a high note is not bad because it is high."""
+        _t, _hz, low = R.timer_for(60, "pulse1")
+        _t, _hz, high = R.timer_for(103, "pulse1")
+        self.assertLess(abs(low), 5.0)
+        self.assertGreater(abs(high), R.CENTS_TOLERANCE / 2,
+                           "the timer's steps are wider than a semitone up "
+                           "there, and the analysis should see it")
+
+    def test_no_universal_pitch_limit_is_applied(self):
+        """A pitch is reported for its own measured error, not its register."""
+        source = pathlib.Path(R.__file__).read_text()
+        self.assertIn("arbitrary universal pitch limits", source)
+        self.assertTrue(R.playable(96, "pulse1"),
+                        "C7 is playable; it is merely imprecise")
+
+    def test_the_approved_arrangements_have_no_register_defects(self):
+        for name in ("mus001_01_periodI", "mus001_02_periodII",
+                     "mus001_03_periodIII"):
+            _s, a = mml.parse_file_with_analysis(
+                ROOT / ("music/%s.nmt" % name))
+            for channel in a.pitched_channels:
+                with self.subTest(composition=name, channel=channel):
+                    found, _profile = R.register_findings(a, channel)
+                    self.assertEqual([f for f in found if f.actionable], [])
+                    self.assertEqual(
+                        [f for f in R.hardware_findings(a, channel)
+                         if f.actionable], [])
+
+    def test_a_declared_register_bound_is_checked(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        spec = intent.validate({"schema_version": 1,
+                                "registers": {"triangle": {"low": "C3",
+                                                           "high": "C4"}}})
+        found, profile = R.register_findings(a, "triangle", intent=spec)
+        violations = [f for f in found if f.severity == F.INTENT_VIOLATION]
+        self.assertTrue(violations,
+                        "the triangle sounds below C3 in this arrangement, so "
+                        "a C3 bound must be reported")
+        self.assertIn("below", violations[0].reason)
+        self.assertIsNotNone(profile.lowest)
+
+    def test_a_profile_measures_without_judging(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        profile = R.profile(a, "pulse1")
+        self.assertEqual(profile.notes, 108)
+        self.assertLess(profile.lowest, profile.highest)
+        self.assertGreater(profile.largest_leap, 0)
+        self.assertIsNotNone(profile.largest_leap_at)
+
+
+class DataAccompanimentConsistency(unittest.TestCase):
+    """WP D.2: a slip, against a re-voicing."""
+
+    def analyse(self, fixture):
+        _s, a = mml.parse_file_with_analysis(FIXTURES / (fixture + ".nmt"))
+        return R.accompaniment_findings(a, "triangle")
+
+    def test_ma09_an_octave_slip_is_located(self):
+        out = [f for f in self.analyse("ma09_inconsistent_walking_bass")
+               if f.severity == F.WARNING]
+        self.assertEqual(len(out), 1)
+        finding = out[0]
+        self.assertEqual((finding.bar, finding.beat), (3, 3.0),
+                         "§D.2 requires the absolute bar and beat")
+        self.assertIn("walk_d_slipped", " ".join(finding.evidence))
+        self.assertIn("-7 semitones", finding.observed)
+        self.assertEqual(finding.expected, "+5 semitones")
+        self.assertIsNotNone(finding.edited_at())
+
+    def test_a_deliberate_revoicing_is_not_reported(self):
+        """§D.2: account for deliberate inversions and range adjustments."""
+        self.assertEqual(self.analyse("ma_positive_walking_bass"), [])
+
+    def test_transposed_figures_are_recognised_as_related(self):
+        """Grouping is by pitch-class shape, so transpositions group."""
+        _s, a = mml.parse_file_with_analysis(
+            FIXTURES / "ma_positive_walking_bass.nmt")
+        chan = a.channels["triangle"]
+        shapes = set()
+        for inv in chan.invocations:
+            notes = [n for n in chan.pitched
+                     if inv.start_tick <= n.tick < inv.end_tick]
+            shapes.add(tuple((b.midi - x.midi) % 12
+                             for x, b in zip(notes, notes[1:])))
+        self.assertEqual(len(shapes), 1,
+                         "three transpositions and one inversion of one figure "
+                         "must share a single pitch-class shape")
+
+    def test_the_approved_arrangements_report_no_slips(self):
+        for name in ("mus001_01_periodI", "mus001_02_periodII",
+                     "mus001_03_periodIII"):
+            _s, a = mml.parse_file_with_analysis(
+                ROOT / ("music/%s.nmt" % name))
+            for channel in a.pitched_channels:
+                with self.subTest(composition=name, channel=channel):
+                    self.assertEqual(
+                        [f for f in R.accompaniment_findings(a, channel)
+                         if f.actionable], [])

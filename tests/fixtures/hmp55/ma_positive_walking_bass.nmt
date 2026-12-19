@@ -1,0 +1,46 @@
+; HMP-5.5 POSITIVE control -- a consistent walking bass containing a
+; DELIBERATE RE-VOICING. NOT a production composition.
+;
+; Three figures place the fifth five semitones BELOW the root, step sequence
+; (-5, +5, -5). The fourth deliberately inverts the figure, placing the fifth
+; ABOVE the root: (+7, -7, +7). Every position differs, which is what a
+; re-voicing looks like and what an octave SLIP does not look like -- a slip
+; moves one note and leaves the rest.
+;
+; This fixture must produce NO finding. Section D.2 requires deliberate
+; inversions and range adjustments be accounted for, and an analyzer that
+; cannot tell a re-voicing from a mistake will report the arranging.
+#FORMAT 3
+#TITLE "POSITIVE consistent walking bass with a deliberate inversion"
+#ASSET_ID "ma-positive-walk"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+@pattern pw_c
+  o3 c4 o2 g4 o3 c4 o2 g4 |
+end
+
+@pattern pw_f
+  o3 f4 o3 c4 o3 f4 o3 c4 |
+end
+
+@pattern pw_g
+  o3 g4 o3 d4 o3 g4 o3 d4 |
+end
+
+; Deliberately inverted: the fifth sounds above the root throughout.
+@pattern pw_c_inverted
+  o2 c4 o2 g4 o2 c4 o2 g4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e1 | o5 f1 | o5 g1 | o5 g1 |
+TRIANGLE:
+  @bass.walking
+  $
+  pw_c pw_f pw_g pw_c_inverted
