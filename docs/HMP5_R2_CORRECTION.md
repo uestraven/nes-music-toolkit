@@ -405,4 +405,28 @@ evidence. What was re-run is named above the result it supports.
 | `docs/evidence/hmp5r2/WP_C_REGRESSION.json` | the coverage map, the discrimination run, the method faults |
 | `docs/evidence/hmp5r2/DEFECT_noise_leading_rest.json` | the separate defect |
 | `build/gen/audibility.json`, `build/gen/audibility_controls.json` | the gate and its controls |
-| `build/hmp5r2/auditions/` | corrected MUS-001-B renders, full mix and each channel alone |
+| `build/hmp5r2/auditions/` | corrected MUS-001-B renders, full mix and each channel alone, with `MANIFEST.json` (also at `docs/evidence/hmp5r2/auditions_MANIFEST.json`) |
+
+### Reading the audition set
+
+Fifteen renders: a two-loop full mix of each arrangement, and each channel
+rendered alone with the others muted **inside the emulator**, so the music data
+is untouched and every other channel's timing is unchanged.
+
+**These three arrangements were not affected by the defect.** Their compiled
+data is byte-identical before and after the correction, because their pulse-2
+selections are written inside patterns rather than at the channel. The renders
+exist so the corrected build can be auditioned directly instead of taken on
+trust.
+
+One solo render is digital zero: `mus001_03_periodIII_noise_only.wav`. **Period
+III has no noise channel** — the composition does not use it, the delivered
+review package says so in as many words, and the manifest classifies it from the
+score rather than flagging it. Every channel the score intends to be heard is
+audible in isolation, in all three arrangements:
+
+| | pulse 1 | pulse 2 | triangle | noise |
+|---|--:|--:|--:|--:|
+| Period I | 5,719 | 10,950 | 7,361 | 1,882 |
+| Period II | 10,791 | 5,884 | 6,033 | 1,883 |
+| Period III | 6,796 | 5,909 | 5,914 | *not used* |

@@ -1,0 +1,149 @@
+{
+  "set": "MUS-001-B audition renders, compiled with the HMP-5-R2 corrected compiler",
+  "note": "These three arrangements were NOT affected by the defect: their compiled data is byte-identical before and after the correction, because their pulse-2 selections are written inside patterns. The renders are supplied so the Executive can audition the corrected build directly rather than take that on trust.",
+  "provenance": "EMULATOR-RENDERED (Game Music Emu over the real NSF)",
+  "solo_renders": "one per channel, muted inside the emulator so the music data is untouched and the timing of every other channel is unchanged",
+  "silent_by_composition": [
+    "solo_noise/mus001_03_periodIII/mus001_03_periodIII_noise_only.wav"
+  ],
+  "unexplained_silence": [],
+  "every_intended_channel_is_audible": true,
+  "files": [
+    {
+      "file": "mus001_01_periodI/mus001_01_periodI.wav",
+      "piece": "mus001_01_periodI",
+      "channel": "full mix",
+      "seconds": 153.35,
+      "peak_amplitude": 21122,
+      "expected_audible": null,
+      "sha256": "05e9d2ace96bf528e5fe33d6e988f92063e07c7398b9d0733e79fb18cec4e259"
+    },
+    {
+      "file": "mus001_02_periodII/mus001_02_periodII.wav",
+      "piece": "mus001_02_periodII",
+      "channel": "full mix",
+      "seconds": 164.0,
+      "peak_amplitude": 17677,
+      "expected_audible": null,
+      "sha256": "df66cddf580d74813da7ced5cda0a992569bdeec78863264cd1f8ad86a3bc663"
+    },
+    {
+      "file": "mus001_03_periodIII/mus001_03_periodIII.wav",
+      "piece": "mus001_03_periodIII",
+      "channel": "full mix",
+      "seconds": 136.31,
+      "peak_amplitude": 16331,
+      "expected_audible": null,
+      "sha256": "ebfea30d7e0122c5119c165f41316419954f4c73f3dd9d6360f6e605fb5fea49"
+    },
+    {
+      "file": "solo_noise/mus001_01_periodI/mus001_01_periodI_noise_only.wav",
+      "piece": "mus001_01_periodI",
+      "channel": "noise",
+      "seconds": 76.67,
+      "peak_amplitude": 1882,
+      "expected_audible": true,
+      "sha256": "f8b212020ebaa220d0526b9cacafae19d0e16c187ac2dd3c1eb01e72e242cd6f"
+    },
+    {
+      "file": "solo_noise/mus001_02_periodII/mus001_02_periodII_noise_only.wav",
+      "piece": "mus001_02_periodII",
+      "channel": "noise",
+      "seconds": 82.0,
+      "peak_amplitude": 1883,
+      "expected_audible": true,
+      "sha256": "90307043636ae08bc7b75f5d22ab3a3c5ce71b88fff63fc01ee138d0eec278d8"
+    },
+    {
+      "file": "solo_noise/mus001_03_periodIII/mus001_03_periodIII_noise_only.wav",
+      "piece": "mus001_03_periodIII",
+      "channel": "noise",
+      "seconds": 68.15,
+      "peak_amplitude": 0,
+      "expected_audible": false,
+      "sha256": "6bb4df0c6fc19663bcef21d346435eee95ef8a2c5342489279f3276067dfbe2a",
+      "why_silent_is_correct": "the composition does not use this channel"
+    },
+    {
+      "file": "solo_pulse1/mus001_01_periodI/mus001_01_periodI_pulse1_only.wav",
+      "piece": "mus001_01_periodI",
+      "channel": "pulse1",
+      "seconds": 76.67,
+      "peak_amplitude": 5719,
+      "expected_audible": true,
+      "sha256": "5982aaf7eb3dea161cc333e91185254836ef4af3b89233f2df19d08650cec411"
+    },
+    {
+      "file": "solo_pulse1/mus001_02_periodII/mus001_02_periodII_pulse1_only.wav",
+      "piece": "mus001_02_periodII",
+      "channel": "pulse1",
+      "seconds": 82.0,
+      "peak_amplitude": 10791,
+      "expected_audible": true,
+      "sha256": "5b7175e1fb35072a41bf82915cc40a5f294b84d05ba34c13e6a5d9fc1a74c134"
+    },
+    {
+      "file": "solo_pulse1/mus001_03_periodIII/mus001_03_periodIII_pulse1_only.wav",
+      "piece": "mus001_03_periodIII",
+      "channel": "pulse1",
+      "seconds": 68.15,
+      "peak_amplitude": 6796,
+      "expected_audible": true,
+      "sha256": "45c53e3bcc9c7ff89655ef76798ed30dce4ca794df1708b792039e411f0e486f"
+    },
+    {
+      "file": "solo_pulse2/mus001_01_periodI/mus001_01_periodI_pulse2_only.wav",
+      "piece": "mus001_01_periodI",
+      "channel": "pulse2",
+      "seconds": 76.67,
+      "peak_amplitude": 10950,
+      "expected_audible": true,
+      "sha256": "4589040b2e129282dc6571dac0adce913d676d278b205aa9135e306d89567d4b"
+    },
+    {
+      "file": "solo_pulse2/mus001_02_periodII/mus001_02_periodII_pulse2_only.wav",
+      "piece": "mus001_02_periodII",
+      "channel": "pulse2",
+      "seconds": 82.0,
+      "peak_amplitude": 5884,
+      "expected_audible": true,
+      "sha256": "056195bdc2d86f62fedd8bf6b495c07959ce79393c20a2a45b0902493b2c0a59"
+    },
+    {
+      "file": "solo_pulse2/mus001_03_periodIII/mus001_03_periodIII_pulse2_only.wav",
+      "piece": "mus001_03_periodIII",
+      "channel": "pulse2",
+      "seconds": 68.15,
+      "peak_amplitude": 5909,
+      "expected_audible": true,
+      "sha256": "c8f885e40b270fb0276d715f97e34c58dc01bb2b66d4930b34692d46eb000d76"
+    },
+    {
+      "file": "solo_triangle/mus001_01_periodI/mus001_01_periodI_triangle_only.wav",
+      "piece": "mus001_01_periodI",
+      "channel": "triangle",
+      "seconds": 76.67,
+      "peak_amplitude": 7361,
+      "expected_audible": true,
+      "sha256": "9ff447854f7b69aaf0ce5867996d7e61fd1d8c6e62faccfd6ef6237077b536d7"
+    },
+    {
+      "file": "solo_triangle/mus001_02_periodII/mus001_02_periodII_triangle_only.wav",
+      "piece": "mus001_02_periodII",
+      "channel": "triangle",
+      "seconds": 82.0,
+      "peak_amplitude": 6033,
+      "expected_audible": true,
+      "sha256": "067d270c02d4b2e16c4a5542f9bc74da05bc2702dbf476fbd8cd505cdc6796ae"
+    },
+    {
+      "file": "solo_triangle/mus001_03_periodIII/mus001_03_periodIII_triangle_only.wav",
+      "piece": "mus001_03_periodIII",
+      "channel": "triangle",
+      "seconds": 68.15,
+      "peak_amplitude": 5914,
+      "expected_audible": true,
+      "sha256": "d9ac82bb291f33df8481eed8893d423bbe3573d017776caf4fdec7f613287931"
+    }
+  ]
+}
