@@ -1,0 +1,122 @@
+{
+  "milestone": "HMP-5.5 baseline inventory (section 3.1)",
+  "recorded": "2026-12-19",
+  "accepted_correction_revision": {
+    "head_at_inventory": "7cb337a8303b28d0e808585bcccaece43c1b46f3",
+    "hmp5_r2_1_report_revision": "953d294417a66a3a4e018f839282f505c42fd6fc7",
+    "baseline_before_correction": "9c5507ddc8ee814a4204b2f493fcac723eb6c04f (tag hmp5-complete)",
+    "commits": [
+      "76f895f HMP-5-R2 compiler correction, silent-channel gate, SC-01..SC-14",
+      "92d0bed HMP-5-R2 audition manifest",
+      "b468c01 HMP-5-R2.1 musical activity, HMP-AUDIO-002 root cause, restoration candidate",
+      "953d294 HMP-5-R2.1 commit identity recorded",
+      "7cb337a HMP-5-R2.1 closure: FamiStudio terminology, defect register, preservation index"
+    ],
+    "administrative_tagging": "OUTSTANDING at the time of this inventory. The accepted correction revision is established from the closure evidence in docs/evidence/hmp5r2/CLOSURE_PRESERVATION.json, which records revision 953d294 and the SHA-256 of every record the acceptance rests on.",
+    "working_tree": "clean"
+  },
+  "compiler_identity": {
+    "nmt/mml.py": "6cbf4dedd7568964",
+    "nmt/ir.py": "4a9bccd723b21319",
+    "nmt/emit_famistudio.py": "051808a2b28b5be4",
+    "nmt/instrument.py": "4ba3e7fa59c58c3d",
+    "nmt/compare.py": "0e78c42c2385bb30",
+    "nmt/audibility.py": "65457957929a6484"
+  },
+  "runtime_identity": {
+    "nmt_ir_version": 2,
+    "famistudio_engine": "5695ff65d22acbc40f862c5142a643e5ccb8c9bc (2026-12-12), vendored",
+    "game_music_emu": "0.6.3, vendored; carries open defect HMP-AUDIO-002",
+    "assembler": "cc65 2.19 install, ca65/ld65 self-report V2.18"
+  },
+  "timing_convention_confirmed": {
+    "directive": "#TICKS_PER_BEAT",
+    "actual_meaning": "ticks per QUARTER NOTE, despite the directive's name. nmt/mml.py computes bar_ticks = beats_per_bar * (4 * ticks_per_beat) // beat_unit.",
+    "verified_against_the_assignment_table": {
+      "4/4 at 48": 192,
+      "3/4 at 48": 144,
+      "6/8 at 48": 144,
+      "2/4 at 48": 96
+    },
+    "agreement": "exact"
+  },
+  "canonical_representation_gap": {
+    "finding": "NMT-IR v2 is entirely FRAME-BASED. Event.frame, Item.length_frames, Phrase.length_frames, Score.length_frames and Score.loop_frame are frames. There are no tick positions, no source locations, no authored bar boundaries and no phrase ancestry beyond a phrase's name.",
+    "why_it_matters": "Section F.1 forbids inferring musical ticks by reversing rounded NTSC frame values when exact authored timing is available -- and it is available, inside the parser, before FrameClock rounds it.",
+    "available_at_parse_time": {
+      "absolute_tick": "state.tick, passed to Parser._convert as `tick`",
+      "durations_in_ticks": "_RawEvent.duration_ticks and release_ticks",
+      "source_location": "_Cursor.line and .col, live while each event is emitted",
+      "authored_bar_length": "bar_ticks, computed per channel",
+      "phrase_ancestry": "the pattern name and recursion depth in Parser._channel.run, and _Mark tick spans"
+    },
+    "conclusion": "A host-side analysis representation is required, built by OPTIONALLY instrumenting the existing parser. No second parser; no change to the IR; the collector is inert unless requested."
+  },
+  "reusable_components": {
+    "nmt/mml.py": "the only parser. Source of authored ticks, bars and locations.",
+    "nmt/ir.py": "canonical representation; flatten() gives absolute-frame events per channel",
+    "nmt/compare.py": "semantic comparison of two scores -- reusable for WP J.3 revision comparison",
+    "nmt/audibility.py": "score expectation, per-channel intent and exemptions -- reusable for WP I",
+    "tools/oracle.py": "33 register-level checks incl. note_onsets, pitches, retrigger -- WP I.2",
+    "tools/verify_activity.py": "whole-composition musical activity over the repertoire",
+    "tools/audio_features.py": "12 DSP helpers: rms, frame_rms, goertzel, onsets, pearson -- WP I.2",
+    "nmt/produce.py": "content-addressed build and render cache; cache_key model for WP 6 caching",
+    "nmt/studio.py": "the application to extend for WP J",
+    "tools/cpu_budget.py": "measured CPU peaks with worst-frame musical events -- WP I.3"
+  },
+  "protected_regression_suite": {
+    "modules": {
+      "tests/test_hmp1.py": 11,
+      "tests/test_hmp2.py": 20,
+      "tests/test_hmp4.py": 12,
+      "tests/test_hmp5.py": 20,
+      "tests/test_hmp5r2.py": 9,
+      "tests/test_toolkit.py": 9
+    },
+    "total_tests_at_baseline": 404,
+    "skips_required": 0,
+    "note": "test count re-measured at closure; see the closure confirmation"
+  },
+  "mus001b_source_facts_verified_read_only": {
+    "mus-001-01": {
+      "key": "C major",
+      "declared_tempo": 100,
+      "realised_tempo": 100.1647,
+      "time": "4/4",
+      "ticks_per_beat": 48,
+      "length_frames": 4608,
+      "bars": 32,
+      "loop_frame": 0
+    },
+    "mus-001-02": {
+      "key": "C major",
+      "declared_tempo": 82,
+      "realised_tempo": 81.9529,
+      "time": "4/4",
+      "ticks_per_beat": 48,
+      "length_frames": 4928,
+      "bars": 28,
+      "loop_frame": 0
+    },
+    "mus-001-03": {
+      "key": "C minor",
+      "declared_tempo": 56,
+      "realised_tempo": 56.3426,
+      "time": "4/4",
+      "ticks_per_beat": 48,
+      "length_frames": 4096,
+      "bars": 16,
+      "loop_frame": 0
+    },
+    "agreement_with_the_assignment_table": "exact on key, tempo, and form",
+    "note": "Score.tempo_bpm is the REALISED tempo after #FRAME_GRID quantisation, not the declared #TEMPO. WP F.3 must compare the declared value, not this one.",
+    "restoration_candidate": {
+      "asset_id": "mus-001-01-intro",
+      "loop_frame": 576,
+      "length_frames": 4608,
+      "status": "qualified, artistically unaccepted"
+    },
+    "sources_modified": false
+  },
+  "preserved_qualification_artifacts": "docs/evidence/hmp5r2/ (18 records, checksummed in CLOSURE_PRESERVATION.json)"
+}

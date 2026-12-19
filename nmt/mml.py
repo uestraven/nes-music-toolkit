@@ -228,6 +228,19 @@ class Parser:
         self.library = library if library is not None else inst_mod.Library()
         self.imported_paths = []
         self.imported = []
+        # HMP-5.5: an OPTIONAL analysis collector. The canonical representation
+        # is frame-based -- it carries no authored ticks, no source locations
+        # and no phrase ancestry -- and HMP-5.5 section F.1 forbids recovering
+        # musical ticks by reversing rounded frame values when the authored
+        # timing is still available. It is available HERE, before FrameClock
+        # rounds anything, so the analyzer collects it here rather than
+        # implementing a second parser.
+        #
+        # When this is None the collector costs one branch per emitted event
+        # and NOTHING is recorded. The IR this parser produces is identical
+        # either way, which a test asserts by compiling with and without it and
+        # comparing the emitted bytes.
+        self.analysis = None
         self._used_defs = {}             # IR name -> InstrumentDef
         self._search_root = pathlib.Path(search_root) if search_root \
             else (pathlib.Path(source).parent if source not in
@@ -861,8 +874,18 @@ class Parser:
                                     self.score.time_signature.split("/"))
         bar_ticks = beats_per_bar * (4 * state.ticks_per_beat) // beat_unit
 
+        # Where the author's cursor is, and which pattern it is inside. Kept
+        # as a mutable marker because `emit` is a closure here while the cursor
+        # and the pattern stack live inside `run`.
+        site = {"line": None, "col": None, "stack": ()}
+
         def emit(ev):
             events.append((state.tick, ev))
+            if self.analysis is not None:
+                self.analysis.record(
+                    channel=chan, tick=state.tick, event=ev,
+                    bar_ticks=bar_ticks, line=site["line"], col=site["col"],
+                    pattern_path=site["stack"])
 
         def run(chunks, depth, record_marks):
             nonlocal loop_tick
@@ -873,6 +896,7 @@ class Parser:
                 cur = _Cursor(text, lineno, col, self.source)
                 while not cur.eof():
                     ch = cur.peek()
+                    site["line"], site["col"] = cur.line, cur.col
 
                     # A pattern name may begin with a note letter -- `bassline`
                     # starts with `b`. Resolve by LONGEST MATCH against the
@@ -886,7 +910,10 @@ class Parser:
                         name = cur.take_name()
                         if name in self.patterns:
                             start, start_i = state.tick, len(events)
+                            outer_stack = site["stack"]
+                            site["stack"] = outer_stack + (name,)
                             run(self.patterns[name], depth + 1, False)
+                            site["stack"] = outer_stack
                             if record_marks and len(events) > start_i:
                                 marks.append(_Mark(name, [(
                                     start, state.tick, start_i, len(events))]))
@@ -1123,6 +1150,14 @@ class Parser:
         run(chunks, 0, True)
         events.sort(key=lambda te: te[0])
         end_tick = max((t for t, _ in events), default=0)
+        if self.analysis is not None:
+            # The structural facts this channel established, in AUTHORED ticks:
+            # the bar length, where the music ends, where the loop marker sits
+            # and which patterns were invoked over which tick spans. None of it
+            # survives into the frame-based canonical representation.
+            self.analysis.channel_summary(
+                channel=chan, bar_ticks=bar_ticks, end_tick=end_tick,
+                loop_tick=loop_tick, marks=marks)
         return events, marks, end_tick, loop_tick
 
     # -------------------------------------------------------------- tuplets
@@ -1398,6 +1433,62 @@ def parse_file(path, library=None):
     path = pathlib.Path(path)
     parser = Parser(path.read_text(), source=str(path), library=library)
     return _finish(parser, parser.parse())
+
+
+def parse_file_with_analysis(path, library=None):
+    """Parse once and return (score, analysis_score).
+
+    HMP-5.5. ONE parse produces both: the canonical representation the compiler
+    consumes, and the authored-time representation the analyzer consumes. They
+    cannot disagree about what the file says, because they came from the same
+    read of it.
+
+    The declared directives are captured separately from the score's own
+    fields, because the score carries REALISED values -- `tempo_bpm` is the
+    tempo after #FRAME_GRID quantisation, not the number the author typed --
+    and a metadata check must compare what was declared.
+    """
+    from . import analysis_model
+    path = pathlib.Path(path)
+    text = path.read_text()
+    parser = Parser(text, source=str(path), library=library)
+    collector = analysis_model.Collector()
+    parser.analysis = collector
+    score = _finish(parser, parser.parse())
+    declared = _declared_directives(text)
+    return score, collector.build(score, source=path.as_posix(),
+                                  declared=declared)
+
+
+def _declared_directives(text):
+    """The directives exactly as written, before any interpretation."""
+    out = {}
+    for raw in text.splitlines():
+        line = raw.split(";", 1)[0].strip()
+        if not line.startswith("#"):
+            continue
+        parts = line[1:].split(None, 1)
+        if not parts:
+            continue
+        name = parts[0].upper()
+        value = parts[1].strip() if len(parts) > 1 else ""
+        if value[:1] == '"' and value[-1:] == '"':
+            value = value[1:-1]
+        key = {"TEMPO": "tempo", "TIME": "time_signature", "KEY": "key",
+               "TITLE": "title", "ASSET_ID": "asset_id",
+               "TICKS_PER_BEAT": "ticks_per_beat", "AUTHOR": "author",
+               "OCTAVE_MODE": "octave_mode", "FRAME_GRID": "frame_grid",
+               "FORMAT": "format"}.get(name)
+        if key is None:
+            out.setdefault("notes", []).append((name, value))
+            continue
+        if key in ("tempo", "ticks_per_beat"):
+            try:
+                value = float(value) if key == "tempo" else int(value)
+            except ValueError:
+                pass
+        out[key] = value
+    return out
 
 
 def source_files(path, library=None):
