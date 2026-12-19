@@ -18,7 +18,7 @@ not repeated; §8 says exactly what was re-run and why.
 | `9c5507d` | baseline, tag `hmp5-complete` — the unchanged production compiler every reproduction was measured against |
 | `76f895f` | HMP-5-R2 — the compiler correction, the silent-channel gate, SC-01…SC-14 |
 | `92d0bed` | HMP-5-R2 — audition manifest classifies intended silence from the score |
-| *(see §10)* | HMP-5-R2.1 — musical-activity verification, HMP-AUDIO-002 root cause, the restoration candidate |
+| `b468c01` | HMP-5-R2.1 — musical-activity verification, HMP-AUDIO-002 root cause, the restoration candidate |
 
 ---
 
