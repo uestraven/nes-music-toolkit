@@ -22,7 +22,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 from nmt import analysis_model, emit_famistudio, harmony, intent, mml  # noqa: E402
 from nmt import findings as F                                       # noqa: E402
 from nmt import register as R                                       # noqa: E402
+from nmt import arrangement as AR                                   # noqa: E402
 from nmt import motifs as MO                                        # noqa: E402
+from nmt import progressions as PR                                  # noqa: E402
 from nmt import timing                                              # noqa: E402
 from nmt import transitions as T                                    # noqa: E402
 from nmt import voice_leading as VL                                 # noqa: E402
@@ -983,3 +985,149 @@ def _synthetic(pitches, key="C major", durations=(72, 24, 48, 48)):
     chan.end_tick = tick
     score.channels["pulse1"] = chan
     return score
+
+
+class DataProgressions(unittest.TestCase):
+    """WP H: inferred harmony, the Royal Road, and what may not be concluded."""
+
+    def analyse(self, name, **kw):
+        _s, a = mml.parse_file_with_analysis(ROOT / ("music/%s.nmt" % name))
+        return (a,) + PR.analyse(a, **kw)
+
+    def test_the_royal_road_is_found_where_it_is_documented(self):
+        """Period I's header: "17 F 18 G 19 Em 20 Am <- ROYAL ROAD"."""
+        _a, _found, report, _readings = self.analyse("mus001_01_periodI")
+        royal = [p for p in report["progressions"]
+                 if p["name"] == PR.ROYAL_ROAD_NAME]
+        self.assertTrue(royal)
+        self.assertEqual((royal[0]["from_bar"], royal[0]["to_bar"]), (17, 20))
+        self.assertEqual(royal[0]["classification"], PR.EXACT)
+        self.assertEqual(royal[0]["chords"][1:], ["G", "Em", "Am"])
+
+    def test_a_minor_mode_statement_is_a_variant_not_an_exact_match(self):
+        """§H.1 requires exact matches and variants be distinguished."""
+        _a, _found, report, _readings = self.analyse("mus001_03_periodIII")
+        royal = [p for p in report["progressions"]
+                 if p["name"] == PR.ROYAL_ROAD_NAME]
+        self.assertTrue(royal)
+        self.assertEqual(royal[0]["classification"], PR.VARIANT)
+        self.assertTrue(any("variant" in e for e in royal[0]["evidence"]))
+
+    def test_a_sixth_chord_is_not_read_as_the_seventh_below_it(self):
+        """C-E-G-A is both C6 and Am7; the bass decides.
+
+        MUS-001-01's own header calls degree 6 "a gentle added sixth" over the
+        tonic, and the triangle plays C. Reading bar 1 as Am7 was wrong.
+        """
+        _a, _found, report, readings = self.analyse("mus001_01_periodI")
+        self.assertEqual(readings[0].chord.symbol, "C6")
+        self.assertEqual(readings[0].chord.root, "C")
+
+    def test_every_reading_declares_itself_an_inference(self):
+        """§2.6: certainty and inference must stay distinguishable."""
+        _a, _found, report, readings = self.analyse("mus001_01_periodI")
+        for reading in readings[:8]:
+            row = reading.to_dict()
+            self.assertIn("inference_note", row)
+            self.assertIn("INFERRED", row["inference_note"])
+        self.assertIn("inference_note", report)
+
+    def test_a_thin_texture_produces_no_chord_rather_than_a_guess(self):
+        _a, _found, report, readings = self.analyse("mus001_01_periodI")
+        unread = [r for r in readings if r.chord is None]
+        self.assertTrue(unread, "some bars are too thin to spell a chord")
+        for reading in unread:
+            self.assertEqual(reading.confidence, "low")
+            self.assertTrue(reading.evidence)
+
+    def test_a_missing_third_is_reported_as_undetermined_quality(self):
+        a = analysis_model.AnalysisScore(ticks_per_quarter=48,
+                                        time_signature="4/4", key="C major")
+        chan = analysis_model.ChannelAnalysis(channel="pulse1", bar_ticks=192)
+        for tick, midi in ((0, 60), (0, 67)):
+            chan.moments.append(analysis_model.Moment(
+                channel="pulse1", kind="note", tick=tick, bar=1,
+                beat=a.beat_of(tick), duration_ticks=192,
+                site=analysis_model.Site(line=1), midi=midi))
+        chan.end_tick = 192
+        a.channels["pulse1"] = chan
+        reading = PR.read_chord(a, 0, 192, tonic="C")
+        self.assertTrue(any("third is absent" in e for e in reading.evidence),
+                        "a bare fifth cannot determine major or minor, and the "
+                        "analyzer must say so rather than choose")
+
+    def test_no_emotional_conclusion_is_offered(self):
+        """§H.3 is a prohibition and is implemented as one."""
+        _a, _found, report, _readings = self.analyse("mus001_03_periodIII")
+        characteristics = report["emotional_characteristics"]
+        self.assertIn("DISCLAIMER", characteristics)
+        self.assertIn("forbids concluding", characteristics["DISCLAIMER"])
+        for key in characteristics:
+            self.assertNotIn(key.lower(), ("nostalgic", "tragic", "heroic",
+                                           "successful", "mood", "emotion"))
+
+    def test_without_a_key_no_progression_check_runs(self):
+        a = analysis_model.AnalysisScore(ticks_per_quarter=48,
+                                        time_signature="4/4")
+        _found, report, readings = PR.analyse(a)
+        self.assertIn("unavailable", report)
+        self.assertEqual(readings, [])
+
+
+class DataArrangementBalance(unittest.TestCase):
+    """WP I: how four channels share the music."""
+
+    def metrics(self, name):
+        _s, a = mml.parse_file_with_analysis(ROOT / ("music/%s.nmt" % name))
+        return a, AR.score_metrics(a)
+
+    def test_the_measurements_separate_dense_from_sparse(self):
+        _a, dense = self.metrics("mus001_01_periodI")
+        _b, sparse = self.metrics("mus001_03_periodIII")
+        self.assertGreater(dense["channels"]["pulse1"]["notes_per_bar"],
+                           sparse["channels"]["pulse1"]["notes_per_bar"])
+        self.assertEqual(sparse["channels"]["noise"]["notes"], 0,
+                         "Period III has no noise channel")
+
+    def test_noise_rest_fraction_matches_the_documented_intent(self):
+        """Period I's header: "two ghost strokes a bar"."""
+        _a, metrics = self.metrics("mus001_01_periodI")
+        self.assertGreater(metrics["channels"]["noise"]["rest_fraction"], 0.7)
+
+    def test_coincident_attacks_are_located_not_judged(self):
+        a, metrics = self.metrics("mus001_01_periodI")
+        heavy = metrics["coincident_attacks"]
+        self.assertGreater(heavy["count"], 0)
+        found = AR.score_findings(a, metrics)
+        coincident = [f for f in found
+                      if f.finding_id == "ARRANGEMENT-COINCIDENT-001"]
+        self.assertEqual(coincident[0].severity, F.ADVISORY)
+        self.assertTrue(any("NOT a CPU verdict" in e
+                            for e in coincident[0].evidence))
+
+    def test_cpu_correlation_explains_a_measured_figure(self):
+        """§I.3: associate, never compute."""
+        import json
+        rows = json.loads((ROOT / "docs/evidence/hmp5r2"
+                           / "cpu_hmp5r2_primary.json").read_text())
+        row = next(r for r in rows
+                   if (r.get("name") or r.get("asset_id")) == "mus-001-01")
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        correlation = AR.correlate_cpu(a, row)
+        self.assertEqual(correlation["measured_worst_frame"],
+                         row["measured"]["worst_frame"])
+        self.assertEqual(correlation["musical_location"]["bar"], 17,
+                         "bar 17 is where this arrangement's section B begins")
+        self.assertIn("forbids computing", correlation["note"])
+        self.assertNotIn("estimated_cycles", correlation)
+
+    def test_cpu_correlation_refuses_without_evidence(self):
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        self.assertIn("unavailable", AR.correlate_cpu(a, None))
+
+    def test_score_metrics_say_what_they_cannot_answer(self):
+        _a, metrics = self.metrics("mus001_01_periodI")
+        self.assertIn("measurement_note", metrics)
+        self.assertIn("AUDIBLE", metrics["measurement_note"])
