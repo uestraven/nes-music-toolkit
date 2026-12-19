@@ -1,0 +1,323 @@
+== music/bench1_quartet.nmt  loop_frame=0 length=481
+   pulse1   score: [(0, 'Lead')]
+            held:  frame0=Lead loop=Lead end=Lead
+            data:  [('fsd_song0_pulse1', 'Lead')]
+   pulse2   score: [(0, 'Counter')]
+            held:  frame0=Counter loop=Counter end=Counter
+            data:  [('fsd_song0_pulse2', 'Counter')]
+   triangle score: [(0, 'Bass')]
+            held:  frame0=Bass loop=Bass end=Bass
+            data:  [('fsd_song0_triangle', 'Bass')]
+   noise    score: [(0, 'Beat')]
+            held:  frame0=Beat loop=Beat end=Beat
+            data:  [('fsd_song0_noise', 'Beat')]
+
+== music/bench2_envelopes.nmt  loop_frame=0 length=481
+   pulse1   score: [(0, 'Pluck'), (120, 'Swell'), (240, 'Pluck'), (361, 'Swell')]
+            held:  frame0=Pluck loop=Pluck end=Swell
+            data:  [('fsd_song0_pulse1_loop', 'Pluck'), ('fsd_song0_pulse1_loop', 'Swell'), ('fsd_song0_pulse1_loop', 'Pluck'), ('fsd_song0_pulse1_loop', 'Swell')]
+   pulse2   score: [(0, 'Swell'), (120, 'Pluck'), (240, 'Swell'), (361, 'Pluck')]
+            held:  frame0=Swell loop=Swell end=Pluck
+            data:  [('fsd_song0_pulse2_loop', 'Swell'), ('fsd_song0_pulse2_loop', 'Pluck'), ('fsd_song0_pulse2_loop', 'Swell'), ('fsd_song0_pulse2_loop', 'Pluck')]
+   triangle score: [(0, 'DeepBass')]
+            held:  frame0=DeepBass loop=DeepBass end=DeepBass
+            data:  [('fsd_song0_triangle', 'DeepBass')]
+   noise    score: [(0, 'Snap')]
+            held:  frame0=Snap loop=Snap end=Snap
+            data:  [('fsd_song0_noise', 'Snap')]
+
+== music/bench3_patterns.nmt  loop_frame=0 length=874
+   pulse1   score: [(0, 'Lead')]
+            held:  frame0=Lead loop=Lead end=Lead
+            data:  [('fsd_song0_pulse1', 'Lead')]
+   triangle score: [(0, 'Bass')]
+            held:  frame0=Bass loop=Bass end=Bass
+            data:  [('fsd_song0_triangle', 'Bass')]
+   noise    score: [(0, 'Beat')]
+            held:  frame0=Beat loop=Beat end=Beat
+            data:  [('fsd_song0_noise', 'Beat')]
+
+== music/bench4_vibrato.nmt  loop_frame=0 length=1154
+   pulse1   score: [(0, 'Voice')]
+            held:  frame0=Voice loop=Voice end=Voice
+            data:  [('fsd_song0_pulse1', 'Voice')]
+   pulse2   score: [(0, 'Voice')]
+            held:  frame0=Voice loop=Voice end=Voice
+            data:  [('fsd_song0_pulse2', 'Voice')]
+   triangle score: [(0, 'Pad')]
+            held:  frame0=Pad loop=Pad end=Pad
+            data:  [('fsd_song0_triangle', 'Pad')]
+
+== music/bench6_stress.nmt  loop_frame=0 length=385
+   pulse1   score: [(0, 'Sharp'), (96, 'Round'), (192, 'Sharp'), (288, 'Round')]
+            held:  frame0=Sharp loop=Sharp end=Round
+            data:  [('fsd_song0_pulse1_loop', 'Sharp'), ('fsd_song0_pulse1_loop', 'Round'), ('fsd_song0_pulse1_loop', 'Sharp'), ('fsd_song0_pulse1_loop', 'Round')]
+   pulse2   score: [(0, 'Round'), (96, 'Sharp'), (192, 'Round'), (288, 'Sharp')]
+            held:  frame0=Round loop=Round end=Sharp
+            data:  [('fsd_song0_pulse2_loop', 'Round'), ('fsd_song0_pulse2_loop', 'Sharp'), ('fsd_song0_pulse2_loop', 'Round'), ('fsd_song0_pulse2_loop', 'Sharp')]
+   triangle score: [(0, 'Growl')]
+            held:  frame0=Growl loop=Growl end=Growl
+            data:  [('fsd_song0_triangle', 'Growl')]
+   noise    score: [(0, 'Rattle')]
+            held:  frame0=Rattle loop=Rattle end=Rattle
+            data:  [('fsd_song0_noise', 'Rattle')]
+
+== music/bench7_expression.nmt  loop_frame=0 length=433
+   pulse1   score: [(0, 'Bell')]
+            held:  frame0=Bell loop=Bell end=Bell
+            data:  [('fsd_song0_pulse1', 'Bell'), ('fsd_song0_pulse1_loop', '?56')]
+   pulse2   score: [(0, 'Swell')]
+            held:  frame0=Swell loop=Swell end=Swell
+            data:  [('fsd_song0_pulse2', 'Swell'), ('fsd_song0_pulse2_loop', '?56'), ('fsd_song0_pulse2_loop', '?58')]
+   triangle score: [(0, 'Low')]
+            held:  frame0=Low loop=Low end=Low
+            data:  [('fsd_song0_triangle', 'Low')]
+
+== music/bench8_relative.nmt  loop_frame=0 length=512
+   pulse1   score: [(0, 'Plain')]
+            held:  frame0=Plain loop=Plain end=Plain
+            data:  [('fsd_song0_pulse1', 'Plain')]
+   triangle score: [(0, 'Deep')]
+            held:  frame0=Deep loop=Deep end=Deep
+            data:  [('fsd_song0_triangle', 'Deep')]
+
+== music/demo_battle.nmt  loop_frame=0 length=768
+   pulse1   score: [(0, 'lead.dramatic')]
+            held:  frame0=lead.dramatic loop=lead.dramatic end=lead.dramatic
+            data:  [('fsd_song0_pulse1', 'lead.dramatic')]
+   pulse2   score: [(0, 'harmony.warm')]
+            held:  frame0=harmony.warm loop=harmony.warm end=harmony.warm
+            data:  [('fsd_song0_pulse2', 'harmony.warm')]
+   triangle score: [(0, 'bass.short')]
+            held:  frame0=bass.short loop=bass.short end=bass.short
+            data:  [('fsd_song0_triangle', 'bass.short')]
+   noise    score: [(0, 'perc.kick'), (12, 'perc.hat_closed'), (24, 'perc.snare'), (36, 'perc.hat_closed'), (48, 'perc.kick'), (60, 'perc.hat_closed'), (72, 'perc.snare'), (84, 'perc.hat_closed'), (96, 'perc.kick'), (108, 'perc.hat_closed'), (120, 'perc.snare'), (132, 'perc.hat_closed'), (144, 'perc.kick'), (156, 'perc.hat_closed'), (168, 'perc.snare'), (180, 'perc.hat_closed'), (192, 'perc.kick'), (204, 'perc.hat_closed'), (216, 'perc.snare'), (228, 'perc.hat_closed'), (240, 'perc.kick'), (252, 'perc.hat_closed'), (264, 'perc.snare'), (276, 'perc.hat_closed'), (288, 'perc.kick'), (300, 'perc.hat_closed'), (312, 'perc.snare'), (324, 'perc.hat_closed'), (336, 'perc.kick'), (348, 'perc.hat_closed'), (360, 'perc.snare'), (372, 'perc.hat_closed'), (384, 'perc.kick'), (396, 'perc.hat_closed'), (408, 'perc.snare'), (420, 'perc.hat_closed'), (432, 'perc.kick'), (444, 'perc.hat_closed'), (456, 'perc.snare'), (468, 'perc.hat_closed'), (480, 'perc.kick'), (492, 'perc.hat_closed'), (504, 'perc.snare'), (516, 'perc.hat_closed'), (528, 'perc.kick'), (540, 'perc.hat_closed'), (552, 'perc.snare'), (564, 'perc.hat_closed'), (576, 'perc.kick'), (588, 'perc.hat_closed'), (600, 'perc.snare'), (612, 'perc.hat_closed'), (624, 'perc.kick'), (636, 'perc.hat_closed'), (648, 'perc.snare'), (660, 'perc.hat_closed'), (672, 'perc.kick'), (684, 'perc.hat_closed'), (696, 'perc.snare'), (708, 'perc.hat_closed'), (720, 'perc.kick'), (732, 'perc.hat_closed'), (744, 'perc.snare'), (756, 'perc.hat_closed')]
+            held:  frame0=perc.kick loop=perc.kick end=perc.hat_closed
+            data:  [('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.hat_closed'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.hat_closed')]
+
+== music/demo_character.nmt  loop_frame=0 length=1536
+   pulse1   score: [(0, 'lead.soft')]
+            held:  frame0=lead.soft loop=lead.soft end=lead.soft
+            data:  [('fsd_song0_pulse1', 'lead.soft')]
+   pulse2   score: [(0, 'pluck.harpsichord')]
+            held:  frame0=pluck.harpsichord loop=pluck.harpsichord end=pluck.harpsichord
+            data:  [('fsd_song0_pulse2', 'pluck.harpsichord')]
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+
+== music/demo_dungeon.nmt  loop_frame=0 length=1152
+   pulse1   score: [(0, 'arp.mystery')]
+            held:  frame0=arp.mystery loop=arp.mystery end=arp.mystery
+            data:  [('fsd_song0_pulse1', 'arp.mystery')]
+   pulse2   score: [(0, 'pad.strings')]
+            held:  frame0=pad.strings loop=pad.strings end=pad.strings
+            data:  [('fsd_song0_pulse2', 'pad.strings')]
+   triangle score: [(0, 'bass.percussive')]
+            held:  frame0=bass.percussive loop=bass.percussive end=bass.percussive
+            data:  [('fsd_song0_triangle', 'bass.percussive')]
+   noise    score: [(432, 'perc.tom'), (1008, 'perc.tom')]
+            held:  frame0=None loop=None end=perc.tom
+            data:  []
+            phrase:{'vault_fill_noise': ['perc.tom']}
+
+== music/demo_overworld.nmt  loop_frame=0 length=1024
+   pulse1   score: [(0, 'brass.fanfare')]
+            held:  frame0=brass.fanfare loop=brass.fanfare end=brass.fanfare
+            data:  [('fsd_song0_pulse1', 'brass.fanfare')]
+   pulse2   score: [(0, 'pluck.string')]
+            held:  frame0=pluck.string loop=pluck.string end=pluck.string
+            data:  [('fsd_song0_pulse2', 'pluck.string')]
+   triangle score: [(0, 'bass.short')]
+            held:  frame0=bass.short loop=bass.short end=bass.short
+            data:  [('fsd_song0_triangle', 'bass.short')]
+   noise    score: [(0, 'perc.kick'), (32, 'perc.snare'), (64, 'perc.kick'), (96, 'perc.snare'), (128, 'perc.kick'), (160, 'perc.snare'), (192, 'perc.kick'), (224, 'perc.snare'), (256, 'perc.kick'), (288, 'perc.snare'), (320, 'perc.kick'), (352, 'perc.snare'), (384, 'perc.kick'), (416, 'perc.snare'), (448, 'perc.kick'), (480, 'perc.snare'), (512, 'perc.kick'), (544, 'perc.snare'), (576, 'perc.kick'), (608, 'perc.snare'), (640, 'perc.kick'), (672, 'perc.snare'), (704, 'perc.kick'), (736, 'perc.snare'), (768, 'perc.kick'), (800, 'perc.snare'), (832, 'perc.kick'), (864, 'perc.snare'), (896, 'perc.kick'), (928, 'perc.snare'), (960, 'perc.kick'), (992, 'perc.snare')]
+            held:  frame0=perc.kick loop=perc.kick end=perc.snare
+            data:  [('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare'), ('fsd_song0_noise_loop', 'perc.kick'), ('fsd_song0_noise_loop', 'perc.snare')]
+
+== music/demo_village.nmt  loop_frame=0 length=1280
+   pulse1   score: [(0, 'lead.flute')]
+            held:  frame0=lead.flute loop=lead.flute end=lead.flute
+            data:  [('fsd_song0_pulse1', 'lead.flute')]
+   pulse2   score: [(0, 'harmony.warm')]
+            held:  frame0=harmony.warm loop=harmony.warm end=harmony.warm
+            data:  [('fsd_song0_pulse2', 'harmony.warm')]
+   triangle score: [(0, 'bass.walking')]
+            held:  frame0=bass.walking loop=bass.walking end=bass.walking
+            data:  [('fsd_song0_triangle', 'bass.walking')]
+   noise    score: [(0, 'perc.tick')]
+            held:  frame0=perc.tick loop=perc.tick end=perc.tick
+            data:  [('fsd_song0_noise', 'perc.tick')]
+
+== music/demo_wayfarer.nmt  loop_frame=0 length=1024
+   pulse1   score: [(0, 'Wayfarer')]
+            held:  frame0=Wayfarer loop=Wayfarer end=Wayfarer
+            data:  [('fsd_song0_pulse1', 'Wayfarer'), ('fsd_song0_pulse1_loop', '?63')]
+   pulse2   score: [(0, 'Answer')]
+            held:  frame0=Answer loop=Answer end=Answer
+            data:  [('fsd_song0_pulse2', 'Answer')]
+   triangle score: [(0, 'Road')]
+            held:  frame0=Road loop=Road end=Road
+            data:  [('fsd_song0_triangle', 'Road')]
+   noise    score: [(0, 'Step')]
+            held:  frame0=Step loop=Step end=Step
+            data:  [('fsd_song0_noise', 'Step')]
+
+== music/mus001_01_periodI.nmt  loop_frame=0 length=4608
+   pulse1   score: [(0, 'lead.flute')]
+            held:  frame0=lead.flute loop=lead.flute end=lead.flute
+            data:  [('fsd_song0_pulse1', 'lead.flute')]
+   pulse2   score: [(0, 'pluck.string')]
+            held:  frame0=pluck.string loop=pluck.string end=pluck.string
+            data:  [('fsd_song0_pulse2', 'pluck.string')]
+   triangle score: [(0, 'bass.walking')]
+            held:  frame0=bass.walking loop=bass.walking end=bass.walking
+            data:  [('fsd_song0_triangle', 'bass.walking')]
+   noise    score: [(0, 'perc.tick')]
+            held:  frame0=perc.tick loop=perc.tick end=perc.tick
+            data:  [('fsd_song0_noise', 'perc.tick')]
+
+== music/mus001_02_periodII.nmt  loop_frame=0 length=4928
+   pulse1   score: [(0, 'lead.clear')]
+            held:  frame0=lead.clear loop=lead.clear end=lead.clear
+            data:  [('fsd_song0_pulse1', 'lead.clear')]
+   pulse2   score: [(44, 'harmony.warm'), (2860, 'pad.strings'), (4268, 'harmony.warm')]
+            held:  frame0=None loop=None end=harmony.warm
+            data:  [('fsd_song0_pulse2_loop', 'harmony.warm')]
+            phrase:{'ctr_out_pulse2': ['harmony.warm'], 'pad_b1_pulse2': ['pad.strings']}
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+   noise    score: [(0, 'perc.tick')]
+            held:  frame0=perc.tick loop=perc.tick end=perc.tick
+            data:  [('fsd_song0_noise', 'perc.tick')]
+
+== music/mus001_03_periodIII.nmt  loop_frame=0 length=4096
+   pulse1   score: [(0, 'lead.soft')]
+            held:  frame0=lead.soft loop=lead.soft end=lead.soft
+            data:  [('fsd_song0_pulse1', 'lead.soft')]
+   pulse2   score: [(64, 'pad.strings'), (2112, 'harmony.warm'), (3136, 'pad.strings')]
+            held:  frame0=None loop=None end=pad.strings
+            data:  [('fsd_song0_pulse2_loop', 'pad.strings')]
+            phrase:{'ctr_b_pulse2': ['harmony.warm'], 'pad_out_pulse2': ['pad.strings']}
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+
+== music/mus001a_candA_p1.nmt  loop_frame=0 length=768
+   pulse1   score: [(0, 'lead.clear')]
+            held:  frame0=lead.clear loop=lead.clear end=lead.clear
+            data:  [('fsd_song0_pulse1', 'lead.clear')]
+   pulse2   score: [(0, 'pluck.string')]
+            held:  frame0=pluck.string loop=pluck.string end=pluck.string
+            data:  [('fsd_song0_pulse2', 'pluck.string')]
+   triangle score: [(0, 'bass.short')]
+            held:  frame0=bass.short loop=bass.short end=bass.short
+            data:  [('fsd_song0_triangle', 'bass.short')]
+   noise    score: [(0, 'perc.hat_closed')]
+            held:  frame0=perc.hat_closed loop=perc.hat_closed end=perc.hat_closed
+            data:  [('fsd_song0_noise', 'perc.hat_closed')]
+
+== music/mus001a_candA_p2.nmt  loop_frame=0 length=1368
+   pulse1   score: [(0, 'lead.flute')]
+            held:  frame0=lead.flute loop=lead.flute end=lead.flute
+            data:  [('fsd_song0_pulse1', 'lead.flute')]
+   pulse2   score: [(0, 'harmony.warm')]
+            held:  frame0=harmony.warm loop=harmony.warm end=harmony.warm
+            data:  [('fsd_song0_pulse2', 'harmony.warm')]
+   triangle score: [(0, 'bass.walking')]
+            held:  frame0=bass.walking loop=bass.walking end=bass.walking
+            data:  [('fsd_song0_triangle', 'bass.walking')]
+   noise    score: [(0, 'perc.tick')]
+            held:  frame0=perc.tick loop=perc.tick end=perc.tick
+            data:  [('fsd_song0_noise', 'perc.tick')]
+
+== music/mus001a_candA_p3.nmt  loop_frame=0 length=1440
+   pulse1   score: [(0, 'lead.soft')]
+            held:  frame0=lead.soft loop=lead.soft end=lead.soft
+            data:  [('fsd_song0_pulse1', 'lead.soft')]
+   pulse2   score: [(0, 'pad.strings')]
+            held:  frame0=pad.strings loop=pad.strings end=pad.strings
+            data:  [('fsd_song0_pulse2', 'pad.strings')]
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+
+== music/mus001a_candB_p1.nmt  loop_frame=0 length=1088
+   pulse1   score: [(0, 'lead.flute')]
+            held:  frame0=lead.flute loop=lead.flute end=lead.flute
+            data:  [('fsd_song0_pulse1', 'lead.flute')]
+   pulse2   score: [(0, 'pluck.string')]
+            held:  frame0=pluck.string loop=pluck.string end=pluck.string
+            data:  [('fsd_song0_pulse2', 'pluck.string')]
+   triangle score: [(0, 'bass.short')]
+            held:  frame0=bass.short loop=bass.short end=bass.short
+            data:  [('fsd_song0_triangle', 'bass.short')]
+   noise    score: [(0, 'perc.hat_closed')]
+            held:  frame0=perc.hat_closed loop=perc.hat_closed end=perc.hat_closed
+            data:  [('fsd_song0_noise', 'perc.hat_closed')]
+
+== music/mus001a_candB_p2.nmt  loop_frame=0 length=2016
+   pulse1   score: [(0, 'lead.clear')]
+            held:  frame0=lead.clear loop=lead.clear end=lead.clear
+            data:  [('fsd_song0_pulse1', 'lead.clear')]
+   pulse2   score: [(0, 'pad.strings')]
+            held:  frame0=pad.strings loop=pad.strings end=pad.strings
+            data:  [('fsd_song0_pulse2', 'pad.strings')]
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+   noise    score: [(0, 'perc.tick')]
+            held:  frame0=perc.tick loop=perc.tick end=perc.tick
+            data:  [('fsd_song0_noise', 'perc.tick')]
+
+== music/mus001a_candB_p3.nmt  loop_frame=0 length=2048
+   pulse1   score: [(0, 'lead.soft')]
+            held:  frame0=lead.soft loop=lead.soft end=lead.soft
+            data:  [('fsd_song0_pulse1', 'lead.soft')]
+   pulse2   score: [(0, 'pad.strings')]
+            held:  frame0=pad.strings loop=pad.strings end=pad.strings
+            data:  [('fsd_song0_pulse2', 'pad.strings')]
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+
+== music/mus001a_candC_p1.nmt  loop_frame=0 length=672
+   pulse1   score: [(0, 'lead.clear')]
+            held:  frame0=lead.clear loop=lead.clear end=lead.clear
+            data:  [('fsd_song0_pulse1', 'lead.clear')]
+   pulse2   score: [(0, 'bell.chime')]
+            held:  frame0=bell.chime loop=bell.chime end=bell.chime
+            data:  [('fsd_song0_pulse2', 'bell.chime')]
+   triangle score: [(0, 'bass.short')]
+            held:  frame0=bass.short loop=bass.short end=bass.short
+            data:  [('fsd_song0_triangle', 'bass.short')]
+   noise    score: [(0, 'perc.hat_closed')]
+            held:  frame0=perc.hat_closed loop=perc.hat_closed end=perc.hat_closed
+            data:  [('fsd_song0_noise', 'perc.hat_closed')]
+
+== music/mus001a_candC_p2.nmt  loop_frame=0 length=1728
+   pulse1   score: [(0, 'lead.clear')]
+            held:  frame0=lead.clear loop=lead.clear end=lead.clear
+            data:  [('fsd_song0_pulse1', 'lead.clear')]
+   pulse2   score: [(0, 'pluck.harpsichord')]
+            held:  frame0=pluck.harpsichord loop=pluck.harpsichord end=pluck.harpsichord
+            data:  [('fsd_song0_pulse2', 'pluck.harpsichord')]
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+   noise    score: [(0, 'perc.tick')]
+            held:  frame0=perc.tick loop=perc.tick end=perc.tick
+            data:  [('fsd_song0_noise', 'perc.tick')]
+
+== music/mus001a_candC_p3.nmt  loop_frame=0 length=1728
+   pulse1   score: [(0, 'lead.soft')]
+            held:  frame0=lead.soft loop=lead.soft end=lead.soft
+            data:  [('fsd_song0_pulse1', 'lead.soft')]
+   pulse2   score: [(0, 'pad.strings')]
+            held:  frame0=pad.strings loop=pad.strings end=pad.strings
+            data:  [('fsd_song0_pulse2', 'pad.strings')]
+   triangle score: [(0, 'bass.sustained')]
+            held:  frame0=bass.sustained loop=bass.sustained end=bass.sustained
+            data:  [('fsd_song0_triangle', 'bass.sustained')]
+

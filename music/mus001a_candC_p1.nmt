@@ -1,0 +1,152 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE C -- "Old Stones, Still Water"
+; PERIOD I -- New Beginnings (TRANSFORMATION SKETCH, 8 bars)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon.
+;
+; This is a SKETCH, not a finished arrangement.
+;
+; WHAT WAS TRANSFORMED -- the MODE, upward.
+;   Period II is Mixolydian: its flat seventh (F natural) is what makes the
+;   village sound older than it is. Period I RAISES that seventh everywhere.
+;   Bar 3 is Period II's bar 3 with F natural replaced by F sharp, which turns
+;   the flat-seventh chord into a dominant seventh that actually wants to go
+;   somewhere. Nothing is old yet, so nothing is modal yet.
+;
+;   * The motif is UNCHANGED in bars 1-2 -- the rising fourth, the falling
+;     fifth, the tolling rhythm, note for note.
+;   * Bar 5 reaches F sharp as a Lydian raised fourth over C; bar 6 is the
+;     melodic summit at A5. Period II's peak was G5.
+;   * The pedal tone is gone. The bass moves on every beat.
+;   * TEMPO 128 against Period II's 100, so the 3/4 reads as a dance rather
+;     than as a reverie.
+;
+; CHANNELS
+;   PULSE1    lead.clear      the melody, as in Period II, for comparability
+;   PULSE2    bell.chime      ONE chime a bar, on the downbeat. Discovery.
+;                             The clock of Period II has not been built yet.
+;   TRIANGLE  bass.short      staccato, three to the bar
+;   NOISE     perc.hat_closed three to the bar
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Old Stones, Still Water -- Period I"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candC-p1"
+#TEMPO 128
+#TIME 3/4
+#KEY "G major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate C, Period I transformation sketch. Four to eight bars, not a finished arrangement."
+#NOTE "Motif unchanged; the Mixolydian flat seventh is raised to a leading tone throughout, and the pedal tone is removed."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. THE MOTIF, unchanged.
+@pattern c1_motif
+  o4 g4. o5 c8 o4 b4 |
+  o5 d2 o4 g4 |
+end
+
+; Bars 3-4. Period II's answering bar with F SHARP in place of F natural: the
+; flat-seventh chord becomes D7 and leads instead of drifting.
+@pattern c1_answer
+  o5 c4. o4 a8 f+4 |
+  o4 g2 o5 d4 |
+end
+
+; Bars 5-6. Up through the Lydian raised fourth to A5, the summit.
+@pattern c1_climb
+  o5 e4. f+8 g4 |
+  o5 a2 g4 |
+end
+
+; Bars 7-8. Down from the summit and out on the dominant.
+@pattern c1_open
+  o5 g4. f+8 e4 |
+  o5 d2 o4 a4 |
+end
+
+PULSE1:
+  @lead.clear
+  $
+  c1_motif c1_answer
+  c1_climb c1_open
+
+; ---- chimes ------------------------------------------------------------------
+; One struck note a bar and two beats of air after it.
+
+@pattern c1_bell_b
+  o4 b4 r2 |
+end
+
+@pattern c1_bell_c
+  o5 c4 r2 |
+end
+
+@pattern c1_bell_fs
+  o4 f+4 r2 |
+end
+
+@pattern c1_bell_g
+  o4 g4 r2 |
+end
+
+@pattern c1_bell_e
+  o5 e4 r2 |
+end
+
+@pattern c1_bell_fs5
+  o5 f+4 r2 |
+end
+
+@pattern c1_bell_d
+  o5 d4 r2 |
+end
+
+@pattern c1_bell_a
+  o5 a4 r2 |
+end
+
+PULSE2:
+  @bell.chime
+  c1_bell_b c1_bell_c c1_bell_fs c1_bell_g
+  c1_bell_e c1_bell_fs5 c1_bell_d c1_bell_a
+
+; ---- bass -------------------------------------------------------------------
+
+@pattern c1_bs_g
+  o2 g4 o3 d4 o2 g4 |
+end
+
+@pattern c1_bs_c
+  o3 c4 o2 g4 o3 c4 |
+end
+
+@pattern c1_bs_d
+  o2 d4 a4 d4 |
+end
+
+TRIANGLE:
+  @bass.short
+  c1_bs_g c1_bs_c c1_bs_d c1_bs_g
+  c1_bs_c c1_bs_d c1_bs_g c1_bs_d
+
+; ---- light percussion --------------------------------------------------------
+
+; Beats two and three only. The downbeat belongs to the staccato bass, and
+; leaving it there keeps the noise channel off the frame where the melody, the
+; chime and the bass are all already starting notes.
+@pattern c1_hat_bar
+  r4 n1%48 n1%48 |
+end
+
+@pattern c1_hat_four
+  c1_hat_bar c1_hat_bar c1_hat_bar c1_hat_bar
+end
+
+NOISE:
+  @perc.hat_closed
+  c1_hat_four c1_hat_four

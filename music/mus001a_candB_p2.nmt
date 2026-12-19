@@ -1,0 +1,187 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE B -- "The Wide Years"
+; PERIOD II -- The Place We Call Home (PRIMARY MELODIC CONCEPT)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon. No winning candidate is
+; selected by this submission; selection is reserved for the Executive.
+;
+; PRINCIPAL MOTIF -- "the Descending Sigh", four notes, bar 1:
+;     E5   D5   C5   A4
+;     |    |    |    |
+;     3    2    1    6      (scale degrees in C major)
+;   rhythm:  dotted quarter, eighth, quarter, quarter
+;
+;   What must remain recognisable across all three periods:
+;     1. the stepwise descent 3 - 2 - 1;
+;     2. the FALLING THIRD off the tonic onto degree 6, which is what stops the
+;        tune resolving and is the whole emotional premise of the candidate;
+;     3. the DOTTED-QUARTER UPBEAT that opens every statement of it. Three of
+;        the first three bars share that rhythm exactly; bar 4 breaks it.
+;   Degree 6 is the hinge. In Period III it is flattened, and the same four
+;   notes become unbearable without a single rhythmic change.
+;
+; HARMONY -- the Royal Road is the structural spine, not an ornament.
+;     bars  1-4   F - G - Em - Am          IV - V - iii - vi   (statement)
+;     bars  5-8   F - G - E7 - Am          IV - V - III7 - vi  (variation:
+;                 the secondary dominant of vi. Its G# is the brightest note
+;                 in the piece and it resolves up a semitone onto A5, the
+;                 melodic summit. The Royal Road's destination is reached by
+;                 force instead of by drift.)
+;     bars  9-12  Dm7 - G7 - C - G         ii - V - I - V
+;                 The only full resolution to the tonic is bar 11, and the
+;                 loop immediately leaves it again.
+;
+;   Bar 1 is Fmaj7 with the melody ON the major seventh, bar 4 is Am with the
+;   melody on the root, bar 9 is Dm7. The seventh chords are the candidate's
+;   harmonic accent.
+;
+; METRE -- 4/4, the broadest of the three candidates.
+; TEMPO -- 86 requested; the frame grid realises a whole number of frames per
+;   beat, so every repeated bar compiles to one shared phrase.
+;
+; CHANNELS
+;   PULSE1    lead.clear      the melody must carry over a sustained bed
+;   PULSE2    pad.strings     swelled, held; the romance of the candidate
+;   TRIANGLE  bass.sustained  half-note roots and fifths, walking into joins
+;   NOISE     perc.tick       a soft stroke on two and four. Inhabited, quiet.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "The Wide Years -- Period II"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candB-p2"
+#TEMPO 86
+#TIME 4/4
+#KEY "C major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate B, Period II primary concept. Artistic candidate pending Executive selection."
+#NOTE "Principal motif: stepwise descent 3-2-1 then a falling third onto degree 6, under a dotted-quarter upbeat."
+#NOTE "Royal Road IV-V-iii-vi in bars 1-4; the variation IV-V-III7-vi in bars 5-8."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. THE MOTIF and its rising answer. Same rhythm in both bars.
+@pattern b_motif
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+end
+
+; Bars 3-4. The line climbs to G5 over iii and then settles onto the root of
+; vi, held -- the arrival that is not a resolution.
+@pattern b_settle
+  o5 g4. f8 e4 d4 |
+  o5 c4. o4 b8 a2 |
+end
+
+; Bars 5-6. The motif returns; bar 6 reaches a tone higher than bar 2 did,
+; which is what sets up the climb.
+@pattern b_motif2
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 f4 |
+end
+
+; Bars 7-8. E7. The G# is the candidate's dramatic peak and it resolves up a
+; semitone onto A5, held for three beats. This is the moment the Period III
+; sketch is built to destroy.
+@pattern b_peak
+  o5 g+4. f+8 e4 g+4 |
+  o5 a2. g4 |
+end
+
+; Bars 9-12. ii - V - I - V. The motif's rhythm, sequenced down, then the only
+; cadence onto the tonic, then straight back out onto the dominant.
+@pattern b_cadence
+  o5 f4. e8 d4 c4 |
+  o4 b4. o5 d8 f4 e4 |
+  o5 e4. d8 c2 |
+  o4 b4. o5 c8 d4 r4 |
+end
+
+PULSE1:
+  @lead.clear
+  $
+  b_motif b_settle
+  b_motif2 b_peak
+  b_cadence
+
+; ---- sustained bed -----------------------------------------------------------
+; Contrary motion wherever the melody moves, a held note wherever it does not.
+
+@pattern b_pad_motif
+  o4 a2 g4 f4 |
+  o4 g2 f4 d4 |
+end
+
+@pattern b_pad_settle
+  o4 g2 a4 b4 |
+  o4 e2 d4 c4 |
+end
+
+@pattern b_pad_motif2
+  o4 a2 g4 f4 |
+  o4 g1 |
+end
+
+@pattern b_pad_peak
+  o4 e2 g+4 b4 |
+  o4 e2 a4 o5 c4 |
+end
+
+@pattern b_pad_cadence
+  o4 f2 g4 a4 |
+  o4 g2 f4 d4 |
+  o4 g2 e4 c4 |
+  o4 d2 f4 g4 |
+end
+
+PULSE2:
+  @pad.strings
+  b_pad_motif b_pad_settle
+  b_pad_motif2 b_pad_peak
+  b_pad_cadence
+
+; ---- bass -------------------------------------------------------------------
+
+@pattern b_bass_motif
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+end
+
+@pattern b_bass_settle
+  o2 e2 b2 |
+  o2 a2 o3 e4 o2 g4 |
+end
+
+@pattern b_bass_peak
+  o2 e2 b2 |
+  o2 a2 o3 e4 o2 a4 |
+end
+
+@pattern b_bass_cadence
+  o2 d2 a2 |
+  o2 g2 o3 d2 |
+  o3 c2 o2 g2 |
+  o2 g2 o3 d4 o2 g4 |
+end
+
+TRIANGLE:
+  @bass.sustained
+  b_bass_motif b_bass_settle
+  b_bass_motif b_bass_peak
+  b_bass_cadence
+
+; ---- ghost percussion --------------------------------------------------------
+
+@pattern b_tick_bar
+  r4 n2%48 r4 n2%48 |
+end
+
+@pattern b_tick_four
+  b_tick_bar b_tick_bar b_tick_bar b_tick_bar
+end
+
+NOISE:
+  @perc.tick
+  b_tick_four b_tick_four b_tick_four

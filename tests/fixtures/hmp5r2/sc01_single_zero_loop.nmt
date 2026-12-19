@@ -1,0 +1,38 @@
+; HMP-5-R2 regression fixture SC-01 -- NOT a production composition.
+; One instrument on the channel and the loop at frame 0: the shape the hoist optimisation was written for. Must keep emitting one select, before the loop label, and must not regress.
+#FORMAT 3
+#TITLE "SC-01 single instrument, loop at frame zero"
+#ASSET_ID "hmp5r2-sc01"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern p1a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern p1b
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern p2a
+  o4 c4 e4 g4 e4 |
+end
+
+@pattern p2b
+  o4 d4 f4 a4 f4 |
+end
+
+@pattern tri_a
+  o2 c4 g4 c4 g4 |
+end
+
+@pattern nz_a
+  r4 n2%24 r8 r4 n2%24 r8 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  p1a p1b

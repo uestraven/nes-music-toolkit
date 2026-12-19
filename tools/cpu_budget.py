@@ -92,7 +92,7 @@ sys.path.insert(0, str(ROOT))
 
 import benchlib                                   # noqa: E402
 import oracle                                     # noqa: E402
-from nmt import ir, mml, emit_famistudio          # noqa: E402
+from nmt import audibility, ir, mml, emit_famistudio   # noqa: E402
 
 PY = [sys.executable, "-I"]
 
@@ -415,9 +415,49 @@ def qualify(source, name=None, profile="production", sfx=True, verbose=True):
                   % (worst, PREFERRED_CYCLES, PREFERRED_CYCLES - worst))
     report["verdict"] = verdict
     report["reason"] = reason
+
+    # ---- the silent-channel gate (HMP-5-R2 WP D) ------------------------
+    # A composition may no longer be accepted for production while a channel
+    # the SCORE says should be heard produces unexplained silence. The reading
+    # is taken here because this is where production acceptance is decided and
+    # because the register traffic it needs has already been captured: the
+    # profiling run above played the real data through the real engine for the
+    # whole composition and several further passes.
+    #
+    # This is the REGISTER reading only -- "did the engine ever drive this
+    # channel at a non-zero level". The rendered, per-channel-isolated reading
+    # is the separate gate step `tools/verify_audibility.py`, which needs an
+    # audio backend this measurement deliberately does not depend on. Both
+    # must pass; neither substitutes for the other.
+    activities = {c: audibility.apu_activity(machine.apu_writes, c)
+                  for c in audibility.CHANNELS}
+    silent, expectations = audibility.audit_score(score,
+                                                  activities=activities)
+    report["audibility"] = {
+        "reading": "runtime APU register traffic over the whole measured run",
+        "frames_captured": frames,
+        "channels": {c: dict(e.to_dict(),
+                             driven_stamps=len(activities[c]["active"]),
+                             note_triggers=activities[c]["triggers"])
+                     for c, e in expectations.items()},
+        "findings": [f.to_dict() for f in silent],
+        "verdict": "SILENT_CHANNEL" if silent else "AUDIBLE",
+        "limitation": "a channel can be driven and still be inaudible, so "
+                      "this reading cannot replace the isolated rendered "
+                      "reading in tools/verify_audibility.py",
+    }
+    if silent:
+        report["silent_channels"] = sorted({f.channel for f in silent})
+
     report["production_qualified"] = (verdict != "REJECTED"
-                                      and bound in PRODUCTION_BOUNDS)
-    if not report["production_qualified"] and verdict != "REJECTED":
+                                      and bound in PRODUCTION_BOUNDS
+                                      and not silent)
+    if silent:
+        report["limitation"] = (
+            "production acceptance is WITHHELD: %s"
+            % "; ".join(f.detail for f in silent))
+    if not report["production_qualified"] and verdict != "REJECTED" \
+            and not silent:
         report["limitation"] = (
             "the verdict is based on a %s bound, so it is PROVISIONAL and the "
             "limitation is retained as a production qualification gate"
@@ -449,6 +489,14 @@ def _print(r):
              m["margin_to_hard_limit"], r["budget"]["hard_limit"]))
     print("  initialisation    %d cycles, in boot under the initialisation "
           "scheduling contract" % r["initialisation"]["first_call_cycles"])
+    aud = r.get("audibility")
+    if aud:
+        driven = ", ".join(
+            "%s %s" % (c, "driven" if v["driven_stamps"] else
+                       ("exempt" if not v["intended_audible"] else "SILENT"))
+            for c, v in sorted(aud["channels"].items()))
+        print("  audible channels  %s" % aud["verdict"])
+        print("                    %s" % driven)
     if "limitation" in r:
         print("  LIMITATION        %s" % r["limitation"])
 

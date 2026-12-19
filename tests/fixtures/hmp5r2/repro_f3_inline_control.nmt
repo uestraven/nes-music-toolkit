@@ -1,0 +1,27 @@
+; HMP-5-R2 reproduction fixture -- NOT a production composition.
+#FORMAT 3
+#TITLE "F3 inline control"
+#ASSET_ID "repro-f3"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern a_p1
+  @lead.flute o5 c4 d4 e4 f4 |
+end
+
+@pattern a_p2
+  @harmony.warm o4 c4 d4 e4 f4 |
+end
+
+@pattern b_p2
+  @pad.strings o4 g4 f4 e4 d4 |
+end
+
+PULSE1:
+  $
+  a_p1 a_p1
+PULSE2:
+  $
+  a_p2 b_p2

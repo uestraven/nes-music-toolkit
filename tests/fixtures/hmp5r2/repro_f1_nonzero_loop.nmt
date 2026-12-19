@@ -1,0 +1,35 @@
+; HMP-5-R2 reproduction fixture -- NOT a production composition.
+#FORMAT 3
+#TITLE "F1 non-zero loop"
+#ASSET_ID "repro-f1"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern intro_p1
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern body_p1
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern intro_p2
+  o4 c4 d4 e4 f4 |
+end
+
+@pattern body_p2
+  o4 g4 f4 e4 d4 |
+end
+
+PULSE1:
+  @lead.flute
+  intro_p1
+  $
+  body_p1
+PULSE2:
+  @harmony.warm
+  intro_p2
+  $
+  body_p2

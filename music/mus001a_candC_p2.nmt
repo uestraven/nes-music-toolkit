@@ -1,0 +1,214 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE C -- "Old Stones, Still Water"
+; PERIOD II -- The Place We Call Home (PRIMARY MELODIC CONCEPT)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon. No winning candidate is
+; selected by this submission; selection is reserved for the Executive.
+;
+; PRINCIPAL MOTIF -- "the Bell Figure", five notes, bars 1-2:
+;     G4    C5   B4   |   D5     G4
+;     |     |    |        |      |
+;     1     4    3        5      1      (scale degrees in G major)
+;   rhythm:  dotted quarter, eighth, quarter  |  half, quarter
+;
+;   What must remain recognisable across all three periods:
+;     1. the RISING PERFECT FOURTH that opens it, G -> C;
+;     2. the FALLING PERFECT FIFTH that closes it, D -> G;
+;        The motif is framed by two bare perfect intervals, and a perfect
+;        interval has no quality to lose -- which is exactly why this motif
+;        survives into a mode with no third at all.
+;     3. the rhythm: a long-short-long opening bar answered by a two-note bar.
+;        It is a tolling figure, and it is the candidate's identity for
+;        "memory" and "the passage of time".
+;   The third -- B natural -- is the ONLY note in the motif with a major or
+;   minor quality, and it is the only note Period III changes.
+;
+; HARMONIC LANGUAGE -- two colours deliberately kept apart.
+;   * The A sections (bars 1-8) sit over a G PEDAL TONE in the triangle and
+;     move IV - I - bVII - IV in bars 1-4 and IV - I - bVII - I in bars 5-8, so
+;     the second pass closes where the first one did not. The F natural in bar 3
+;     and the bVII chord under
+;     it are MIXOLYDIAN: the flat seventh is what makes the tune read as older
+;     than the village it describes. The pedal is why the chords feel like
+;     weather passing over something that does not move.
+;   * The B section (bars 9-12) releases the pedal and states the ROYAL ROAD
+;     in G major -- C - D - Bm - Em, IV - V - iii - vi. The F sharp in bar 9 is
+;     the Lydian raised fourth over C and is the brightest note in the piece;
+;     it is also the exact note the Mixolydian A sections flatten. The two
+;     modes are the same tune looked at from two distances.
+;   * Bar 10 suspends G over D and resolves it down to F sharp. Bar 14 is D7
+;     with the melody on the flat seventh, which returns the ear to Mixolydian
+;     just before the loop.
+;   * Bar 15 is the tonic, reached on its THIRD rather than its root: the only
+;     resolution in the piece, and deliberately unemphatic.
+;
+; METRE -- 3/4. Sixteen short bars rather than eight long ones, so the phrase
+;   lengths read as 2 + 2 + 2 + 2 and the tune never sits down.
+;
+; CHANNELS
+;   PULSE1    lead.clear          the melody
+;   PULSE2    pluck.harpsichord   three struck quarters a bar, unvarying --
+;                                 a clock. This is the candidate's signature
+;                                 colour and the reason it is not Candidate A.
+;   TRIANGLE  bass.sustained      G pedal in bars 1-8. Because an unchanging
+;                                 gate and an unchanging period write no
+;                                 register, a repeated pitch on this instrument
+;                                 does not re-articulate -- so four written
+;                                 bars of G become one continuous drone. That
+;                                 is the intended effect, not a side effect.
+;   NOISE     perc.tick           one stroke every SECOND bar. Distant.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Old Stones, Still Water -- Period II"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candC-p2"
+#TEMPO 100
+#TIME 3/4
+#KEY "G major (Mixolydian-inflected)"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate C, Period II primary concept. Artistic candidate pending Executive selection."
+#NOTE "Principal motif: rising perfect fourth, falling perfect fifth, tolling long-short-long rhythm."
+#NOTE "A sections are Mixolydian over a G pedal; bars 9-12 state the Royal Road IV-V-iii-vi in G major."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. THE MOTIF.
+@pattern c_motif
+  o4 g4. o5 c8 o4 b4 |
+  o5 d2 o4 g4 |
+end
+
+; Bars 3-4. The Mixolydian answer. The F natural in bar 3 is the flat seventh.
+@pattern c_mixo
+  o5 c4. o4 a8 f4 |
+  o4 g2 o5 d4 |
+end
+
+; Bars 7-8. The same answer reaching a third higher.
+@pattern c_mixo_high
+  o5 e4. d8 c4 |
+  o5 d2 o4 b4 |
+end
+
+; Bars 9-12. THE ROYAL ROAD. Bar 9's F sharp is the Lydian raised fourth over
+; C -- the note the A sections flatten. Bar 10 hangs G over D and lets it fall.
+; Bar 12 arrives on vi, which is not home.
+@pattern c_royal
+  o5 e4. f+8 g4 |
+  o5 g2 f+4 |
+  o5 e4. d8 o4 b4 |
+  o5 e2 o4 b4 |
+end
+
+; Bars 13-16. The motif returns, then D7, then the tonic on its third, then out
+; on the dominant so the loop never actually closes.
+@pattern c_return
+  o4 g4. o5 c8 o4 b4 |
+  o5 d2 c4 |
+  o4 b2. |
+  o5 d2 o4 a4 |
+end
+
+PULSE1:
+  @lead.clear
+  $
+  c_motif c_mixo
+  c_motif c_mixo_high
+  c_royal
+  c_return
+
+; ---- the clock ---------------------------------------------------------------
+; Three struck quarters a bar for sixteen bars without a single rhythmic
+; variation. The harmony changes underneath it; the striking does not.
+
+@pattern c_clk_c
+  o4 e4 g4 o5 c4 |
+end
+
+@pattern c_clk_g
+  o4 d4 g4 b4 |
+end
+
+@pattern c_clk_f
+  o4 c4 f4 a4 |
+end
+
+@pattern c_clk_d
+  o4 d4 f+4 a4 |
+end
+
+@pattern c_clk_bm
+  o4 d4 f+4 b4 |
+end
+
+@pattern c_clk_em
+  o4 e4 g4 b4 |
+end
+
+PULSE2:
+  @pluck.harpsichord
+  c_clk_c c_clk_g c_clk_f c_clk_c
+  c_clk_c c_clk_g c_clk_f c_clk_g
+  c_clk_c c_clk_d c_clk_bm c_clk_em
+  c_clk_c c_clk_d c_clk_g c_clk_d
+
+; ---- bass -------------------------------------------------------------------
+; Bars 1-8: a G pedal, written as eight bars and sounding as one drone.
+; Bars 9-12: the pedal breaks and the roots walk C - D - D - E. The repeated D
+; is a second, shorter pedal under V and iii.
+; Bars 13-16: C - D - G - D.
+
+; Written as ONE note of eight bars rather than as eight written bars of G.
+; bass.sustained holds its gate open and a repeated pitch re-writes no
+; register, so the two spellings SOUND IDENTICAL -- but eight written bars make
+; the engine read a note row on all eight downbeats, where the melody, the
+; harpsichord and the noise channel are already starting events. Saying what
+; the music actually means costs seven of those rows nothing.
+@pattern c_pedal_eight
+  o2 g%1152 |
+end
+
+@pattern c_bass_royal
+  o2 c2. |
+  o2 d2. |
+  o2 d2. |
+  o2 e2. |
+end
+
+@pattern c_bass_return
+  o2 c2. |
+  o2 d2. |
+  o2 g2. |
+  o2 d2. |
+end
+
+TRIANGLE:
+  @bass.sustained
+  c_pedal_eight
+  c_bass_royal
+  c_bass_return
+
+; ---- distant percussion ------------------------------------------------------
+; One soft stroke every two bars. Any more and it becomes a beat; this has to
+; stay a sound the village makes rather than a sound the music keeps.
+;
+; The stroke falls on beat THREE, not on beat one. A stroke on the downbeat is
+; the most metronomic placement available and would make the tick read as the
+; music's pulse; leaning on the last beat makes it read as something happening
+; nearby. It also keeps the noise channel off the downbeats that the melody,
+; the harpsichord and the bass already share.
+@pattern c_tick_pair
+  r2 n1%48 |
+  r2. |
+end
+
+@pattern c_tick_four
+  c_tick_pair c_tick_pair
+end
+
+NOISE:
+  @perc.tick
+  c_tick_four c_tick_four c_tick_four c_tick_four

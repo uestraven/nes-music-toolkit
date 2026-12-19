@@ -1,0 +1,177 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE A -- "Barley and Rain"
+; PERIOD II -- The Place We Call Home (PRIMARY MELODIC CONCEPT)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon. No winning candidate is
+; selected by this submission; selection is reserved for the Executive.
+;
+; PRINCIPAL MOTIF -- "the Rain Leap", six notes, bars 1-2:
+;     F4  F4  D5  |  C5  Bb4  G4
+;     |   |   |      |    |   |
+;     5   5   3      2    1   6     (scale degrees in Bb major)
+;
+;   What must remain recognisable across all three periods:
+;     1. the ASCENDING MAJOR SIXTH  F -> D  after a repeated note;
+;     2. the stepwise fall  D - C - Bb  that answers it;
+;     3. the closing DESCENDING THIRD  Bb -> G;
+;     4. the rhythm, which is IDENTICAL in both bars:  quarter, eighth,
+;        dotted quarter -- one cell stated twice.
+;   Pitch content may be reharmonised freely; those four things may not change.
+;
+; HARMONY -- bars 1-4 and 5-6 state the ROYAL ROAD progression IV-V-iii-vi
+;   in Bb major:  Eb - F - Dm - Gm.  Bar 7 supplies the tonic the first pass
+;   withheld, and bar 8 deflects to vi again (deceptive). Bars 9-12 answer with
+;   ii-V-I-V so the loop leaves on the dominant.
+;   Colour: the melody sits on Eb's major seventh in bar 1 and on F's suspended
+;   fourth in bar 2, so the Royal Road is heard through sevenths and suspensions
+;   rather than as four bare triads.
+;
+; METRE -- 6/8. The pastoral lilt is the candidate's rhythmic signature and is
+;   what distinguishes it from Candidate B (4/4) and Candidate C (3/4).
+;
+; TEMPO -- 96 requested. With the frame grid on this realises as a whole number
+;   of frames per beat, which is what lets every repetition of a bar compile to
+;   one shared phrase instead of a specialised copy.
+;
+; CHANNELS
+;   PULSE1    lead.flute      the melody. Its vibrato is in the INSTRUMENT.
+;   PULSE2    harmony.warm    a true counter-voice: it moves where the melody
+;                             holds and holds where the melody moves.
+;   TRIANGLE  bass.walking    root and fifth on the two strong beats.
+;   NOISE     perc.tick       two ghost strokes per bar. No kick, no snare:
+;                             the village is inhabited, not marched through.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Barley and Rain -- Period II"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candA-p2"
+#TEMPO 96
+#TIME 6/8
+#KEY "B-flat major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate A, Period II primary concept. Artistic candidate pending Executive selection."
+#NOTE "Principal motif: rising major sixth, stepwise fall, closing descending third; rhythm quarter-eighth-dotted-quarter stated twice."
+#NOTE "Royal Road IV-V-iii-vi (Eb-F-Dm-Gm) in bars 1-4 and 5-6."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. THE MOTIF.
+@pattern a_motif
+  o4 f4 f8 o5 d4. |
+  c4 o4 b-8 g4. |
+end
+
+; Bars 3-4. The answer: the same rhythm sequenced down, then a neighbour-note
+; turn that breaks the cell before it can become a tic.
+@pattern a_answer
+  o5 d4 c8 o4 a4. |
+  b-8 a8 b-8 g4. |
+end
+
+; Bars 7-8. The lift. G5 is the melodic summit of the piece; it lands on the
+; tonic chord the Royal Road withheld, and bar 8 falls away from it onto vi.
+@pattern a_lift
+  o5 d4 f8 g4. |
+  f4 e-8 d4. |
+end
+
+; Bars 9-12. Flowing eighths instead of the motif cell, then the motif's own
+; contour returns to close on the tonic and leave on the dominant.
+@pattern a_close
+  o5 e-8 d8 c8 o4 b-4. |
+  a8 b-8 o5 c8 d4. |
+  d4 c8 o4 b-4. |
+  o5 c4 o4 b-8 a4. |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  a_motif a_answer
+  a_motif a_lift
+  a_close
+
+; ---- counter-voice ----------------------------------------------------------
+
+; Bars 1-2. Rises under the held D5, then falls through Eb to make F into a
+; dominant seventh that resolves deceptively onto iii.
+@pattern a_ctr_motif
+  o3 b-4. o4 e-8 f8 g8 |
+  a4. g8 f8 e-8 |
+end
+
+; Bars 3-4.
+@pattern a_ctr_answer
+  o4 f4. d8 e-8 f8 |
+  g4. d8 e-8 d8 |
+end
+
+; Bars 7-8. Holds through the melodic summit, then rises against its fall.
+@pattern a_ctr_lift
+  o4 b-2. |
+  g4. a8 b-8 o5 c8 |
+end
+
+; Bars 9-12.
+@pattern a_ctr_close
+  o4 g2. |
+  f4. e-8 d8 c8 |
+  f4. g8 a8 b-8 |
+  o4 f2. |
+end
+
+PULSE2:
+  @harmony.warm
+  a_ctr_motif a_ctr_answer
+  a_ctr_motif a_ctr_lift
+  a_ctr_close
+
+; ---- bass -------------------------------------------------------------------
+
+@pattern a_bass_motif
+  o2 e-4. b-4. |
+  o2 f4. o3 c4. |
+end
+
+@pattern a_bass_answer
+  o2 d4. a4. |
+  o2 g4. d4. |
+end
+
+@pattern a_bass_lift
+  o2 b-4. o3 f4. |
+  o2 g4. o3 d4. |
+end
+
+@pattern a_bass_close
+  o3 c4. o2 g4. |
+  o2 f4. o3 c4. |
+  o2 b-4. f4. |
+  o2 f4. o3 c4. |
+end
+
+TRIANGLE:
+  @bass.walking
+  a_bass_motif a_bass_answer
+  a_bass_motif a_bass_lift
+  a_bass_close
+
+; ---- ghost percussion --------------------------------------------------------
+; Two soft strokes late in the bar, like the slap of a wheel paddle. Wrapped
+; four bars to a phrase so the noise channel is not starting a reference on
+; every bar line where the other three channels are also starting one.
+
+@pattern a_tick_bar
+  r4. n2%24 r8 n2%24 |
+end
+
+@pattern a_tick_four
+  a_tick_bar a_tick_bar a_tick_bar a_tick_bar
+end
+
+NOISE:
+  @perc.tick
+  a_tick_four a_tick_four a_tick_four

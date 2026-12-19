@@ -1,0 +1,37 @@
+; HMP-5-R2 negative control for the audibility gate -- NOT a production
+; composition.
+;
+; PULSE2 carries a full part played by an instrument whose volume envelope is
+; zero throughout. That is a legitimate way to place a part without hearing it,
+; and the gate must decide from the SCORE that the silence is intended rather
+; than measure the channel and accuse the compiler. If this fixture ever
+; produces a finding, the gate has become a nuisance and will be switched off.
+#FORMAT 3
+#TITLE "CONTROL zero-volume envelope is intended silence"
+#ASSET_ID "hmp5r2-ctl-zerovol"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@instrument mute_voice
+  volume       = 0 0 0 0 | loop 3
+  duty         = 0
+end
+
+@pattern p1a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern p2a
+  o4 c4 e4 g4 e4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  p1a p1a
+PULSE2:
+  @mute_voice
+  $
+  p2a p2a

@@ -1,0 +1,219 @@
+; ----------------------------------------------------------------------------
+; MUS-001-03 -- THE WATERMILL VILLAGE, PERIOD III: Echoes of What Remains
+;
+; ORIGINAL COMPOSITION. Developed from the Executive-selected Candidate B,
+; "The Wide Years" (MUS-001-A, asset mus001a-candB-p3). Artistic candidate
+; pending Executive acceptance; not approved soundtrack canon.
+;
+; THE APPROVED PARALLEL-MINOR TRANSFORMATION, preserved exactly:
+;
+;     Period II motif    E5    D5    C5    A4       3   2   1   6
+;     Period III motif   Eb5   D5    C5    Ab4      b3  2   1   b6
+;
+; Two notes move, each by one semitone, and the rhythm does not change. The
+; falling third onto degree 6 becomes a falling third onto the FLAT sixth.
+; Bars 5-8 are the approved source note-for-note.
+;
+; THIS IS NOT THE PERIOD II ARRANGEMENT PLAYED SLOWLY. It is built from three
+; devices Period II does not use at all:
+;
+;   1. AUGMENTATION. Bars 1-4 state the motif and its answer at DOUBLE LENGTH,
+;      one note per half-bar, so the four notes take two bars instead of one.
+;      The tune arrives before the listener can place it.
+;   2. FRAGMENTATION ACROSS SILENCE. Bars 13-14 split the four-note motif in
+;      half and put a bar of nothing inside it: Eb5 D5, silence, then C5 Ab4.
+;      The memory has a hole in the middle of it.
+;   3. DENIED RESOLUTION. Bar 3 is V and bar 4 goes to bVI instead of to i.
+;      The approved iv-V-III-i is then granted, once, at bars 5-8 -- and never
+;      again. Bar 11 is a suspended dominant that waits a whole bar to become
+;      a dominant, and bar 15 is a dominant with no melody over it at all.
+;
+; STRUCTURE -- 16 bars, 68 s.
+;
+;   A    bars  1- 4   the motif and answer, AUGMENTED. V denied at bar 4.
+;   A'   bars  5- 8   the approved motif at its own rhythm. The answer breaks
+;                     off in bar 6 where Period II climbed. iv-V-III-i granted.
+;   B    bars  9-12   the lead thins to single held notes and the inner voice
+;                     becomes the foreground -- the only counter-melody in the
+;                     piece. Bar 10 falls b6 to 5, which is the motif's own
+;                     interval reduced to two notes.
+;   A''  bars 13-16   the motif fragmented across a bar of silence, a bar of
+;                     total melodic silence, the bare tonic, and a breath.
+;
+; HARMONY
+;    1 Fm7     2 Fm7     3 G       4 Abmaj7
+;    5 Fm7     6 G       7 Eb      8 Cm
+;    9 Abmaj7 10 Fm7    11 G7sus4 12 G7
+;   13 Cm     14 Abmaj7 15 G7     16 Cm   -> loop to bar 1
+;
+; Bars 5-8 are the approved progression: the Royal Road's root motion F-G-E-C
+; with every chord quality changed -- iv-V-III-i. The roots still walk where
+; the prosperous village's roots walked. Bar 16 is the tonic and bar 1 is iv,
+; so the loop turns without ever closing: the music keeps circling the place.
+;
+; CHANNELS
+;   PULSE1    lead.soft       thin and quiet; sustain 11, not 15.
+;   PULSE2    pad.strings     one swelled note a bar, entering on beat two,
+;                             and SILENT in bar 2 -- the bed breathes.
+;             harmony.warm    bars 9-12 only, where it carries the
+;                             counter-melody instead of the harmony.
+;   TRIANGLE  bass.sustained  held roots. Bars 1-2 and 11-12 are written as
+;                             SINGLE notes spanning two bars, because a held
+;                             gate at an unchanging period rewrites no register
+;                             -- so they sound as one tone, which is what a
+;                             drone is, and they cost one note row instead of
+;                             two.
+;   NOISE     -- ABSENT. Declared nowhere in this file. Against Period II's
+;              heartbeat on beat three, the silence of this channel is the
+;              arrangement's plainest statement.
+;
+; Every channel rests through the last two beats of bar 16. That is a deliberate
+; musical breath before the loop, and it also means no envelope is mid-flight
+; when playback jumps back to bar 1.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "The Watermill Village -- Period III"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus-001-03"
+#TEMPO 56
+#TIME 4/4
+#KEY "C minor"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-03. Developed from approved Candidate B. Artistic candidate pending Executive acceptance."
+#NOTE "Approved parallel-minor transformation preserved: degrees 3 and 6 flattened, rhythm unchanged. Bars 5-8 are the approved source note-for-note."
+#NOTE "Developed by augmentation, fragmentation across silence, and denied resolution. The noise channel is absent by design."
+
+; ============================ MELODY ========================================
+
+; Bars 1-4. THE MOTIF AND ITS ANSWER, AUGMENTED. One note per half-bar.
+;   bars 1-2   Eb5  D5  |  C5   Ab4      the motif, at double length
+;   bars 3-4   B4   C5  |  D5   Eb5      the answer, at double length
+; The D5 opening bar 4 is a quarter rather than a half: over Abmaj7 it is a
+; raised fourth, and it is here to resolve upward onto the Eb, not to be sat on.
+@pattern mel_aug
+  o5 e-2. d4 |
+  o5 c2 o4 a-2 |
+  o4 b2. o5 c4 |
+  o5 d4 e-2. |
+end
+
+; Bars 5-8. THE APPROVED MOTIF at its own rhythm, note-for-note from the
+; approved source. Bar 6 breaks off on a rest where Period II climbed higher.
+@pattern mel_approved
+  o5 e-4. d8 c4 o4 a-4 |
+  o4 b4. o5 c8 d4 r4 |
+  o5 g4. f8 e-4 d4 |
+  o5 c4. o4 b8 a-2 |
+end
+
+; Bars 9-12. The lead withdraws to single notes so the inner voice can be
+; heard. Bar 10's Ab4 to G4 is the motif's falling interval reduced to its
+; last two notes. Bar 11 stops halfway through. Bar 12 is silence and then the
+; leading tone, which the harmony underneath refuses to resolve.
+@pattern mel_thin
+  o5 c1 |
+  o4 a-2. g4 |
+  o4 g2 r2 |
+  r2 o4 b2 |
+end
+
+; Bars 13-16. The motif, broken in half, with a bar of nothing inside it.
+; Then a bar with no melody at all. Then the tonic, alone, and a breath.
+@pattern mel_frag
+  o5 e-4. d8 r2 |
+  r2 o5 c4 o4 a-4 |
+  r1 |
+  o5 c2 r2 |
+end
+
+PULSE1:
+  @lead.soft
+  $
+  mel_aug
+  mel_approved
+  mel_thin
+  mel_frag
+
+; ============================ HARMONY AND COUNTER-VOICE =====================
+; Bars 1-8 and 13-16: one swelled note a bar, entering on beat two so the
+; melody owns every downbeat by itself. Bar 2 is a rest: four bars of unbroken
+; pad would make this sound furnished, and it is not.
+
+@pattern pad_a
+  r4 @pad.strings o4 a-2. |
+  r1 |
+  r4 o4 d2. |
+  r4 o4 c2. |
+end
+
+@pattern pad_b
+  r4 o4 a-2. |
+  r4 o4 d2. |
+  r4 o4 g2. |
+  r4 o4 e-2. |
+end
+
+; Bars 9-12. The only counter-melody in the arrangement, and the only place
+; where this channel moves in crotchets. It rises where the lead has stopped
+; moving, falls with it, and holds a suspended C over the dominant through
+; bar 11 before letting it go.
+; The instrument changes in this channel are written AFTER each bar's opening
+; rest rather than at the section boundary. They take effect before the note
+; that needs them, so nothing about the arrangement changes -- but they no
+; longer land on the same frame as the melody's and the bass's downbeats.
+@pattern ctr_b
+  r4 @harmony.warm o4 e-4 f4 g4 |
+  r4 o4 a-4 g4 f4 |
+  r4 o4 c4 o3 b4 o4 c4 |
+  r4 o4 d4 f4 r4 |
+end
+
+@pattern pad_out
+  r4 @pad.strings o4 e-2. |
+  r4 o4 c2. |
+  r4 o4 d2. |
+  r4 o4 c2 r4 |
+end
+
+PULSE2:
+  pad_a
+  pad_b
+  ctr_b
+  pad_out
+
+; ============================ BASS ==========================================
+
+@pattern bass_a
+  o2 f%384 |
+  o2 g1 |
+  o2 a-1 |
+end
+
+@pattern bass_b
+  o2 f1 |
+  o2 g1 |
+  o2 e-1 |
+  o3 c1 |
+end
+
+@pattern bass_c
+  o2 a-1 |
+  o2 f1 |
+  o2 g%384 |
+end
+
+@pattern bass_out
+  o3 c1 |
+  o2 a-1 |
+  o2 g1 |
+  o3 c2 r2 |
+end
+
+TRIANGLE:
+  @bass.sustained
+  bass_a
+  bass_b
+  bass_c
+  bass_out

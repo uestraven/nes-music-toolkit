@@ -1,0 +1,101 @@
+{
+  "milestone": "HMP-5-R2",
+  "purpose": "preservation of the approved MUS-001-B delivery and the compositions under investigation, recorded BEFORE any compiler change",
+  "delivered_package": {
+    "path": "../_mus001b (outside the repository, left unmodified)",
+    "supplied_checksums": "SHA256SUMS",
+    "verified": true,
+    "files": 39
+  },
+  "approved_sources": {
+    "mus001_01_periodI.nmt": {
+      "bytes": 9123,
+      "sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68"
+    },
+    "mus001_02_periodII.nmt": {
+      "bytes": 9917,
+      "sha256": "f50f32dca278813172f2aec145800e3caa5873fb23bcd7abb74bda421189c736"
+    },
+    "mus001_03_periodIII.nmt": {
+      "bytes": 7804,
+      "sha256": "c6b1bc00d7e61c4df1576daeb49a384ee24aa484134f2674024b99e6c8ac6b50"
+    }
+  },
+  "delivered_nsf": {
+    "mus001_01_periodI.nsf": {
+      "bytes": 4372,
+      "sha256": "4dfaedd1098db61826fae90a137d4ce40ebeb67c608431d1e67593b56917d7d4"
+    },
+    "mus001_02_periodII.nsf": {
+      "bytes": 3958,
+      "sha256": "f59364da4321ad94b1e8c592ff96add4929aedcef6d983569248369a8c54ec2e"
+    },
+    "mus001_03_periodIII.nsf": {
+      "bytes": 3534,
+      "sha256": "9dbbf9c8573e041060665a921a8a36a1ae5a2d4d5bdac36a921b38768e4aeeb6"
+    }
+  },
+  "repo_compositions": {
+    "music/mus001_01_periodI.nmt": {
+      "bytes": 9123,
+      "sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68"
+    },
+    "music/mus001_02_periodII.nmt": {
+      "bytes": 9917,
+      "sha256": "f50f32dca278813172f2aec145800e3caa5873fb23bcd7abb74bda421189c736"
+    },
+    "music/mus001_03_periodIII.nmt": {
+      "bytes": 7804,
+      "sha256": "c6b1bc00d7e61c4df1576daeb49a384ee24aa484134f2674024b99e6c8ac6b50"
+    },
+    "music/mus001a_candA_p1.nmt": {
+      "bytes": 3705,
+      "sha256": "df3c61fba0ed706e590cba97b507aec355b12f30db5958596afd17beb8d03960"
+    },
+    "music/mus001a_candA_p2.nmt": {
+      "bytes": 5459,
+      "sha256": "809d36b568c31743b7976ae9e8227926075f7423b4b833016883c04dd86d5b74"
+    },
+    "music/mus001a_candA_p3.nmt": {
+      "bytes": 3721,
+      "sha256": "166f945b7496ccbcc38f1b5c7b2b547a5fef4e04263501d76f726bdb9bd2233c"
+    },
+    "music/mus001a_candB_p1.nmt": {
+      "bytes": 3629,
+      "sha256": "7f2661284637019db60b20bb93b94d84963aa3c9f18239be445209b91a9c9a34"
+    },
+    "music/mus001a_candB_p2.nmt": {
+      "bytes": 5603,
+      "sha256": "f99be3dfce132880ff853dd37f8d2c9ffd21077afe30df4c1226cd3848caa4fb"
+    },
+    "music/mus001a_candB_p3.nmt": {
+      "bytes": 4205,
+      "sha256": "27eddc879f26af7653e328778d68c89d650553e0833b062855b2ec9ebbba2ee5"
+    },
+    "music/mus001a_candC_p1.nmt": {
+      "bytes": 4060,
+      "sha256": "7bbae3a29ddbe0c3b6c95e47a9b6a3215efaef43d39f1723549931c98b074ce8"
+    },
+    "music/mus001a_candC_p2.nmt": {
+      "bytes": 7640,
+      "sha256": "9fea46531323f0a8a2df678f429407aadb9134378d01c6a6d3146aa212c087fc"
+    },
+    "music/mus001a_candC_p3.nmt": {
+      "bytes": 4577,
+      "sha256": "b71a7b905a617d7aa70c738a81a93a805cd603e0540f42a05b5b3b37b794c363"
+    }
+  },
+  "source_revision": "9c5507ddc8ee814a4204b2f493fcac723eb6c04f",
+  "repo_matches_delivery": {
+    "mus001_01_periodI.nmt": true,
+    "mus001_02_periodII.nmt": true,
+    "mus001_03_periodIII.nmt": true
+  },
+  "reverified_after_correction": {
+    "when": "2026-12-19",
+    "delivered_package_checksums": "39 of 39 entries in ../_mus001b/SHA256SUMS verify OK",
+    "approved_sources_in_repo": "byte-identical to ../_mus001b/source/ for all three arrangements",
+    "nothing_in_the_approved_material_was_modified": true,
+    "note": "re-checked after the compiler correction, the regression work and the requalification, not only before them"
+  }
+}

@@ -47,6 +47,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from . import audibility
 from . import compare as compare_mod
 from . import ir, mml, playback, produce
 
@@ -219,6 +220,14 @@ def qualification(source):
         "cpu": None,
         "verdict": "NOT MEASURED",
         "evidence_state": "NONE",
+        # HMP-5-R2 WP D. Carried from the measurement, never computed here:
+        # whether every channel the SCORE says should be heard was actually
+        # driven. `expected_audible` IS derived here, because it is a reading
+        # of the loaded score and not a verdict about it.
+        "audibility": None,
+        "silent_channels": [],
+        "expected_audible": [c for c in audibility.CHANNELS
+                             if audibility.expect(score, c).intended_audible],
         "audio_provenance": playback.EMULATOR_RENDERED
         if playback.EmulatorBackend.find_library() else
         playback.MODEL_RENDERED,
@@ -278,6 +287,14 @@ def qualification(source):
                 }
                 out["verdict"] = row.get("verdict", "NOT MEASURED")
                 out["why"] = row.get("reason", "")
+                out["audibility"] = (row.get("audibility") or {}).get(
+                    "verdict")
+                out["silent_channels"] = row.get("silent_channels", [])
+                if out["silent_channels"]:
+                    out["why"] = (
+                        "%s PRODUCTION ACCEPTANCE IS WITHHELD: %s produced no "
+                        "sound although the score has audible notes there."
+                        % (out["why"], ", ".join(out["silent_channels"])))
             break
     return out
 
@@ -1294,6 +1311,15 @@ async function drawQualification(){
         measured? esc(q.cpu.bound_class||'\u2014') : '<span class="muted">\u2014</span>'}</div></div>
       <div class="card"><div class="k">Audio provenance</div><div class="v">
         <span class="pill">${esc(q.audio_provenance)}</span></div></div>
+      <div class="card"><div class="k">Audible channels</div><div class="v ${
+        q.silent_channels&&q.silent_channels.length?'bad':
+          (q.audibility==='AUDIBLE'?'ok':'muted')
+        }">${q.silent_channels&&q.silent_channels.length
+              ? 'SILENT: '+esc(q.silent_channels.join(', '))
+              : (q.audibility? esc(q.audibility)
+                 : '<span class="muted">not measured</span>')
+        }<div class="tag">expected: ${
+          esc((q.expected_audible||[]).join(', ')||'none')}</div></div></div>
       <div class="card"><div class="k">Verdict</div><div class="v ${
         q.verdict==='NOT MEASURED'?'muted':(/REJECT/.test(q.verdict)?'bad':'ok')
         }">${esc(q.verdict)}</div></div>

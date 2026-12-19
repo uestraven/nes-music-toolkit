@@ -1,0 +1,71 @@
+{
+  "work_package": "HMP-5-R2 WP A -- establish the reproduction",
+  "compiler_under_test": "unchanged production compiler at 9c5507d (tag hmp5-complete)",
+  "preservation": {
+    "record": "docs/evidence/hmp5r2/PRESERVATION.json",
+    "delivered_package_checksums": "39 of 39 entries in ../_mus001b/SHA256SUMS verify OK",
+    "sources_in_repo_match_delivery": true,
+    "nothing_in_the_approved_material_was_modified": true
+  },
+  "the_candidate_patch": {
+    "where_it_is": "section 6 of ESCALATION_silent_channel_defect.md. No separate patch file was supplied; the escalation's own text is the candidate.",
+    "what_it_proposes": "emit the initial instrument select unconditionally when a channel's first instrument event is at frame 0, and keep the hoist as a SUPPRESSION optimisation rather than as the only path that emits",
+    "assessment": "CORRECT IN DIRECTION, INCOMPLETE IN SCOPE. The direction -- the hoist is an optimisation that was doing load-bearing work -- is right and is the shape of the correction that was made. The scope is not: the condition it offers is 'the first instrument event is at frame 0', and three of the measured failures are not of that shape.",
+    "what_it_would_not_have_fixed": [
+      "A SECOND channel-level selection, which is dropped for the same reason as the first. In F2 the patch would have restored `harmony.warm` and still lost `pad.strings`, turning total silence on PULSE2 into the WRONG INSTRUMENT on PULSE2 -- quieter as a symptom and harder to notice.",
+      "A selection that is not at frame 0 at all. SC-05 measures this: a channel that rests a bar and then selects puts the selection at frame 120, the patch's condition does not hold, and the channel still selects nothing. This is MUS-001-03's partial-silence shape.",
+      "The instrument held on a LOOP RETURN. A channel that changes instrument after a non-zero loop point holds the last instrument of the pass when it jumps back, not the one the score has in effect there. SC-07 measures this. It is not silence but a wrong voice on every pass after the first, and section 6 does not address it."
+    ]
+  },
+  "the_measured_root_cause": {
+    "statement": "An events item of ZERO FRAMES encoded to nothing at all, so every event in it was discarded silently.",
+    "mechanism": "A channel-level `@instrument` compiles to an events item whose length is zero -- nmt/mml.py emits an item whenever it has events, whatever the length -- and nmt/emit_famistudio.py's `_encode_events` drove its emission from `for f in range(frames)`, which does not execute when frames is 0.",
+    "why_anything_worked_at_all": "`_encode_channel` contained a hoist that emitted a select BEFORE the loop label when the loop point was frame 0, the channel used exactly one instrument, and that instrument was selected at frame 0. That is the commonest shape in the repertoire, so the defect was invisible across twelve compositions.",
+    "broader_than_the_escalation_states": "The zero-frame item is only the DEGENERATE case. `_build_lane` allocates frames + 1 entries and deliberately keeps an event at frame == frames -- `if f > frames: continue` admits it -- but `for f in range(frames)` never read the last entry. So an event sitting on the boundary an item shares with the next was dropped AT EVERY ITEM LENGTH, not only at zero. SC-05 was written from the escalation's description of MUS-001-03, failed after the first round of correction, and is what exposed this."
+  },
+  "reproductions_with_the_unchanged_compiler": [
+    {
+      "escalation_row": "MUS-001-01, first revision -- a play-once introduction put the loop at bar 5, and all four channels rendered to total silence",
+      "fixture": "tests/fixtures/hmp5r2/repro_f1_nonzero_loop.nmt",
+      "loop_frame": 120,
+      "measured": "no instrument select on EITHER channel; both channel streams begin `.byte $41, $08` -- a set-reference opcode with nothing selected. Isolated channel peaks [0, 0].",
+      "reproduced": true
+    },
+    {
+      "escalation_row": "MUS-001-02, first revision -- channel-level selections on PULSE2, which was silent for the whole piece",
+      "fixture": "tests/fixtures/hmp5r2/repro_f2_two_instruments.nmt",
+      "loop_frame": 0,
+      "measured": "PULSE1, single instrument at frame 0, received `.byte $80` from the hoist. PULSE2, two channel-level selections, received NO select byte anywhere. Isolated peaks [5468, 0].",
+      "reproduced": true
+    },
+    {
+      "escalation_row": "MUS-001-03, first revision -- PULSE2 silent for bars 1-8, audible from bar 9 because the bar-9 selection was written inside a pattern",
+      "fixture": "tests/fixtures/hmp5r2/sc05_select_before_phrase.nmt and sc06_change_before_phrase.nmt",
+      "measured": "a selection written after a rest lands at frame == the rest item's length and was dropped; a selection inside a pattern is compiled into the phrase body and survives. Those two facts together are exactly the reported partial silence.",
+      "reproduced": true
+    },
+    {
+      "escalation_row": "control -- the same music with the selections written inside patterns",
+      "fixture": "tests/fixtures/hmp5r2/repro_f3_inline_control.nmt",
+      "measured": "both channels audible, isolated peaks [5448, 5803]; byte-identical before and after the correction",
+      "reproduced": "NOT A FAILURE, and must not become one"
+    }
+  ],
+  "scope_of_the_correction": {
+    "compositions_changed": "none",
+    "emitted_data_unchanged_for": "all 25 compositions in music/, and for the inline control fixture -- verified byte for byte against the pre-correction compiler by emitting both from a clean worktree at 9c5507d",
+    "emitted_data_changed_for": [
+      "tests/fixtures/hmp5r2/repro_f1_nonzero_loop (one select byte added per channel)",
+      "tests/fixtures/hmp5r2/repro_f2_two_instruments (two select bytes added on PULSE2)",
+      "tests/fixtures/hmp5r2/sc02, sc03, sc04, sc05, sc06, sc07 -- the regression fixtures written for the failing shapes"
+    ],
+    "cost": "one byte per selection that was previously dropped, and one further byte on a channel that needs its instrument restored at a non-zero loop point. Nothing else moved."
+  },
+  "a_finding_about_the_approved_sources": {
+    "observation": "MUS-001-01's own header states that an earlier revision opened with four play-once introduction bars and a loop marker at bar 5, that the revision 'compiles and validates cleanly and renders to TOTAL SILENCE on all four channels', and that the material was moved to the end of the loop instead.",
+    "meaning": "the delivered sources are, in part, WORKAROUNDS for this compiler defect. WP B forbids modifying compositions to accommodate compiler defects; these were modified before the correction existed.",
+    "action_taken": "none. Restoring the composer's intended introduction and loop point is an ARTISTIC change to approved material and is not authorized here. It is reported so that the Executive can decide whether to ask for it, now that the compiler no longer requires the workaround.",
+    "verified": "with the correction in place, a non-zero loop point now compiles and renders correctly -- SC-02 holds exactly that shape on all four channels."
+  },
+  "reproductions_note": "the reproduction fixtures are kept under tests/fixtures/hmp5r2/ and not under build/, which `make qualify` deletes: a reproduction that does not survive the gate is not a reproduction"
+}

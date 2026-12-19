@@ -1,0 +1,44 @@
+{
+  "gate": "silent-channel audibility",
+  "loops": 2,
+  "controls": [
+    {
+      "control": "a silenced channel is detected",
+      "expected": "at least one finding on pulse2",
+      "findings": [
+        {
+          "channel": "pulse2",
+          "kind": "complete_silence",
+          "detail": "the score has notes sounding in 4 of 4 blocks and the channel rendered in isolation is below the silence floor in every one of them",
+          "frames": [
+            0,
+            479
+          ],
+          "seconds": [
+            0.0,
+            7.97
+          ]
+        }
+      ],
+      "mix_peak_with_pulse2_muted": 5418,
+      "mix_peak_fraction": 0.1653,
+      "passed": true,
+      "why": "the mix stays loud with pulse2 silent, which is exactly why a whole-song peak amplitude cannot be the gate"
+    },
+    {
+      "control": "intentional rests and unused channels are accepted",
+      "expected": "no findings",
+      "findings": [],
+      "passed": true,
+      "why": "a gate that reports intended silence gets switched off"
+    },
+    {
+      "control": "a zero-volume envelope is accepted",
+      "expected": "no findings",
+      "findings": [],
+      "passed": true,
+      "why": "an all-zero volume envelope is a legitimate way to place a part without hearing it"
+    }
+  ],
+  "verdict": "PASSED"
+}

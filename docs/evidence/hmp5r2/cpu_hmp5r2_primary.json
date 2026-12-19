@@ -1,0 +1,1595 @@
+[
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-002-village",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 16,
+          "blocks": 22,
+          "channel": "noise",
+          "driven_stamps": 1152,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1280,
+          "note_triggers": 1,
+          "sounding_blocks": 22,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 40,
+          "blocks": 22,
+          "channel": "pulse1",
+          "driven_stamps": 40390,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1280,
+          "note_triggers": 1,
+          "sounding_blocks": 21,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 8,
+          "blocks": 22,
+          "channel": "pulse2",
+          "driven_stamps": 46147,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1280,
+          "note_triggers": 33,
+          "sounding_blocks": 22,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 32,
+          "blocks": 22,
+          "channel": "triangle",
+          "driven_stamps": 13856,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1280,
+          "note_triggers": 5124,
+          "sounding_blocks": 22,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 5128,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 419,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 5123,
+      "loop_frames": 1280,
+      "looping": true,
+      "pass_maxima": [
+        3016,
+        3016,
+        3016
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1280 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1280
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": true,
+      "first_call_cycles": 3571
+    },
+    "measured": {
+      "calls": 5123,
+      "margin_to_hard_limit": 120,
+      "margin_to_preferred": -16,
+      "max": 3016,
+      "max_including_effects": 3380,
+      "mean": 1685.3,
+      "median": 1662,
+      "min": 1456,
+      "p90": 1723,
+      "p99": 2507,
+      "worst_frame": 640,
+      "worst_frame_events": [
+        "noise @640: rest",
+        "pulse1 @640: note 74",
+        "pulse2 @640: note 62",
+        "triangle @640: note 38"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/demo_village.nmt",
+        "instruments"
+      ],
+      "source": "music/demo_village.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "d99fa1400b3efae7951bac1117c443538a90ebda9498490b7d09bae6cdeed06c",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3380 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 120 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3380,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2563,
+          "max": 3380,
+          "median": 1725,
+          "period_frames": 17
+        },
+        {
+          "calls": 2563,
+          "max": 3028,
+          "median": 1719,
+          "period_frames": 23
+        },
+        {
+          "calls": 2563,
+          "max": 3380,
+          "median": 1675,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_village.nmt",
+    "title": "Hearthlight",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-003-overworld",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 32,
+          "blocks": 18,
+          "channel": "noise",
+          "driven_stamps": 7517,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 1,
+          "sounding_blocks": 18,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 39,
+          "blocks": 18,
+          "channel": "pulse1",
+          "driven_stamps": 36973,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 1,
+          "sounding_blocks": 18,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 24,
+          "blocks": 18,
+          "channel": "pulse2",
+          "driven_stamps": 11303,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 72,
+          "sounding_blocks": 14,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 32,
+          "blocks": 18,
+          "channel": "triangle",
+          "driven_stamps": 9248,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 4100,
+          "sounding_blocks": 18,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 4104,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 547,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 4099,
+      "loop_frames": 1024,
+      "looping": true,
+      "pass_maxima": [
+        3110,
+        3110,
+        3110
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1024 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1024
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3479
+    },
+    "measured": {
+      "calls": 4099,
+      "margin_to_hard_limit": 176,
+      "margin_to_preferred": -110,
+      "max": 3110,
+      "max_including_effects": 3324,
+      "mean": 1712.7,
+      "median": 1652,
+      "min": 1467,
+      "p90": 1782,
+      "p99": 2777,
+      "worst_frame": 512,
+      "worst_frame_events": [
+        "noise @512: instrument perc.kick",
+        "noise @512: note 13",
+        "pulse1 @512: note 79",
+        "pulse2 @512: rest",
+        "triangle @512: note 43"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/demo_overworld.nmt",
+        "instruments"
+      ],
+      "source": "music/demo_overworld.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "9b34619cc0d336d675b51fc76ef714833e684907ee0b3074cd98db955d57e4aa",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3324 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 176 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3324,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2051,
+          "max": 3324,
+          "median": 1755,
+          "period_frames": 17
+        },
+        {
+          "calls": 2051,
+          "max": 3306,
+          "median": 1692,
+          "period_frames": 23
+        },
+        {
+          "calls": 2051,
+          "max": 3306,
+          "median": 1686,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_overworld.nmt",
+    "title": "The Long Road",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-004-battle",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 64,
+          "blocks": 13,
+          "channel": "noise",
+          "driven_stamps": 10973,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 768,
+          "note_triggers": 1,
+          "sounding_blocks": 13,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 52,
+          "blocks": 13,
+          "channel": "pulse1",
+          "driven_stamps": 27733,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 768,
+          "note_triggers": 1,
+          "sounding_blocks": 13,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 16,
+          "blocks": 13,
+          "channel": "pulse2",
+          "driven_stamps": 13871,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 768,
+          "note_triggers": 48,
+          "sounding_blocks": 13,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 48,
+          "blocks": 13,
+          "channel": "triangle",
+          "driven_stamps": 13856,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 768,
+          "note_triggers": 3076,
+          "sounding_blocks": 13,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 3080,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 665,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 3075,
+      "loop_frames": 768,
+      "looping": true,
+      "pass_maxima": [
+        3086,
+        3086,
+        3086
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 768 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 768
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3458
+    },
+    "measured": {
+      "calls": 3075,
+      "margin_to_hard_limit": 57,
+      "margin_to_preferred": -86,
+      "max": 3086,
+      "max_including_effects": 3443,
+      "mean": 1725.9,
+      "median": 1621,
+      "min": 1357,
+      "p90": 2084,
+      "p99": 3078,
+      "worst_frame": 648,
+      "worst_frame_events": [
+        "noise @648: instrument perc.snare",
+        "noise @648: note 4",
+        "pulse1 @648: note 81",
+        "pulse2 @648: note 64",
+        "triangle @648: note 40"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/demo_battle.nmt",
+        "instruments"
+      ],
+      "source": "music/demo_battle.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "5a432641c333fc12b1050b1e64130f901e667e2d8c8961d385c3010115912e56",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3443 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 57 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3443,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 1539,
+          "max": 3443,
+          "median": 1728,
+          "period_frames": 17
+        },
+        {
+          "calls": 1539,
+          "max": 3418,
+          "median": 1695,
+          "period_frames": 23
+        },
+        {
+          "calls": 1539,
+          "max": 3418,
+          "median": 1666,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_battle.nmt",
+    "title": "Clash of Banners",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-006-dungeon",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 8,
+          "blocks": 20,
+          "channel": "noise",
+          "driven_stamps": 2112,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1152,
+          "note_triggers": 1,
+          "sounding_blocks": 7,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 8,
+          "blocks": 20,
+          "channel": "pulse1",
+          "driven_stamps": 43815,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1152,
+          "note_triggers": 2306,
+          "sounding_blocks": 20,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 8,
+          "blocks": 20,
+          "channel": "pulse2",
+          "driven_stamps": 32832,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1152,
+          "note_triggers": 1,
+          "sounding_blocks": 20,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 16,
+          "blocks": 20,
+          "channel": "triangle",
+          "driven_stamps": 3073,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1152,
+          "note_triggers": 4612,
+          "sounding_blocks": 19,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 4616,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 369,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 4611,
+      "loop_frames": 1152,
+      "looping": true,
+      "pass_maxima": [
+        2821,
+        2821,
+        2821
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1152 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1152
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3111
+    },
+    "measured": {
+      "calls": 4611,
+      "margin_to_hard_limit": 417,
+      "margin_to_preferred": 179,
+      "max": 2821,
+      "max_including_effects": 3083,
+      "mean": 1728.4,
+      "median": 1702,
+      "min": 1411,
+      "p90": 1835,
+      "p99": 2210,
+      "worst_frame": 432,
+      "worst_frame_events": [
+        "noise @432: instrument perc.tom",
+        "noise @432: note 8",
+        "pulse1 @432: note 66",
+        "pulse2 @432: rest",
+        "triangle @432: note 42"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/demo_dungeon.nmt",
+        "instruments"
+      ],
+      "source": "music/demo_dungeon.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "f1fded007971f7f92b56a4a1f056332e488dcc8ba711bb1e7e13a47e6d488ef9",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3083 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 417 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3083,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2307,
+          "max": 3081,
+          "median": 1795,
+          "period_frames": 17
+        },
+        {
+          "calls": 2307,
+          "max": 3083,
+          "median": 1760,
+          "period_frames": 23
+        },
+        {
+          "calls": 2307,
+          "max": 3083,
+          "median": 1738,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_dungeon.nmt",
+    "title": "Beneath the Vaults",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-005-character",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 0,
+          "blocks": 1,
+          "channel": "noise",
+          "driven_stamps": 0,
+          "exemption": "the composition does not use this channel",
+          "intended_audible": false,
+          "length_frames": 0,
+          "note_triggers": 1,
+          "sounding_blocks": 0,
+          "used": false
+        },
+        "pulse1": {
+          "attacks": 24,
+          "blocks": 26,
+          "channel": "pulse1",
+          "driven_stamps": 42501,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1536,
+          "note_triggers": 1,
+          "sounding_blocks": 26,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 56,
+          "blocks": 26,
+          "channel": "pulse2",
+          "driven_stamps": 40463,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1536,
+          "note_triggers": 144,
+          "sounding_blocks": 26,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 12,
+          "blocks": 26,
+          "channel": "triangle",
+          "driven_stamps": 55471,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1536,
+          "note_triggers": 6148,
+          "sounding_blocks": 26,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 6152,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 389,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 6147,
+      "loop_frames": 1536,
+      "looping": true,
+      "pass_maxima": [
+        2782,
+        2782,
+        2782
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1536 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1536
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3124
+    },
+    "measured": {
+      "calls": 6147,
+      "margin_to_hard_limit": 327,
+      "margin_to_preferred": 218,
+      "max": 2782,
+      "max_including_effects": 3173,
+      "mean": 1559.2,
+      "median": 1537,
+      "min": 1368,
+      "p90": 1606,
+      "p99": 2263,
+      "worst_frame": 384,
+      "worst_frame_events": [
+        "pulse1 @384: note 76",
+        "pulse2 @384: rest",
+        "triangle @384: note 40"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/demo_character.nmt",
+        "instruments"
+      ],
+      "source": "music/demo_character.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "57460b0200162231dd54b1071fcb2fad2ee49b51b85b6eb839862a5d62278d04",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3173 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 327 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3173,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 3075,
+          "max": 3173,
+          "median": 1621,
+          "period_frames": 17
+        },
+        {
+          "calls": 3075,
+          "max": 2930,
+          "median": 1550,
+          "period_frames": 23
+        },
+        {
+          "calls": 3075,
+          "max": 2948,
+          "median": 1550,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_character.nmt",
+    "title": "What the River Took",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "demo-001-wayfarer",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 34,
+          "blocks": 18,
+          "channel": "noise",
+          "driven_stamps": 4896,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 1,
+          "sounding_blocks": 18,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 47,
+          "blocks": 18,
+          "channel": "pulse1",
+          "driven_stamps": 30028,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 49,
+          "sounding_blocks": 17,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 15,
+          "blocks": 18,
+          "channel": "pulse2",
+          "driven_stamps": 17336,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 33,
+          "sounding_blocks": 16,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 16,
+          "blocks": 18,
+          "channel": "triangle",
+          "driven_stamps": 18520,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 1024,
+          "note_triggers": 4100,
+          "sounding_blocks": 17,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 4104,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 491,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 4099,
+      "loop_frames": 1024,
+      "looping": true,
+      "pass_maxima": [
+        2582,
+        2582,
+        2582
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 1024 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 1024
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3112
+    },
+    "measured": {
+      "calls": 4099,
+      "margin_to_hard_limit": 639,
+      "margin_to_preferred": 418,
+      "max": 2582,
+      "max_including_effects": 2861,
+      "mean": 1585.3,
+      "median": 1548,
+      "min": 1200,
+      "p90": 1790,
+      "p99": 2383,
+      "worst_frame": 480,
+      "worst_frame_events": [
+        "noise @480: note 9",
+        "pulse1 @480: note 72",
+        "pulse2 @480: note 60",
+        "triangle @480: rest"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/demo_wayfarer.nmt"
+      ],
+      "source": "music/demo_wayfarer.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "fe177c5903906310953f67b59565d8c82b42f9b0cd520033e7960ac7f09f9582",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 2861 cycles against a preferred target of 3000, leaving 139 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 2861,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 2051,
+          "max": 2861,
+          "median": 1627,
+          "period_frames": 17
+        },
+        {
+          "calls": 2051,
+          "max": 2755,
+          "median": 1605,
+          "period_frames": 23
+        },
+        {
+          "calls": 2051,
+          "max": 2687,
+          "median": 1583,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/demo_wayfarer.nmt",
+    "title": "The Wayfarer's Road",
+    "verdict": "ACCEPTED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "mus-001-01",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 56,
+          "blocks": 77,
+          "channel": "noise",
+          "driven_stamps": 4032,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4608,
+          "note_triggers": 1,
+          "sounding_blocks": 68,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 108,
+          "blocks": 77,
+          "channel": "pulse1",
+          "driven_stamps": 145375,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4608,
+          "note_triggers": 17,
+          "sounding_blocks": 70,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 130,
+          "blocks": 77,
+          "channel": "pulse2",
+          "driven_stamps": 60457,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4608,
+          "note_triggers": 194,
+          "sounding_blocks": 76,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 118,
+          "blocks": 77,
+          "channel": "triangle",
+          "driven_stamps": 51008,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4608,
+          "note_triggers": 18436,
+          "sounding_blocks": 77,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 18440,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 1444,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 18435,
+      "loop_frames": 4608,
+      "looping": true,
+      "pass_maxima": [
+        2836,
+        2836,
+        2836
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 4608 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 4608
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3375
+    },
+    "measured": {
+      "calls": 18435,
+      "margin_to_hard_limit": 270,
+      "margin_to_preferred": 164,
+      "max": 2836,
+      "max_including_effects": 3230,
+      "mean": 1683.9,
+      "median": 1661,
+      "min": 1347,
+      "p90": 1837,
+      "p99": 2426,
+      "worst_frame": 2304,
+      "worst_frame_events": [
+        "noise @2304: rest",
+        "pulse1 @2304: note 69",
+        "pulse2 @2304: rest",
+        "triangle @2304: note 41"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/mus001_01_periodI.nmt",
+        "instruments"
+      ],
+      "source": "music/mus001_01_periodI.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "295698d68695b739173151d12cbef3388e246c6e24d80c5ff04bc4ded0cd6343",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3230 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 270 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3230,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 9219,
+          "max": 3096,
+          "median": 1733,
+          "period_frames": 17
+        },
+        {
+          "calls": 9219,
+          "max": 3042,
+          "median": 1715,
+          "period_frames": 23
+        },
+        {
+          "calls": 9219,
+          "max": 3230,
+          "median": 1709,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/mus001_01_periodI.nmt",
+    "title": "The Watermill Village -- Period I",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "mus-001-02",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 20,
+          "blocks": 83,
+          "channel": "noise",
+          "driven_stamps": 1440,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4928,
+          "note_triggers": 1,
+          "sounding_blocks": 35,
+          "used": true
+        },
+        "pulse1": {
+          "attacks": 104,
+          "blocks": 83,
+          "channel": "pulse1",
+          "driven_stamps": 175973,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4928,
+          "note_triggers": 41,
+          "sounding_blocks": 82,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 48,
+          "blocks": 83,
+          "channel": "pulse2",
+          "driven_stamps": 131583,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4928,
+          "note_triggers": 72,
+          "sounding_blocks": 82,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 57,
+          "blocks": 83,
+          "channel": "triangle",
+          "driven_stamps": 174383,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4928,
+          "note_triggers": 19716,
+          "sounding_blocks": 81,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 19720,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 1030,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 19715,
+      "loop_frames": 4928,
+      "looping": true,
+      "pass_maxima": [
+        2758,
+        2758,
+        2758
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 4928 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 4928
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 3106
+    },
+    "measured": {
+      "calls": 19715,
+      "margin_to_hard_limit": 462,
+      "margin_to_preferred": 242,
+      "max": 2758,
+      "max_including_effects": 3038,
+      "mean": 1601.5,
+      "median": 1595,
+      "min": 1268,
+      "p90": 1642,
+      "p99": 2307,
+      "worst_frame": 2816,
+      "worst_frame_events": [
+        "noise @2816: rest",
+        "pulse1 @2816: note 69",
+        "pulse2 @2816: rest",
+        "triangle @2816: note 45"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/mus001_02_periodII.nmt",
+        "instruments"
+      ],
+      "source": "music/mus001_02_periodII.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "d8949b90c33ec00164379b9d7ccd417f9b38dfd56ea15ed20e81b4011980f646",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3038 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 462 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3038,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 9859,
+          "max": 3038,
+          "median": 1655,
+          "period_frames": 17
+        },
+        {
+          "calls": 9859,
+          "max": 2922,
+          "median": 1619,
+          "period_frames": 23
+        },
+        {
+          "calls": 9859,
+          "max": 2977,
+          "median": 1608,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/mus001_02_periodII.nmt",
+    "title": "The Watermill Village -- Period II",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  },
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "mus-001-03",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 0,
+          "blocks": 1,
+          "channel": "noise",
+          "driven_stamps": 0,
+          "exemption": "the composition does not use this channel",
+          "intended_audible": false,
+          "length_frames": 0,
+          "note_triggers": 1,
+          "sounding_blocks": 0,
+          "used": false
+        },
+        "pulse1": {
+          "attacks": 32,
+          "blocks": 69,
+          "channel": "pulse1",
+          "driven_stamps": 112975,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4096,
+          "note_triggers": 41,
+          "sounding_blocks": 56,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 22,
+          "blocks": 69,
+          "channel": "pulse2",
+          "driven_stamps": 99105,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4096,
+          "note_triggers": 2,
+          "sounding_blocks": 60,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 14,
+          "blocks": 69,
+          "channel": "triangle",
+          "driven_stamps": 142921,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4096,
+          "note_triggers": 16388,
+          "sounding_blocks": 67,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 16392,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 606,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 16387,
+      "loop_frames": 4096,
+      "looping": true,
+      "pass_maxima": [
+        2969,
+        2969,
+        2969
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 4096 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 4096
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 2879
+    },
+    "measured": {
+      "calls": 16387,
+      "margin_to_hard_limit": 306,
+      "margin_to_preferred": 31,
+      "max": 2969,
+      "max_including_effects": 3194,
+      "mean": 1491.2,
+      "median": 1537,
+      "min": 1210,
+      "p90": 1539,
+      "p99": 2025,
+      "worst_frame": 3072,
+      "worst_frame_events": [
+        "pulse1 @3072: note 75",
+        "pulse2 @3072: rest",
+        "triangle @3072: note 48"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/mus001_03_periodIII.nmt",
+        "instruments"
+      ],
+      "source": "music/mus001_03_periodIII.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "1a4ffcb1b7e233bbfa0866b46f5aaf7447453fa85d9ae3ab108779221ee56712",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3194 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 306 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3194,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 8195,
+          "max": 3092,
+          "median": 1549,
+          "period_frames": 17
+        },
+        {
+          "calls": 8195,
+          "max": 3042,
+          "median": 1549,
+          "period_frames": 23
+        },
+        {
+          "calls": 8195,
+          "max": 3194,
+          "median": 1549,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/mus001_03_periodIII.nmt",
+    "title": "The Watermill Village -- Period III",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  }
+]

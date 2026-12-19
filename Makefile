@@ -61,7 +61,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
 
 .PHONY: help check env music instruments sfx collection lab preview \
         artifacts cpu cpu-demos oracles controls test qualify clean \
-        clean-artifacts capacity sfxqual review \
+        clean-artifacts capacity sfxqual review audibility \
         roundtrip interop-controls qualify-imported external-package interop \
         handoff returned playback gme fidelity studio export \
         studio-controls dist
@@ -304,6 +304,18 @@ oracles:
 controls:
 	@$(LOCK) "negative controls" -- $(PY) tools/run_controls.py
 
+# The silent-channel gate. HMP-5-R2 WP D: a composition may not be accepted
+# for production while a channel the score says should be heard is silent.
+# Two readings, because neither covers the other -- the register reading lives
+# in tools/cpu_budget.py, where production acceptance is decided, and the
+# isolated RENDERED reading lives here, because it needs an audio backend the
+# CPU measurement must not depend on.
+audibility:
+	@$(LOCK) "audibility controls" -- $(PY) tools/verify_audibility.py \
+	  --controls --json-out build/gen/audibility_controls.json
+	@$(LOCK) "audibility" -- $(PY) tools/verify_audibility.py $(MUSIC) \
+	  --json-out build/gen/audibility.json
+
 sfxqual:
 	@$(LOCK) "sfx qualification" -- $(PY) tools/make_sfxtest.py
 	@$(LOCK) "sfx oracle" -- $(PY) tools/sfx_oracle.py \
@@ -341,6 +353,14 @@ qualify: clean
 	  --json-out build/gen/collection_boundary.json
 	@$(LOCK) "qualify: cpu budget" -- $(PY) tools/cpu_budget.py $(DEMOS) \
 	  --json-out build/gen/cpu_demos.json
+	@# The gate's own negative controls run BEFORE the gate: a silent-channel
+	@# check nobody has seen fail is not evidence that it would fail.
+	@$(LOCK) "qualify: audibility controls" -- \
+	  $(PY) tools/verify_audibility.py --controls \
+	  --json-out build/gen/audibility_controls.json
+	@$(LOCK) "qualify: silent-channel gate" -- \
+	  $(PY) tools/verify_audibility.py $(MUSIC) \
+	  --json-out build/gen/audibility.json
 	@$(LOCK) "qualify: interop round trip" -- $(PY) tools/roundtrip.py $(DEMOS) \
 	  --json-out build/gen/roundtrip.json
 	@$(LOCK) "qualify: interop negative controls" -- \
@@ -369,6 +389,12 @@ qualify: clean
 	@$(LOCK) "qualify: audition export" -- $(PY) tools/export_all.py \
 	  music/demo_village.nmt -o build/export_solo --solo triangle \
 	  --fade-ms 1500 --no-rom --no-mp3
+	@# An imported REVISION has to exist for the test that asserts a revision
+	@# compiles through the production compiler to exercise rather than skip.
+	@# The tests in that class correctly delete the revisions they create, so
+	@# the gate produces one, for the same reason the isolated and faded
+	@# exports above exist. Found by running this gate from a clean tree.
+	@$(LOCK) "qualify: imported revision" -- $(PY) tools/make_revision.py
 	@$(LOCK) "qualify: distribution" -- $(PY) tools/make_distribution.py \
 	  --all-platforms --json-out build/gen/distribution.json
 	@$(LOCK) "qualify: host performance" -- \

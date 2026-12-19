@@ -1,0 +1,134 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE C -- "Old Stones, Still Water"
+; PERIOD III -- Echoes of What Remains (TRANSFORMATION SKETCH, 8 bars)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon.
+;
+; This is a SKETCH, not a finished arrangement.
+;
+; WHAT WAS TRANSFORMED -- MODAL INTERCHANGE, downward. The third candidate
+;   takes the third route of the three:
+;     Candidate A moves the tonal centre and leaves the notes alone.
+;     Candidate B keeps the centre and darkens the notes.
+;     Candidate C keeps the centre AND most of the notes, and hollows out the
+;     mode -- G Mixolydian becomes G AEOLIAN.
+;
+;   The motif is framed by a rising perfect fourth and a falling perfect fifth,
+;   and a perfect interval has no quality to lose. Both survive untouched. The
+;   only note in the motif with a major or minor identity is its third, B, and
+;   that is the only note this sketch changes:
+;
+;     Period II  motif    G4  C5  B4   |  D5  G4
+;     Period III motif    G4  C5  Bb4  |  D5  G4
+;
+;   One semitone. The frame of the figure is identical and the inside of it has
+;   gone cold.
+;
+;   Bar 3 flattens degree 6 as well -- Period II's A natural becomes A flat --
+;   so the answering bar lands in Phrygian territory. Bar 7's A flat chord is
+;   the Neapolitan, and the fall from it onto G minor in bar 8 is a bare
+;   half-step: the oldest cadence of grief there is.
+;
+;   FRAGILITY: the harmony is written WITHOUT THIRDS wherever the melody is not
+;   supplying one. Bar 2's accompaniment is a bare fifth. The pedal tone that
+;   made Period II feel permanent is still here -- that is the point. The
+;   village has not moved. Everything that stood on it has.
+;
+;   Bar 5 is SILENT in the melody. Bar 6 is the motif's second half with its
+;   first half missing. Bar 7 is a two-note fragment. Bar 8 is G alone.
+;
+; TEMPO -- 50 against Period II's 100: exactly half.
+;
+; CHANNELS
+;   PULSE1    lead.soft       quiet
+;   PULSE2    pad.strings     open fifths, no thirds; silent in bar 8
+;   TRIANGLE  bass.sustained  the G pedal survives, bars 1-4
+;   NOISE     -- ABSENT BY DESIGN. The clock has stopped.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Old Stones, Still Water -- Period III"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candC-p3"
+#TEMPO 50
+#TIME 3/4
+#KEY "G minor (Aeolian, Phrygian at the cadence)"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate C, Period III transformation sketch. Four to eight bars, not a finished arrangement."
+#NOTE "Modal interchange: G Mixolydian becomes G Aeolian. The motif's framing perfect fourth and fifth are unchanged; only its third moves, by one semitone."
+#NOTE "Accompaniment written without thirds. The noise channel is absent by design."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. THE MOTIF with Bb for B natural. Nothing else moves.
+@pattern c3_motif
+  o4 g4. o5 c8 o4 b-4 |
+  o5 d2 o4 g4 |
+end
+
+; Bars 3-4. Period II's answering bar with the sixth flattened as well.
+@pattern c3_answer
+  o5 c4. o4 a-8 f4 |
+  o4 g2 o5 d4 |
+end
+
+; Bars 5-8. Bar 5: nothing. Bar 6: the motif's falling fifth, with the rising
+; fourth that should have preceded it missing. Bar 7: a fragment under the
+; Neapolitan. Bar 8: the tonic, alone, and the harmony withdrawn.
+@pattern c3_fragments
+  r2. |
+  o5 d2 o4 g4 |
+  r4. o5 c8 o4 b-4 |
+  o4 g2. |
+end
+
+PULSE1:
+  @lead.soft
+  $
+  c3_motif c3_answer
+  c3_fragments
+
+; ---- open fifths -------------------------------------------------------------
+; Bar 2 is a bare fifth with no third anywhere in the texture. Bar 8 is nothing.
+
+@pattern c3_pad_a
+  o4 g2. |
+  o4 d2. |
+  o4 g2. |
+  o4 d2. |
+end
+
+@pattern c3_pad_b
+  o4 g2. |
+  o4 g2. |
+  o4 a-2. |
+  r2. |
+end
+
+PULSE2:
+  @pad.strings
+  c3_pad_a c3_pad_b
+
+; ---- bass -------------------------------------------------------------------
+; Bars 1-4 keep the G pedal. Bars 5-8 fall Eb - C - Ab - G: the Phrygian
+; half-step onto the tonic is the last thing that happens.
+
+; One note of four bars, not four written bars of G -- identical in sound,
+; because a held gate at an unchanging period writes no register, and three
+; fewer note rows on three downbeats the melody is already using.
+@pattern c3_pedal
+  o2 g%576 |
+end
+
+@pattern c3_bass_fall
+  o2 e-2. |
+  o2 c2. |
+  o2 a-2. |
+  o2 g2. |
+end
+
+TRIANGLE:
+  @bass.sustained
+  c3_pedal c3_bass_fall

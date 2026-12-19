@@ -129,8 +129,20 @@ SUPPORTED_EVENTS = frozenset((
 ))
 
 
+
 class EmitError(Exception):
     pass
+
+
+def _last_selection(events):
+    """The instrument an event run leaves selected, or None if it selects
+    nothing. By FRAME, not by list position: the IR does not promise order."""
+    best = None
+    for ev in events:
+        if ev.kind == "instrument" and (best is None
+                                        or ev.frame >= best.frame):
+            best = ev
+    return best.instrument if best is not None else None
 
 
 def _famistudio_period(idx):
@@ -496,12 +508,28 @@ class FamiStudioEmitter:
         for key in sorted(self.score.phrases):
             phrase = self.score.phrases[key]
             rows, stream = self._encode_events(
-                phrase.channel, phrase.events, phrase.length_frames)
+                phrase.channel, phrase.events, phrase.length_frames,
+                boundary_reachable=False)
             if rows > MAX_REFERENCE_ROWS:
                 raise EmitError(
                     "phrase %r compiles to %d rows and the engine's reference "
                     "row counter is one byte (maximum %d). Split the phrase"
                     % (phrase.name, rows, MAX_REFERENCE_ROWS))
+            if rows == 0:
+                # `famistudio_chn_ref_len` is DECREMENTED AND TESTED, so a
+                # reference whose length is zero wraps to 255 and the engine
+                # plays the phrase for 255 rows. A phrase can only reach zero
+                # rows by containing nothing that occupies a frame -- an
+                # instrument selection and nothing else -- which is a shape the
+                # author should write as a bare selection, not a pattern.
+                # Refused rather than miscompiled, because the symptom would be
+                # a channel that runs away rather than an error.
+                raise EmitError(
+                    "phrase %r on %s occupies no frames: it sets state but "
+                    "contains no notes or rests, and the engine's reference "
+                    "row counter cannot express a zero-row reference. Write "
+                    "the selection outside the pattern" % (phrase.name,
+                                                           phrase.channel))
             phrase_streams[key] = (rows, stream)
 
         self._referenced = set()
@@ -720,22 +748,84 @@ class FamiStudioEmitter:
         # looping song. Only safe for a single-instrument channel: a channel
         # that switches would loop back holding the LAST instrument, not the
         # first.
+        selections = [e for e in self.score.flatten().get(chan, [])
+                      if e.kind == "instrument"]
+        used = {e.instrument for e in selections}
+
         hoist_instrument = None
-        if self.score.loop_frame == 0:
-            used = {e.instrument for e in self.score.flatten().get(chan, [])
-                    if e.kind == "instrument"}
-            first = next((e for e in self.score.flatten().get(chan, [])
-                          if e.kind == "instrument"), None)
-            if len(used) == 1 and first is not None and first.frame == 0:
-                hoist_instrument = first.instrument
+        if self.score.loop_frame == 0 and len(used) == 1 and selections \
+                and selections[0].frame == 0:
+            hoist_instrument = selections[0].instrument
+            out.append(("b", 0x80 | (self.score.instrument_index(
+                hoist_instrument) << 1)))
+
+        # RESTORING THE INSTRUMENT ON A LOOP RETURN.
+        #
+        # A loop is a jump into the channel stream, and the engine keeps the
+        # selected instrument in RAM across it. So the instrument a channel
+        # holds when it arrives back at the loop label is the LAST one the
+        # stream selected, not the one the score has in effect at the loop
+        # frame. Those differ on any channel that changes instrument after its
+        # loop point, and the channel then plays its second pass -- and every
+        # pass after it -- with the wrong instrument. If the two agree, as they
+        # do on a single-instrument channel, nothing need be emitted and the
+        # seam stays as cheap as it was.
+        #
+        # A selection emitted at the loop label is also read on the first pass
+        # through, where it re-selects the instrument already in effect there,
+        # so it is correct in both arrivals rather than only the second.
+        #
+        # It is only needed when nothing in the stream re-establishes the
+        # instrument at the loop frame itself. A score that selects AT the loop
+        # frame -- the common shape, since a loop usually starts a section and a
+        # section usually names its instrument -- already emits one there, and
+        # the only thing required is that the select not be SUPPRESSED against
+        # state that the loop path invalidates. That case costs no bytes and
+        # leaves the seam exactly as it was.
+        at_loop = None
+        for e in selections:
+            if self.score.loop_frame is not None \
+                    and e.frame <= self.score.loop_frame:
+                at_loop = e.instrument
+        at_end = selections[-1].instrument if selections else None
+        reselects_at_loop = any(
+            e.frame == self.score.loop_frame and e.instrument == at_loop
+            for e in selections)
+        restore = None
+        if at_loop is not None and at_loop != at_end and not reselects_at_loop:
+            restore = at_loop
+
+        # `selected` is what the channel provably holds at this point in the
+        # stream, and it is what lets a redundant select be SUPPRESSED. It
+        # carries across item boundaries, which are reached only in sequence --
+        # except the loop label, which is also reached from the end of the
+        # stream, so the knowledge is re-established there and nowhere else.
+        selected = hoist_instrument
+
+        def open_loop():
+            nonlocal loop_label, selected
+            loop_label = self._song_label(chan, "_loop")
+            out.append(("label", loop_label))
+            if restore is not None:
                 out.append(("b", 0x80 | (self.score.instrument_index(
-                    hoist_instrument) << 1)))
+                    restore) << 1)))
+                self.stats["loop_instrument_restored"] = \
+                    self.stats.get("loop_instrument_restored", 0) + 1
+                selected = restore
+            elif at_loop is not None and at_loop == at_end:
+                # The stream ends holding what the loop frame wants, so the
+                # knowledge survives the jump and a redundant select can still
+                # be suppressed -- which is what the hoist relies on.
+                selected = at_loop
+            else:
+                # Reached from two places that hold different instruments:
+                # nothing is known here and nothing may be suppressed.
+                selected = None
 
         for item in items:
             if self.score.loop_frame is not None \
                     and at == self.score.loop_frame and loop_label is None:
-                loop_label = self._song_label(chan, "_loop")
-                out.append(("label", loop_label))
+                open_loop()
             if item.kind == "call":
                 key = "%s@%s" % (item.phrase, chan)
                 rows, _stream = phrase_streams[key]
@@ -769,7 +859,8 @@ class FamiStudioEmitter:
                     phrase = self.score.phrases[key]
                     _r, inline_stream = self._encode_events(
                         chan, phrase.events, phrase.length_frames,
-                        already_selected=hoist_instrument)
+                        already_selected=selected,
+                        boundary_reachable=False)
                     out.extend(inline_stream)
                     repeats -= 1
                     self.stats["loop_inlined"] = \
@@ -784,17 +875,28 @@ class FamiStudioEmitter:
                     out.append(("word", self._phrase_label(key)))
                     self.stats["references"] += 1
                     self._referenced.add(key)
+                # A PHRASE CAN SELECT TOO. Whatever a phrase leaves selected
+                # is what the channel holds when the reference returns, so the
+                # knowledge has to follow it out; otherwise the next item would
+                # suppress a select against a stale answer. A phrase that
+                # selects nothing leaves the state alone, which is exactly the
+                # inheritance the engine implements.
+                after = _last_selection(self.score.phrases[key].events)
+                if after is not None:
+                    selected = after
             else:
                 _rows, stream = self._encode_events(
                     chan, item.events, item.length_frames,
-                    already_selected=hoist_instrument)
+                    already_selected=selected)
                 out.extend(stream)
+                after = _last_selection(item.events)
+                if after is not None:
+                    selected = after
             at += item.length_frames
 
         if loop_label is None and self.score.loop_frame is not None \
                 and self.score.loop_frame == at:
-            loop_label = self._song_label(chan, "_loop")
-            out.append(("label", loop_label))
+            open_loop()
 
         if loop_label:
             out.append(("b", OP_LOOP))
@@ -820,7 +922,8 @@ class FamiStudioEmitter:
             out.append(("word", park_label))
         return out
 
-    def _encode_events(self, chan, events, frames, already_selected=None):
+    def _encode_events(self, chan, events, frames, already_selected=None,
+                       boundary_reachable=True):
         """Encode one run of events occupying `frames` frames.
 
         Returns (rows, stream). A ROW is a frame on which the engine reads
@@ -834,12 +937,44 @@ class FamiStudioEmitter:
         correct at the call site that was compiled and wrong at the others.
         """
         lane = _build_lane(chan, events, frames)
+        state = {"instrument": already_selected, "volume": None, "duty": None}
+
+        # A ZERO-FRAME ITEM STILL CARRIES STATE.
+        #
+        # A channel-level `@instrument` compiles to an events item of length
+        # ZERO -- `mml.py` emits an item whenever it has events, whatever the
+        # length -- and `for f in range(frames)` never runs when frames is 0,
+        # so every event in such an item used to be discarded silently, with no
+        # diagnostic. On a channel whose only selection is written that way
+        # that dropped the ONLY instrument select, and a channel that never
+        # selects an instrument sounds nothing at all: the HMP-5-R2
+        # silent-channel defect. `_encode_channel`'s hoist concealed it for the
+        # most common shape (loop at frame 0, one instrument, selected at frame
+        # 0) and for nothing else.
+        #
+        # Emitting the bytes with no row of their own is exactly right: every
+        # state opcode falls through to `@read_byte` rather than ending the
+        # row, which is what lets one row carry a selection AND a note, so the
+        # engine applies them and reads straight on into whatever the next item
+        # put there, in the same update.
+        #
+        # Events that need a frame to happen in -- notes, rests, releases,
+        # slides, volume slides -- cannot be honoured in zero frames. They are
+        # counted so the loss is visible instead of silent.
+        #
+        # A zero-frame item is only the DEGENERATE case of a more general one:
+        # an event at frame `frames`, the boundary the item shares with the
+        # next. `_build_lane` deliberately allocates frames + 1 entries and
+        # keeps such events -- `if f > frames: continue` admits f == frames --
+        # but `for f in range(frames)` never reads the last entry, so they were
+        # dropped for every item length, not just zero. SC-05 measures it: a
+        # channel that rests a bar and then selects an instrument puts the
+        # selection at frame 120 of a 120-frame item and lost it. The boundary
+        # is handled once, after the loop, which is also where a zero-frame
+        # item's only frame lands.
         out = []
         rows = 0
         pending_empty = 0
-        last_instrument = already_selected
-        last_volume = None
-        last_duty = None
 
         def flush_empty():
             nonlocal pending_empty, rows
@@ -849,58 +984,7 @@ class FamiStudioEmitter:
             pending_empty = 0
 
         for f in range(frames):
-            row = []
-            if lane.instrument[f] is not None \
-                    and lane.instrument[f] != last_instrument:
-                idx = self.score.instrument_index(lane.instrument[f])
-                row.append(("b", 0x80 | (idx << 1)))
-                last_instrument = lane.instrument[f]
-            if lane.volume[f] is not None and lane.volume[f] != last_volume:
-                if not self.use_volume_track:
-                    raise EmitError(
-                        "the score uses the channel volume track but this "
-                        "build has FAMISTUDIO_USE_VOLUME_TRACK off")
-                row.append(("b", OP_VOLUME_BITS | (lane.volume[f] & 0x0F)))
-                last_volume = lane.volume[f]
-            if lane.volume_slide[f] is not None:
-                if not (self.use_volume_track and self.use_volume_slides):
-                    raise EmitError(
-                        "the score uses a volume slide but this build has "
-                        "FAMISTUDIO_USE_VOLUME_SLIDES off")
-                row.extend(self._volume_slide_row(lane, f, last_volume))
-                last_volume = lane.volume_slide[f][0]
-            if lane.duty[f] is not None and lane.duty[f] != last_duty:
-                if not self.use_duty_effect:
-                    raise EmitError(
-                        "the score uses the duty-cycle effect but this build "
-                        "has FAMISTUDIO_USE_DUTYCYCLE_EFFECT off")
-                row.append(("b", OP_DUTY_CYCLE))
-                row.append(("b", lane.duty[f] & 0x03))
-                last_duty = lane.duty[f]
-            if lane.vibrato[f] is not None:
-                if not self.use_vibrato:
-                    raise EmitError("the score uses vibrato but this build has "
-                                    "FAMISTUDIO_USE_VIBRATO off")
-                depth, speed = lane.vibrato[f]
-                if depth == 0 or speed == 0:
-                    row.append(("b", OP_CLEAR_PITCH_ENV_OVERRIDE))
-                else:
-                    env = self._env(encode_envelope(
-                        vibrato_envelope(depth, speed), lead_byte=0x80))
-                    row.append(("b", OP_OVERRIDE_PITCH_ENV))
-                    row.append(("word", "%s%d" % (self._label("env"), env)))
-            if lane.arpeggio[f] is not None:
-                if not self.use_arpeggio:
-                    raise EmitError("the score uses arpeggio but this build "
-                                    "has FAMISTUDIO_USE_ARPEGGIO off")
-                offsets = lane.arpeggio[f]
-                if offsets == (0,):
-                    row.append(("b", OP_CLEAR_ARP_ENV_OVERRIDE))
-                else:
-                    env = self._env(encode_envelope(
-                        ir.Envelope(values=list(offsets), loop=0)))
-                    row.append(("b", OP_OVERRIDE_ARP_ENV))
-                    row.append(("word", "%s%d" % (self._label("env"), env)))
+            row = self._state_row(chan, lane, f, state)
             if lane.release[f]:
                 if not self.use_release_notes:
                     raise EmitError("the score releases a note but this build "
@@ -928,7 +1012,119 @@ class FamiStudioEmitter:
                 pending_empty += 1
 
         flush_empty()
+
+        # THE BOUNDARY FRAME. Frame `frames` of this item is frame 0 of the
+        # next one, so state set there belongs at the END of this item's
+        # stream: the engine applies it and reads straight on into the next
+        # item's first row, in the same update. It occupies no row of its own
+        # and so does not change `rows`, which is what a phrase reference's
+        # length counter counts.
+        #
+        # Events that need a frame cannot be placed here -- there is no frame
+        # left in this item and the next item's own row 0 would be read in the
+        # same update -- so they are counted rather than mis-placed. A bare
+        # release written after a channel's last note is the usual case.
+        timed = [lane.note[frames] is not None, lane.stop[frames],
+                 lane.release[frames], lane.slide[frames] is not None,
+                 lane.volume_slide[frames] is not None]
+        if any(timed):
+            self.stats["events_without_a_frame"] = \
+                self.stats.get("events_without_a_frame", 0) + sum(timed)
+            lane.volume_slide[frames] = None    # needs frames it does not have
+
+        if not boundary_reachable:
+            # INSIDE A PHRASE THE BOUNDARY IS UNREACHABLE. A reference plays
+            # exactly `famistudio_chn_ref_len` rows and then restores the
+            # channel pointer, so bytes written after the last row are never
+            # read: emitting them here would be dead weight AND would look, to
+            # anything inspecting the data, like a selection that happens.
+            # Nor can the call site emit them, because under a repeated call
+            # the state has to take effect between repetitions and the call
+            # site is only reached after the last one. So it is refused, with
+            # the fix named, rather than compiled into something inaudible.
+            if lane.instrument[frames] is not None:
+                raise EmitError(
+                    "a phrase on %s selects instrument %r at its very last "
+                    "frame, where the engine's reference row counter has "
+                    "already expired and the selection can never be read. "
+                    "Move the selection out of the pattern, to the channel, "
+                    "where it becomes the first thing read after the "
+                    "reference returns"
+                    % (chan, lane.instrument[frames]))
+            return rows, out
+
+        out.extend(self._state_row(chan, lane, frames, state))
         return rows, out
+
+    def _state_row(self, chan, lane, f, state):
+        """The state-setting prefix of one row.
+
+        Instrument, volume, volume slide, duty, vibrato and arpeggio -- every
+        opcode that FALLS THROUGH to `@read_byte` instead of ending the row,
+        which is what lets a single row carry a selection and then a note.
+
+        Separated from `_encode_events` so a zero-frame item can emit exactly
+        this prefix and nothing else. The ORDER of the blocks is part of the
+        emitted byte stream and a baseline test compares it, so the sequence
+        here is the sequence the engine reads.
+
+        `state` holds the elision bookkeeping -- the instrument, volume and
+        duty last written -- and is updated in place. Its scope is one run,
+        reset at every boundary, for the reason `_encode_events` documents.
+        """
+        row = []
+        if lane.instrument[f] is not None \
+                and lane.instrument[f] != state["instrument"]:
+            idx = self.score.instrument_index(lane.instrument[f])
+            row.append(("b", 0x80 | (idx << 1)))
+            state["instrument"] = lane.instrument[f]
+        if lane.volume[f] is not None and lane.volume[f] != state["volume"]:
+            if not self.use_volume_track:
+                raise EmitError(
+                    "the score uses the channel volume track but this "
+                    "build has FAMISTUDIO_USE_VOLUME_TRACK off")
+            row.append(("b", OP_VOLUME_BITS | (lane.volume[f] & 0x0F)))
+            state["volume"] = lane.volume[f]
+        if lane.volume_slide[f] is not None:
+            if not (self.use_volume_track and self.use_volume_slides):
+                raise EmitError(
+                    "the score uses a volume slide but this build has "
+                    "FAMISTUDIO_USE_VOLUME_SLIDES off")
+            row.extend(self._volume_slide_row(lane, f, state["volume"]))
+            state["volume"] = lane.volume_slide[f][0]
+        if lane.duty[f] is not None and lane.duty[f] != state["duty"]:
+            if not self.use_duty_effect:
+                raise EmitError(
+                    "the score uses the duty-cycle effect but this build "
+                    "has FAMISTUDIO_USE_DUTYCYCLE_EFFECT off")
+            row.append(("b", OP_DUTY_CYCLE))
+            row.append(("b", lane.duty[f] & 0x03))
+            state["duty"] = lane.duty[f]
+        if lane.vibrato[f] is not None:
+            if not self.use_vibrato:
+                raise EmitError("the score uses vibrato but this build has "
+                                "FAMISTUDIO_USE_VIBRATO off")
+            depth, speed = lane.vibrato[f]
+            if depth == 0 or speed == 0:
+                row.append(("b", OP_CLEAR_PITCH_ENV_OVERRIDE))
+            else:
+                env = self._env(encode_envelope(
+                    vibrato_envelope(depth, speed), lead_byte=0x80))
+                row.append(("b", OP_OVERRIDE_PITCH_ENV))
+                row.append(("word", "%s%d" % (self._label("env"), env)))
+        if lane.arpeggio[f] is not None:
+            if not self.use_arpeggio:
+                raise EmitError("the score uses arpeggio but this build "
+                                "has FAMISTUDIO_USE_ARPEGGIO off")
+            offsets = lane.arpeggio[f]
+            if offsets == (0,):
+                row.append(("b", OP_CLEAR_ARP_ENV_OVERRIDE))
+            else:
+                env = self._env(encode_envelope(
+                    ir.Envelope(values=list(offsets), loop=0)))
+                row.append(("b", OP_OVERRIDE_ARP_ENV))
+                row.append(("word", "%s%d" % (self._label("env"), env)))
+        return row
 
     def _volume_slide_row(self, lane, f, last_volume):
         """`$51 <step> <target << 4>`.

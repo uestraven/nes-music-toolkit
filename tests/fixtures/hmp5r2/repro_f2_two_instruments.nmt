@@ -1,0 +1,31 @@
+; HMP-5-R2 reproduction fixture -- NOT a production composition.
+#FORMAT 3
+#TITLE "F2 two channel-level instruments"
+#ASSET_ID "repro-f2"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern a_p1
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern a_p2
+  o4 c4 d4 e4 f4 |
+end
+
+@pattern b_p2
+  o4 g4 f4 e4 d4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  a_p1 a_p1
+PULSE2:
+  @harmony.warm
+  $
+  a_p2
+  @pad.strings
+  b_p2

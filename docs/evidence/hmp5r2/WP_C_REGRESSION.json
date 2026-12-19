@@ -1,0 +1,71 @@
+{
+  "work_package": "HMP-5-R2 WP C -- mandatory regression coverage",
+  "module": "tests/test_hmp5r2.py",
+  "fixtures": "tests/fixtures/hmp5r2/",
+  "readings": [
+    "COMPILED DATA -- what bytes the emitter produced and where they sit relative to the loop label",
+    "ACTUAL RUNTIME PLAYBACK -- the real NSF rendered through the emulator, one channel at a time"
+  ],
+
+  "discrimination": {
+    "method": "the whole module was run against the UNCHANGED pre-correction compiler, taken from a clean worktree at 9c5507d and copied over nmt/emit_famistudio.py, then the corrected file was restored and compared byte for byte",
+    "why": "a regression test that has never been seen to fail is not evidence that it would fail",
+    "failed_before_the_correction": [
+      "SC-02 single instrument, non-zero loop point",
+      "SC-03 several instruments, library declaration style",
+      "SC-04 several instruments, local declaration style",
+      "SC-05 a selection immediately preceding a phrase reference",
+      "SC-06 an instrument change immediately preceding a phrase",
+      "SC-07 restoration of the instrument at a non-zero loop point",
+      "SC-08 the right instrument on initial playback -- all four channels",
+      "SC-09 still sounding after the first loop return -- both pulse channels",
+      "SC-10 still sounding across repeated loop returns"
+    ],
+    "passed_before_the_correction_by_design": [
+      "SC-01 single instrument, loop at frame 0 -- the shape the hoist already covered; its job is to prove the correction did not disturb it",
+      "SC-11 both pulse channels audible -- same reason",
+      "SC-12 triangle and noise audible -- same reason",
+      "SC-13 intentional rests and unused channels, in both readings -- the negative control, which must pass before AND after",
+      "the gate's own silenced-channel control -- it tests the gate, not the compiler"
+    ],
+    "restored": true
+  },
+
+  "coverage_map": {
+    "SC-01": "sc01_single_zero_loop.nmt -- select emitted before the loop label, so a loop return does not re-select",
+    "SC-02": "sc02_single_nonzero_loop.nmt -- four channels, loop at frame 120",
+    "SC-03": "sc03_multi_library.nmt -- @harmony.warm then @pad.strings as channel-level items",
+    "SC-04": "sc04_multi_local.nmt -- two instruments declared in the composition with @instrument ... end",
+    "SC-05": "sc05_select_before_phrase.nmt -- the channel rests a bar first, so the selection is at frame 120 and the hoist cannot stand in for it",
+    "SC-06": "sc06_change_before_phrase.nmt -- a change between two phrase references",
+    "SC-07": "sc07_nonzero_loop_changes.nmt -- the instrument in effect at the loop frame is selected before it and changed after it",
+    "SC-08": "runtime, sc02 -- every channel audible in isolation on the first pass",
+    "SC-09": "runtime, sc07 -- the second pass of the looped section is audible",
+    "SC-10": "runtime, sc03 over three passes -- no pass may be silent",
+    "SC-11": "runtime, sc11_pulses_audible.nmt -- pulse 1 and pulse 2 each audible alone",
+    "SC-12": "runtime, sc12_triangle_noise_audible.nmt -- triangle and noise each audible alone",
+    "SC-13": "sc13_rests_and_unused.nmt and ctl_zero_volume.nmt -- intentional rests, an unused channel and an all-zero volume envelope must all pass, in both readings",
+    "SC-14": "DataExistingRepertoire over every composition in music/ -- each compiles and every channel with audible notes has a select somewhere in the data"
+  },
+
+  "mechanism_tests_beyond_the_SC_list": {
+    "a_zero_frame_item_emits_its_state": "and occupies no row, so a phrase reference's length counter is unchanged",
+    "an_event_on_the_item_boundary_is_not_dropped": "the general case of which the zero-frame item is the degenerate one",
+    "a_phrase_cannot_carry_a_boundary_selection": "refused with a diagnostic naming the fix, because a reference's row counter expires before those bytes would be read and emitting them would be dead weight that looks like a selection"
+  },
+
+  "method_faults_found_and_corrected_during_this_work": [
+    {
+      "fault": "SC-05 as first written was not discriminating. A single instrument selected at frame 0 with the loop at frame 0 is covered by the hoist, so the fixture passed before the correction as well as after.",
+      "correction": "the channel now rests a bar before selecting, which puts the selection at frame 120 and removes the hoist from the picture. Rewritten, it failed on the pre-correction compiler -- and exposed that the defect was broader than a zero-frame item."
+    },
+    {
+      "fault": "an attack-count check built on note-trigger register writes. Measured against MUS-001-01 the engine wrote $4003 ONCE over 400 frames while the score attacks the melody dozens of times, because rewriting the high period byte resets the pulse sequencer and the engine avoids it. The check reported every healthy composition in the repertoire.",
+      "correction": "removed, with the reason recorded in nmt/audibility.py. The trigger count is still reported as evidence and is no longer a verdict. A channel that stops re-articulating stops sounding between its notes, which the blockwise rendered reading sees as partial silence."
+    },
+    {
+      "fault": "the first runtime APU reading took its register traffic from the per-update capture, which excludes the $4015 channel-enable write made once at initialisation. Every channel therefore read as never enabled.",
+      "correction": "the reading now takes the whole captured stream, and it declines to conclude anything at all unless the capture covers the whole composition."
+    }
+  ]
+}

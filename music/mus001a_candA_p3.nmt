@@ -1,0 +1,117 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE A -- "Barley and Rain"
+; PERIOD III -- Echoes of What Remains (TRANSFORMATION SKETCH, 8 bars)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon.
+;
+; This is a SKETCH, not a finished arrangement.
+;
+; THE TRANSFORMATION, AND WHY THIS CANDIDATE WAS WRITTEN AROUND IT
+;
+;   Candidate A's Period II harmony is the Royal Road in Bb major:
+;       Eb  -  F  -  Dm  -  Gm        IV - V - iii - vi
+;   Heard from G instead of from Bb, those same four chords are:
+;       Eb  -  F  -  Dm  -  Gm        bVI - bVII - v - i      in G MINOR
+;
+;   So Period III changes NO CHORD and NO MELODY NOTE in bars 1-4. It changes
+;   only where the music believes its home is. The progression that wandered
+;   away from Bb and left the melody hanging on vi now walks home and arrives.
+;
+;   The motif's last note, G, was scale degree 6 in Period II -- the note that
+;   made the major version wistful. Here it is degree 1. The same note that
+;   refused to resolve is now the only place left to go.
+;
+;   Bars 5-8 take the motif apart. Each bar holds one fragment and a silence
+;   where the rest of it used to be, and the last bar is the bare tonic with
+;   the counter-voice withdrawn entirely.
+;
+; TEMPO -- 60 against Period II's 96.
+;
+; CHANNELS
+;   PULSE1    lead.soft       quiet; it must sound like it is remembering
+;   PULSE2    pad.strings     sustained, one note a bar, absent in bar 8
+;   TRIANGLE  bass.sustained  held roots, no articulation
+;   NOISE     -- DECLARED NOWHERE. The silence of the noise channel against
+;              Period II's ghost strokes is the arrangement's loudest event.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Barley and Rain -- Period III"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candA-p3"
+#TEMPO 60
+#TIME 6/8
+#KEY "G minor"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate A, Period III transformation sketch. Four to eight bars, not a finished arrangement."
+#NOTE "Bars 1-4 use the Period II melody and the Period II chords unaltered; only the tonal centre moves from Bb major to G minor."
+#NOTE "Bars 5-8 fragment the motif. The noise channel is absent by design."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. THE MOTIF, NOTE FOR NOTE AS IN PERIOD II. Ending on G, which is
+; now the tonic.
+@pattern a3_motif
+  o4 f4 f8 o5 d4. |
+  c4 o4 b-8 g4. |
+end
+
+; Bars 3-4. The answer, unaltered.
+@pattern a3_answer
+  o5 d4 c8 o4 a4. |
+  b-8 a8 b-8 g4. |
+end
+
+; Bars 5-8. The motif disassembled. Bar 5 is its repeated note with the leap
+; cut off. Bar 6 is the leap's destination arriving alone and late. Bar 7 is
+; the stepwise fall with nothing under it. Bar 8 is the tonic, by itself.
+@pattern a3_fragments
+  o4 f4 f8 r4. |
+  r4. o5 d4. |
+  c4 o4 b-8 r4. |
+  r4. g4. |
+end
+
+PULSE1:
+  @lead.soft
+  $
+  a3_motif a3_answer
+  a3_fragments
+
+; ---- sustained bed -----------------------------------------------------------
+; One note a bar. Bar 8 is a rest: the last thing the arrangement does is take
+; the harmony away and leave the melody alone.
+
+@pattern a3_pad_a
+  o4 g2. |
+  o4 a2. |
+  o4 f2. |
+  o4 b-2. |
+end
+
+@pattern a3_pad_b
+  o4 g2. |
+  o4 a2. |
+  o4 f2. |
+  r2. |
+end
+
+PULSE2:
+  @pad.strings
+  a3_pad_a a3_pad_b
+
+; ---- bass -------------------------------------------------------------------
+; Eb - F - Dm - Gm, twice. The Period II chords, unchanged.
+
+@pattern a3_bass
+  o2 e-2. |
+  o2 f2. |
+  o2 d2. |
+  o2 g2. |
+end
+
+TRIANGLE:
+  @bass.sustained
+  a3_bass a3_bass

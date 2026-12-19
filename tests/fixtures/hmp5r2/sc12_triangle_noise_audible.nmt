@@ -1,0 +1,55 @@
+; HMP-5-R2 regression fixture SC-12 -- NOT a production composition.
+; The triangle has no volume of its own and the noise is a period, not a pitch, so both need their own audibility reading rather than a pitch-based one.
+#FORMAT 3
+#TITLE "SC-12 triangle and noise audible where intended"
+#ASSET_ID "hmp5r2-sc12"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern p1a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern p1b
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern p2a
+  o4 c4 e4 g4 e4 |
+end
+
+@pattern p2b
+  o4 d4 f4 a4 f4 |
+end
+
+@pattern tri_a
+  o2 c4 g4 c4 g4 |
+end
+
+@pattern nz_a
+  r4 n2%24 r8 r4 n2%24 r8 |
+end
+
+; THIS FIXTURE'S NOISE PART DELIBERATELY OPENS ON A STROKE, NOT A REST.
+; A noise phrase whose first row is a rest triggers a separate, pre-existing
+; defect that silences the NSF render entirely -- recorded in
+; docs/evidence/hmp5r2/DEFECT_noise_leading_rest.json, reproduced by
+; build/hmp5r2/probe/n_rest_first.nmt, and NOT corrected under HMP-5-R2's
+; authorization because it is not the instrument-initialization defect. This
+; fixture exists to verify that the triangle and the noise channel receive
+; their instrument selections and are audible, so it must not be hostage to an
+; unrelated failure.
+@pattern nz_hit
+  n2%24 r8 n2%24 r8 n2%24 r8 n2%24 r8 |
+end
+
+TRIANGLE:
+  @bass.sustained
+  $
+  tri_a tri_a
+NOISE:
+  @perc.tick
+  $
+  nz_hit nz_hit

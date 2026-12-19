@@ -1,0 +1,53 @@
+; THE CONTROL for defect_noise_leading_rest.nmt: the same bar with the
+; rest LAST instead of first. Renders at peak 10213. Not a regression
+; fixture and not a production composition.
+; HMP-5-R2 regression fixture SC-11 -- NOT a production composition.
+; Pulse 1 and pulse 2 both carry notes and both must be audible in isolation, which is the check a whole-song peak amplitude cannot make.
+#FORMAT 3
+#TITLE "SC-11 both pulse channels audible"
+#ASSET_ID "hmp5r2-sc11"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern p1a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern p1b
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern p2a
+  o4 c4 e4 g4 e4 |
+end
+
+@pattern p2b
+  o4 d4 f4 a4 f4 |
+end
+
+@pattern tri_a
+  o2 c4 g4 c4 g4 |
+end
+
+@pattern nz_a
+  r4 n2%24 r8 r4 n2%24 r8 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  p1a p1b
+PULSE2:
+  @harmony.warm
+  $
+  p2a p2b
+@pattern nz_q
+  n2 n2 n2 n2 |
+end
+
+NOISE:
+  @perc.tick
+  $
+  nz_q nz_q

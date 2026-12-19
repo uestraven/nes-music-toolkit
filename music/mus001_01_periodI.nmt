@@ -1,0 +1,312 @@
+; ----------------------------------------------------------------------------
+; MUS-001-01 -- THE WATERMILL VILLAGE, PERIOD I: New Beginnings
+;
+; ORIGINAL COMPOSITION. Developed from the Executive-selected Candidate B,
+; "The Wide Years" (MUS-001-A, asset mus001a-candB-p1). Artistic candidate
+; pending Executive acceptance; not approved soundtrack canon.
+;
+; THE APPROVED MOTIF, preserved exactly:
+;
+;     E5    D5    C5    A4        3 - 2 - 1 - 6 in C major
+;     ~.    ~     ~     ~         dotted quarter, eighth, quarter, quarter
+;
+; Stated at bars 1, 5, 9, 13, 23 and 25, every time note-for-note and
+; rhythm-for-rhythm as approved. The falling third onto degree 6 is untouched.
+;
+; THE APPROVED PERIOD I PRINCIPLE, preserved: the motif sits over the TONIC,
+; not over IV. In Period II the same four notes hang off the subdominant and
+; degree 6 is a suspension that aches; here 3-2-1 is simply the tonic triad
+; descending and degree 6 is a gentle added sixth. The notes do not change.
+; The chord under them does, and that is the whole transformation.
+;
+; STRUCTURE -- 32 bars, 77 s, looping as a whole.
+;
+;   A      bars  1- 8   the motif over I, twice. The second pass reaches A5
+;                       and ends ASCENDING on the open fifth, unfinished.
+;   A'     bars  9-16   the motif again, then a descending sequence from F5
+;                       and a quarter-rest breath.
+;   B      bars 17-24   the ROYAL ROAD, stated once -- F - G - Em - Am -- and
+;                       then ANSWERED by IV-V-I-V, so the progression that
+;                       will later turn away to vi here resolves to the tonic.
+;                       The road is the same; it has not learned to turn yet.
+;   A''    bars 25-28   the motif returns and settles onto the tonic.
+;   trans  bars 29-32   THE TRANSITION INTO THE LOOP. The melody stops, the
+;                       texture thins to plucks and a spaced bass over a C
+;                       pedal, a rising sixteenth flourish opens it, and the
+;                       last two beats step C5-D5 up into the motif's own first
+;                       note. Four bars of preparation rather than four bars of
+;                       waiting -- the loop arrives through a door.
+;
+; HARMONY
+;    1 C      2 G      3 Am     4 F
+;    5 C      6 G      7 F      8 C
+;    9 C     10 G     11 Am    12 F
+;   13 C     14 G     15 F     16 G
+;   17 F     18 G     19 Em    20 Am       <- ROYAL ROAD IV-V-iii-vi
+;   21 F     22 G     23 C     24 G        <- answered IV-V-I-V
+;   25 C     26 G     27 F     28 C
+;   29 C     30 C     31 F/C   32 G   -> loop to bar 1
+;
+; Open and uncomplicated, as the direction asks: triads, no sevenths, no
+; secondary dominants, no borrowed chords. Those are Period II's vocabulary,
+; and withholding them here is what keeps the two arrangements distinct. The
+; restraint is also what keeps this from being merely cheerful -- the melody
+; still falls 3-2-1-6 every time it opens its mouth.
+;
+; WHY THE LOOP POINT IS AT THE START. An earlier revision of this arrangement
+; opened with these four transition bars as a play-once INTRODUCTION, with the
+; loop marker at bar 5. That revision compiles and validates cleanly and
+; renders to TOTAL SILENCE on all four channels, because the toolkit emits a
+; channel's initial instrument select only when the loop point is frame 0. See
+; the review package's escalation section. The material was moved to the end of
+; the loop instead, which needs no non-zero loop point -- and reads better,
+; because it now prepares the opening statement instead of delaying it.
+;
+; CHANNELS
+;   PULSE1    lead.flute      airy rather than declamatory. Its vibrato is in
+;                             the instrument, not in the composition.
+;   PULSE2    pluck.string    light plucked accompaniment, placed ENTIRELY OFF
+;                             the beat -- the downbeat is left to the melody
+;                             and the bass. Sixteenths only in bar 29.
+;   TRIANGLE  bass.walking    mobile but restrained: root and fifth in
+;                             quarters, gated so each step re-articulates.
+;   NOISE     perc.tick       two ghost strokes a bar, both on off-beats, and
+;                             silent through the four transition bars.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "The Watermill Village -- Period I"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus-001-01"
+#TEMPO 100
+#TIME 4/4
+#KEY "C major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-01. Developed from approved Candidate B. Artistic candidate pending Executive acceptance."
+#NOTE "Approved motif preserved exactly and reharmonised onto the tonic, which is the approved Period I transformation."
+#NOTE "Loops as a whole; bars 29-32 are the transition into the loop."
+
+; ============================ MELODY ========================================
+
+; Bars 1-4 and 9-12. THE APPROVED MOTIF over the tonic, the answer, the climb,
+; the settle.
+@pattern mel_a1
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+  o5 g4. f8 e4 d4 |
+  o5 c4. o4 b8 a2 |
+end
+
+; Bars 5-8. The approved Period I continuation: bar 6 reaches G5, bar 7 peaks
+; on A5, and bar 8 climbs to the fifth and stops there.
+@pattern mel_a2
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 g4 |
+  o5 a4. g8 f4 e4 |
+  o5 d4. e8 g2 |
+end
+
+; Bars 13-16. The motif once more, then its rhythm sequenced down from F5 and
+; a quarter-rest breath before the contrasting section.
+@pattern mel_a3
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+  o5 f4. e8 d4 c4 |
+  o4 b4. o5 d8 f4 r4 |
+end
+
+; Bars 17-20. Over the Royal Road: a secondary melody that alternates a rising
+; bar with a falling one, reaching A5 over vi.
+@pattern mel_b1
+  o4 a4. o5 c8 f4 e4 |
+  o5 d4. c8 o4 b4 g4 |
+  o4 b4. o5 d8 g4 e4 |
+  o5 a4. g8 e4 c4 |
+end
+
+; Bars 21-24. The Royal Road's answer. Bar 23 is the motif landing on the
+; tonic -- the resolution Period II withholds.
+@pattern mel_b2
+  o4 a4. o5 c8 f4 e4 |
+  o5 d4. c8 o4 b4 g4 |
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 r4 |
+end
+
+; Bars 25-28. The motif returns and comes to rest on the tonic.
+@pattern mel_a4
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+  o5 g4. f8 e4 d4 |
+  o5 e4. d8 c2 |
+end
+
+; Bars 29-32. The melody is absent for three bars and then steps up into its
+; own first note.
+@pattern mel_trans
+  r1 |
+  r1 |
+  r1 |
+  r2 o5 c4 d4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  mel_a1 mel_a2
+  mel_a1 mel_a3
+  mel_b1 mel_b2
+  mel_a4 mel_trans
+
+; ============================ PLUCKED ACCOMPANIMENT =========================
+; Two plucks per half-bar, on the off-beats, then air. Nothing on any downbeat.
+
+@pattern pk_c
+  r8 o4 e8 g8 r4 o4 e8 g8 r8 |
+end
+
+@pattern pk_g
+  r8 o4 d8 g8 r4 o4 d8 g8 r8 |
+end
+
+@pattern pk_am
+  r8 o4 e8 a8 r4 o4 e8 a8 r8 |
+end
+
+@pattern pk_f
+  r8 o4 f8 a8 r4 o4 f8 a8 r8 |
+end
+
+@pattern pk_em
+  r8 o4 e8 g8 r4 o4 b8 g8 r8 |
+end
+
+; Bar 29 is the only bar with sixteenths: a rising flourish that opens the
+; transition as the melody steps back.
+@pattern pk_flourish
+  r2 o4 e16 g16 o5 c16 o4 g16 e8 g8 |
+end
+
+@pattern pk_g1
+  pk_c pk_g pk_am pk_f
+end
+
+@pattern pk_g2
+  pk_c pk_g pk_f pk_c
+end
+
+@pattern pk_g3
+  pk_c pk_g pk_f pk_g
+end
+
+@pattern pk_g4
+  pk_f pk_g pk_em pk_am
+end
+
+@pattern pk_g5
+  pk_f pk_g pk_c pk_g
+end
+
+@pattern pk_g6
+  pk_flourish pk_c pk_f pk_g
+end
+
+PULSE2:
+  @pluck.string
+  pk_g1 pk_g2
+  pk_g1 pk_g3
+  pk_g4 pk_g5
+  pk_g2 pk_g6
+
+; ============================ BASS ==========================================
+
+@pattern bs_c
+  o3 c4 o2 g4 o3 c4 o2 g4 |
+end
+
+@pattern bs_g
+  o2 g4 o3 d4 o2 g4 o3 d4 |
+end
+
+@pattern bs_am
+  o2 a4 o3 e4 o2 a4 o3 e4 |
+end
+
+@pattern bs_f
+  o2 f4 o3 c4 o2 f4 o3 c4 |
+end
+
+@pattern bs_em
+  o2 e4 b4 o3 e4 o2 b4 |
+end
+
+; Settles onto a held root where the melody comes to rest.
+@pattern bs_settle
+  o3 c4 o2 g4 o3 c2 |
+end
+
+@pattern bs_g1
+  bs_c bs_g bs_am bs_f
+end
+
+@pattern bs_g2
+  bs_c bs_g bs_f bs_settle
+end
+
+@pattern bs_g3
+  bs_c bs_g bs_f bs_g
+end
+
+@pattern bs_g4
+  bs_f bs_g bs_em bs_am
+end
+
+@pattern bs_g5
+  bs_f bs_g bs_c bs_g
+end
+
+; The transition's bass is spaced rather than walking, over a C pedal, and
+; rests on the last beat before the loop -- the breath that makes the seam a
+; phrase boundary rather than a splice.
+@pattern bs_g6
+  o3 c4 r4 o2 g4 r4 |
+  o3 c4 r4 o2 g4 r4 |
+  o3 c4 r4 o2 a4 r4 |
+  o2 g4 r4 o3 d4 r4 |
+end
+
+TRIANGLE:
+  @bass.walking
+  bs_g1 bs_g2
+  bs_g1 bs_g3
+  bs_g4 bs_g5
+  bs_g2 bs_g6
+
+; ============================ PERCUSSION ====================================
+; Strokes on the second half of beats two and four. Never on a beat, never on
+; a downbeat: the rhythm is already carried by the plucks and the walking bass,
+; and this only has to suggest that somebody is working nearby. Silent for the
+; four transition bars, so the texture thins before the loop.
+
+@pattern tick_bar
+  r4 r8 n2%24 r4 r8 n2%24 |
+end
+
+@pattern tick_four
+  tick_bar tick_bar tick_bar tick_bar
+end
+
+@pattern tick_eight
+  tick_four tick_four
+end
+
+@pattern tick_rest_four
+  r1 | r1 | r1 | r1 |
+end
+
+NOISE:
+  @perc.tick
+  tick_eight tick_eight tick_eight
+  tick_four
+  tick_rest_four

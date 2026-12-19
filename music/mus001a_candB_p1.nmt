@@ -1,0 +1,133 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE B -- "The Wide Years"
+; PERIOD I -- New Beginnings (TRANSFORMATION SKETCH, 8 bars)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon.
+;
+; This is a SKETCH, not a finished arrangement.
+;
+; WHAT WAS TRANSFORMED
+;   * The motif is UNCHANGED. Bar 1 is note-for-note and rhythm-for-rhythm the
+;     Period II motif.
+;   * HARMONY: the single most important change is bar 1. In Period II the
+;     motif sits over F (IV) and its degree 6 hangs off the chord. Here it sits
+;     over C (I), where 3-2-1 is simply the tonic triad descending and degree 6
+;     is a gentle added sixth. The same four notes stop aching.
+;   * Period II deflects IV-V onto iii and then vi. Bars 7-8 here are F-G --
+;     the Royal Road's first two chords -- and they resolve straight to I at the
+;     loop. The road is the same; it has not yet learned to turn away.
+;   * The piece ends ASCENDING, on G5 over the dominant: unfinished on purpose.
+;   * TEMPO 106 against Period II's 86; plucked and staccato throughout.
+;
+; CHANNELS
+;   PULSE1    lead.flute      airy rather than declamatory: innocence
+;   PULSE2    pluck.string    off-beat plucks
+;   TRIANGLE  bass.short      staccato root and fifth
+;   NOISE     perc.hat_closed eighth-note subdivision, quiet
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "The Wide Years -- Period I"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candB-p1"
+#TEMPO 106
+#TIME 4/4
+#KEY "C major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate B, Period I transformation sketch. Four to eight bars, not a finished arrangement."
+#NOTE "Motif unchanged; the motif is reharmonised from IV onto I, and the closing IV-V resolves to I instead of deflecting to vi."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-2. The motif over the TONIC.
+@pattern b1_motif
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+end
+
+; Bars 3-4.
+@pattern b1_answer
+  o5 g4. f8 e4 d4 |
+  o5 c4. o4 b8 a2 |
+end
+
+; Bars 5-6. The motif again, reaching up to G5 at the end of bar 6.
+@pattern b1_motif2
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 g4 |
+end
+
+; Bars 7-8. A5, then a fall, then a deliberate climb that stops in mid-air on
+; the fifth. Nothing here closes.
+@pattern b1_open
+  o5 a4. g8 f4 e4 |
+  o5 d4. e8 g2 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  b1_motif b1_answer
+  b1_motif2 b1_open
+
+; ---- plucked accompaniment ---------------------------------------------------
+
+@pattern b1_pk_c
+  r8 o4 e8 r8 g8 r8 e8 r8 g8 |
+end
+
+@pattern b1_pk_g
+  r8 o4 d8 r8 g8 r8 d8 r8 g8 |
+end
+
+@pattern b1_pk_am
+  r8 o4 e8 r8 a8 r8 e8 r8 a8 |
+end
+
+@pattern b1_pk_f
+  r8 o4 f8 r8 a8 r8 f8 r8 a8 |
+end
+
+PULSE2:
+  @pluck.string
+  b1_pk_c b1_pk_g b1_pk_am b1_pk_f
+  b1_pk_c b1_pk_g b1_pk_f b1_pk_g
+
+; ---- bass -------------------------------------------------------------------
+
+@pattern b1_bs_c
+  o3 c4 o2 g4 o3 c4 o2 g4 |
+end
+
+@pattern b1_bs_g
+  o2 g4 o3 d4 o2 g4 o3 d4 |
+end
+
+@pattern b1_bs_am
+  o2 a4 o3 e4 o2 a4 o3 e4 |
+end
+
+@pattern b1_bs_f
+  o2 f4 o3 c4 o2 f4 o3 c4 |
+end
+
+TRIANGLE:
+  @bass.short
+  b1_bs_c b1_bs_g b1_bs_am b1_bs_f
+  b1_bs_c b1_bs_g b1_bs_f b1_bs_g
+
+; ---- light percussion --------------------------------------------------------
+
+@pattern b1_hat_bar
+  n1%24 n1%24 n1%24 n1%24 n1%24 n1%24 n1%24 n1%24 |
+end
+
+@pattern b1_hat_four
+  b1_hat_bar b1_hat_bar b1_hat_bar b1_hat_bar
+end
+
+NOISE:
+  @perc.hat_closed
+  b1_hat_four b1_hat_four

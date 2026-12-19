@@ -1,0 +1,133 @@
+; ----------------------------------------------------------------------------
+; MUS-001-A  CANDIDATE A -- "Barley and Rain"
+; PERIOD I -- New Beginnings (TRANSFORMATION SKETCH, 8 bars)
+;
+; ORIGINAL COMPOSITION. Artistic candidate submitted for MUS-001-A melodic
+; identity exploration. NOT approved soundtrack canon.
+;
+; This is a SKETCH, not a finished arrangement. It exists to demonstrate that
+; the Period II melody can carry hope, youthfulness and new beginnings.
+;
+; WHAT WAS TRANSFORMED
+;   * The motif is UNCHANGED in pitch and rhythm (bars 1-2 are note-for-note
+;     the Period II motif). Everything around it changed.
+;   * HARMONY: Period II opens on IV and deflects the Royal Road to vi. This
+;     opens on I (Bb) and never uses the Royal Road at all -- the village has
+;     not yet earned its nostalgia. Bars 7-8 are Eb-F, the Royal Road's first
+;     two chords, which here resolve to I at the loop instead of to vi.
+;   * REGISTER: bars 5-6 restate the motif a whole OCTAVE higher. The same six
+;     notes, lifted; the clearest single gesture for "ambition" and "discovery".
+;   * TEMPO: 112 against Period II's 96.
+;   * ARTICULATION: plucked and staccato throughout instead of sustained.
+;
+; CHANNELS
+;   PULSE1    lead.clear      bright and immediate, not the Period II flute
+;   PULSE2    pluck.string    off-beat plucks: construction, activity
+;   TRIANGLE  bass.short      staccato, bouncing
+;   NOISE     perc.hat_closed light subdivision -- energy, not weight
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "Barley and Rain -- Period I"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus001a-candA-p1"
+#TEMPO 112
+#TIME 6/8
+#KEY "B-flat major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-A Candidate A, Period I transformation sketch. Four to eight bars, not a finished arrangement."
+#NOTE "Motif unchanged; harmony opens on I, register lifted an octave in bars 5-6."
+
+; ---- melody -----------------------------------------------------------------
+
+; Bars 1-4. The motif and its answer, exactly as in Period II.
+@pattern a1_motif
+  o4 f4 f8 o5 d4. |
+  c4 o4 b-8 g4. |
+end
+
+@pattern a1_answer
+  o5 d4 c8 o4 a4. |
+  b-8 a8 b-8 g4. |
+end
+
+; Bars 5-6. THE SAME MOTIF, ONE OCTAVE HIGHER.
+@pattern a1_motif_high
+  o5 f4 f8 o6 d4. |
+  c4 o5 b-8 g4. |
+end
+
+; Bars 7-8. Up to Bb5, then a descending minor sixth -- the motif's rising
+; sixth turned on its head -- back to the register it started in.
+@pattern a1_open
+  o5 g4 a8 b-4. |
+  o5 d4 c8 o4 a4. |
+end
+
+PULSE1:
+  @lead.clear
+  $
+  a1_motif a1_answer
+  a1_motif_high a1_open
+
+; ---- plucked accompaniment ---------------------------------------------------
+; Off-beat plucks rather than a running arpeggio: the rhythm is the point.
+
+@pattern a1_pk_bb
+  r8 o4 d8 r8 f8 r8 d8 |
+end
+
+@pattern a1_pk_f
+  r8 o4 c8 r8 f8 r8 c8 |
+end
+
+@pattern a1_pk_gm
+  r8 o4 d8 r8 g8 r8 d8 |
+end
+
+@pattern a1_pk_eb
+  r8 o4 e-8 r8 g8 r8 e-8 |
+end
+
+PULSE2:
+  @pluck.string
+  a1_pk_bb a1_pk_f a1_pk_gm a1_pk_eb
+  a1_pk_bb a1_pk_f a1_pk_eb a1_pk_f
+
+; ---- bass -------------------------------------------------------------------
+
+@pattern a1_bs_bb
+  o2 b-8 r8 b-8 f8 r8 f8 |
+end
+
+@pattern a1_bs_f
+  o2 f8 r8 f8 o3 c8 r8 o2 c8 |
+end
+
+@pattern a1_bs_gm
+  o2 g8 r8 g8 d8 r8 d8 |
+end
+
+@pattern a1_bs_eb
+  o2 e-8 r8 e-8 b-8 r8 b-8 |
+end
+
+TRIANGLE:
+  @bass.short
+  a1_bs_bb a1_bs_f a1_bs_gm a1_bs_eb
+  a1_bs_bb a1_bs_f a1_bs_eb a1_bs_f
+
+; ---- light percussion --------------------------------------------------------
+
+@pattern a1_hat_bar
+  n1%24 r4 n1%24 r4 |
+end
+
+@pattern a1_hat_four
+  a1_hat_bar a1_hat_bar a1_hat_bar a1_hat_bar
+end
+
+NOISE:
+  @perc.hat_closed
+  a1_hat_four a1_hat_four

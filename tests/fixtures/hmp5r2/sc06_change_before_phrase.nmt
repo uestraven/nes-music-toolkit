@@ -1,0 +1,40 @@
+; HMP-5-R2 regression fixture SC-06 -- NOT a production composition.
+; MUS-001-03's shape: a channel-level change between two phrase references. The second select used to vanish as well as the first, so the channel kept the earlier instrument where the score changes it.
+#FORMAT 3
+#TITLE "SC-06 an instrument change immediately preceding a phrase"
+#ASSET_ID "hmp5r2-sc06"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern p1a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern p1b
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern p2a
+  o4 c4 e4 g4 e4 |
+end
+
+@pattern p2b
+  o4 d4 f4 a4 f4 |
+end
+
+@pattern tri_a
+  o2 c4 g4 c4 g4 |
+end
+
+@pattern nz_a
+  r4 n2%24 r8 r4 n2%24 r8 |
+end
+
+PULSE2:
+  @harmony.warm
+  $
+  p2a p2a
+  @pad.strings
+  p2b p2b

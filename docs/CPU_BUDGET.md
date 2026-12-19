@@ -106,6 +106,32 @@ settling, so the comparison is pass 2 against pass 3.
 A verdict resting on a SAMPLED bound is marked **PROVISIONAL** and the
 limitation is retained as a production qualification gate.
 
+### 3.0.1 The silent-channel gate
+
+Since HMP-5-R2, `production_qualified` is **not** a statement about cycles
+alone. A composition is withheld from production acceptance when a channel the
+score says should be heard produced no sound, however comfortable its budget.
+
+The reading taken here is the **runtime APU register traffic**: over the whole
+measured run — the song plus several further loop passes — was each channel
+ever enabled in `$4015` at a non-zero level? That reading is free at this point,
+because the profiling run already played the real data through the real engine,
+and it needs no audio backend, which is why it lives in a tool that must not
+depend on one.
+
+It is deliberately **not the whole gate**. A channel can be driven and still be
+inaudible, so the isolated *rendered* reading — each channel rendered alone
+through the emulator — is the separate step `tools/verify_audibility.py`, run by
+`make audibility` and by `make qualify`. Both must pass. Neither substitutes for
+the other, and the report says which reading it took.
+
+There is no attack-count check, and `tools/../nmt/audibility.py` records why:
+measured against MUS-001-01 the engine wrote the pulse length-counter register
+**once** in 400 frames while the score attacks the melody dozens of times,
+because rewriting the high period byte resets the sequencer and the engine
+avoids it. A check built on trigger counts reported every healthy composition in
+the repertoire.
+
 ### 3.1 Sound-effect interaction
 
 Re-run with effects triggered every 17, 23 and 31 frames — periods chosen to be

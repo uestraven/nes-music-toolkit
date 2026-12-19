@@ -1,0 +1,1571 @@
+rm -rf build
+=== HMP-2 + HMP-4 + HMP-5 QUALIFICATION: clean, serial, locked ===
+== host ==
+python 3.15.2
+== assembler ==
+ca65 V2.18 - N/A
+ld65 V2.18 - N/A
+  (cc65 2.19 built from a pinned source tarball; the binaries
+   self-report V2.18, which is upstream's own version string)
+== vendored runtime ==
+e126a8f32b6c879d6ce29b39bcedf2b23c5e03419aec80357f3497739dbd71fe third_party/famistudio/famistudio_ca65.s
+== optional ==
+ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers
+configuring: cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DENABLE_UBSAN=OFF /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/third_party/gme
+building
+built build/gme/gme/libgme.so
+compiled 25 composition(s) to build/gen/
+23 instruments -> build/gen/instrument_catalog.json and docs/INSTRUMENT_CATALOG.md
+22 effects -> build/gen/sfx_catalog.json and docs/SFX_CATALOG.md
+collection 'soundtrack': 6 song(s), 23 shared instrument(s), 38 envelope(s), 2651 bytes
+  idx  song id                title                         frames    bytes
+  0    demo-village           Hearthlight                     1280      281
+  1    demo-overworld         The Long Road                   1024      392
+  2    demo-battle            Clash of Banners                 768      490
+  3    demo-character         What the River Took             1536      276
+  4    demo-dungeon           Beneath the Vaults              1152      219
+  5    demo-wayfarer          The Wayfarer's Road             1024      356
+  separate builds would be 2880 bytes; sharing saved 229 (8.0%)
+  wrote build/gen/soundtrack.s
+  wrote build/gen/soundtrack.json
+ACCOUNTING AUTHORITY
+  assembled MUSICDATA segment sizes, checked against ld65
+
+MEASURED PER-TRACK SIZE
+  six arrangements standalone    min 369, median 491, mean 480.0, max 665
+  marginal inside a collection  515/560/357/337 bytes, mean 442.2, max 560
+  diagnostics (not projected)   min 181, median 367, max 696
+
+MEASURED SHARING over 5 songs
+  separate builds   2389 bytes
+  one collection    2188 bytes  (201 saved, 8.4%)
+  instrument table  176 separate, 144 shared
+
+PLANNING BASELINE: switchable bank, runtime duplicated per bank
+  HMP-0 ratified bank 63 at zero remaining authorised capacity and found bank 62's largest free run to be about 1351 bytes, against a 2757-byte runtime. A fixed-bank placement is not available.
+  bank                   8192
+  less runtime           -2757
+  less sound effects     -796
+  available for music     4639
+  tracks per bank         10  (by size 10, by index ceiling 18)
+  binding limit           the 8 KiB bank size
+  fixed bank              41 bytes for the trampoline, paid once
+  per frame               123 cycles of banking overhead, measured
+
+FOR COMPARISON ONLY -- hypothetical fixed-bank placement
+  NOT AVAILABLE in the production engine. Reported only so the difference from the baseline is visible, and because the pre-R1 model used this as its baseline.
+  would allow 16 tracks per bank, overstating the baseline by 2757 bytes of bank space
+
+PLANNING SCENARIOS (not approved soundtrack counts)
+  tracks  music KiB   colls   banks  runtime KiB     min  binding limit
+      30       13.0       2       3          8.1     9.4  the 8 KiB bank size
+      50       21.6       3       5         13.5    15.7  the 8 KiB bank size
+      75       32.4       5       8         21.5    23.5  the 8 KiB bank size
+     100       43.2       6      10         26.9    31.4  the 8 KiB bank size
+
+BASIS
+  Projections use 442.2 bytes per track, the measured MARGINAL cost of one more track inside a collection (515/560/357/337 bytes across the five arrangements, maximum 560). The marginal figure is used rather than an average because the header, instrument table, sample stub and tempo envelope are paid once however many songs reference them.
+
+CAVEAT
+  The five arrangements average 19 seconds. Full-length RPG cues commonly run two to four times that, and a track's compiled size grows with its DISTINCT material rather than with its duration. A planning multiplier of 2x to 3x is prudent for cues of two minutes or more, and that multiplier is a JUDGEMENT, not a measurement: nothing in this repository has compiled a cue longer than 26 seconds.
+
+wrote build/gen/capacity.json
+variant            place       prg  music   zp   ram median    p99  worst stack
+-------------------------------------------------------------------------------
+fs-full-b1         flat       2757    349    8   201   1305   2731   3038     6
+fs-full-b2         flat       2757    401    8   201   1725   2751   3499     6
+fs-full-b3         flat       2757    455    8   201   1314   2250   2583     6
+fs-full-b4         flat       2757    367    8   201   1456   2082   2638     6
+fs-full-b5-sfx     flat       2790    349    8   201   1318   2838   3141     6
+fs-full-b6         flat       2757    696    8   201   1790   2884   4000     6
+fs-full-b7         flat       2757    226    8   201   1376   2390   2782     6
+fs-full-b8         flat       2757    181    8   201   1149   2033   2813     6
+fs-full-demo       flat       2757    491    8   201   1425   2249   2459     6
+fs-min-b1          flat       1500    349    8   125    941   2250   2537     6
+fs-nosfx-b1        flat       2381    349    8   158   1162   2592   2899     6
+fs-dpcm-b1         flat       2862    349    8   201   1306   2756   3208     6
+fs-smoothvib-b1    flat       2855    349    8   201   1317   2793   3069     6
+banked-b1          banked     2757    349    8   201   1428   2855   3162    11
+banked-b6          banked     2757    696    8   201   1914   3008   4118    11
+banked-demo        banked     2757    491    8   201   1548   2372   2582    11
+banked-demo-sfx    banked     2790    491    8   201   1606   2403   2699    11
+nmtc-b1            flat        943    184    4    78    819   1323   2400     6
+nmtc-b3            flat        943    340    4    78    657   1112   2030     6
+
+wrote /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/build/bench/results.json
+control                            verdict
+------------------------------------------------------------------------------
+arpeggio_envelope_dropped          DISCRIMINATING
+                                   why: instrument arpeggio envelopes are dropped, so an arpeggiated note holds one pitch
+                                   detected by: arpeggio
+                                   unaffected:  note_onsets
+
+duty_envelope_pinned_to_its_first_value DISCRIMINATING
+                                   why: every duty envelope is replaced by its first value held for ever, so the attack is correct and the rest of the envelope never happens -- an instrument meant to brighten or thin stays put
+                                   detected by: duty_envelope, duty_transitions
+                                   unaffected:  note_onsets, pitches
+
+duty_pinned_to_zero                DISCRIMINATING
+                                   why: every instrument's duty envelope is pinned to 0
+                                   detected by: duty_envelope, instrument_switching
+                                   unaffected:  note_onsets, pitches
+
+envelope_bias_dropped              DISCRIMINATING
+                                   why: envelope values lose the +192 bias, so the engine reads them as repeat counts and loop markers
+                                   detected by: volume_envelope
+
+envelope_loop_point_moved          DISCRIMINATING
+                                   why: every envelope's loop point is moved to zero, so a sustained instrument replays its whole attack on every cycle instead of holding its sustain. The first frames after an attack are untouched, so a check anchored there still passes
+                                   detected by: envelope_loop, volume_envelope
+                                   unaffected:  note_onsets, pitches
+
+loop_replaced_by_end               DISCRIMINATING
+                                   why: the song ends instead of looping
+                                   detected by: loop
+                                   unaffected:  note_onsets, pitches
+
+noise_period_not_complemented      DISCRIMINATING
+                                   why: the noise period complement is dropped, inverting the percussion's pitch
+                                   detected by: pitches
+                                   unaffected:  note_onsets, volume_envelope
+
+note_index_off_by_one              DISCRIMINATING
+                                   why: every note index is shifted a semitone
+                                   detected by: pitches
+                                   unaffected:  note_onsets, volume_envelope
+
+off_by_one_empty_rows              DISCRIMINATING
+                                   why: an empty-run byte covers N frames instead of N+1, which is the defect HMP-0 shipped: every note one frame too long
+                                   detected by: note_onsets, pitches
+                                   unaffected:  duty_envelope, volume_envelope
+
+phrase_references_aliased          DISCRIMINATING
+                                   why: every phrase reference points at the first phrase of its channel: structurally valid data, wrong music
+                                   detected by: phrase_reuse, pitches
+
+pitch_envelope_flattened           DISCRIMINATING
+                                   why: every pitch envelope becomes a single zero, so a delayed vibrato or a falling thump plays dead straight. It is in tune at the attack, so the pitch oracle passes
+                                   detected by: pitch_envelope
+                                   unaffected:  note_onsets, pitches
+
+release_events_dropped             DISCRIMINATING
+                                   why: the release lane is dropped before encoding
+                                   detected by: release
+                                   unaffected:  note_onsets, pitches
+
+release_opcode_replaced            DISCRIMINATING
+                                   why: the release opcode is replaced by disable-attack, so a released note never enters its release tail
+                                   detected by: release
+                                   unaffected:  pitches
+
+rests_dropped                      DISCRIMINATING
+                                   why: the note-off byte is dropped, so a rest holds the previous note
+                                   detected by: rests
+                                   unaffected:  pitches
+
+same_pitch_reattack_suppressed     DISCRIMINATING
+                                   why: a re-attack of the same pitch emits no note byte, so a repeated note is held rather than struck again and decays away under its envelope instead of re-articulating
+                                   detected by: retrigger
+                                   unaffected:  pitches
+
+slide_step_zeroed                  DISCRIMINATING
+                                   why: the slide step is zeroed, so the pitch never reaches its target
+                                   detected by: slides
+                                   unaffected:  note_onsets
+
+triangle_octave_shift_dropped      DISCRIMINATING
+                                   why: the triangle's twelve-semitone shift is removed, so it plays an octave below the written pitch -- which sounds plausible
+                                   detected by: pitches
+                                   unaffected:  note_onsets, rests
+
+vibrato_flattened                  DISCRIMINATING
+                                   why: the vibrato envelope is flattened to a constant, so the pitch never moves
+                                   detected by: vibrato
+                                   unaffected:  note_onsets, pitches
+
+18 control(s), 0 not discriminating or not targeted
+61d70868e2b671c5488cd2a67e2d34e3bc026a254467f8abf3449dc86aee9b27  build/bench/lab/lab.nes  73744 bytes
+laboratory ROM: 5 banks, 50 auditionable items
+  bank 0  PULSE     11 item(s)
+  bank 1  TRIANGLE   5 item(s)
+  bank 2  NOISE      7 item(s)
+  bank 3  MUSIC      5 item(s)
+  bank 4  EFFECTS   22 item(s)
+  61d70868e2b671c5488cd2a67e2d34e3bc026a254467f8abf3449dc86aee9b27  build/bench/lab/lab.nes
+verifying build/bench/lab/lab.nes
+  boots and advances one frame/frame PASS  60 frames in 60
+  title row is drawn                 PASS  'NES AUDIO LABORATORY'
+  bank row is drawn                  PASS  'BANK 1/5  PULSE'
+  item row is drawn                  PASS  '01/11 MYSTERY ARPEGGIO'
+  info row is drawn                  PASS  'C3-C6  SUSTAINED'
+  status row shows the bed off       PASS  'BED OFF    STOPPED'
+  five banks, each named             PASS  PULSE, TRIANGLE, NOISE, MUSIC, EFFECTS
+  bank selection wraps to the first  PASS  BANK 1/5  PULSE
+  bank PULSE lists 11 distinct items PASS  11 distinct of 11
+  bank PULSE item selection wraps    PASS  '01/11 MYSTERY ARPEGGIO' then '01/11 MYSTERY ARPEGGIO'
+  bank TRIANGLE lists 5 distinct items PASS  5 distinct of 5
+  bank TRIANGLE item selection wraps PASS  '01/05 LOW MELODY' then '01/05 LOW MELODY'
+  bank NOISE lists 7 distinct items  PASS  7 distinct of 7
+  bank NOISE item selection wraps    PASS  '01/07 CYMBAL' then '01/07 CYMBAL'
+  bank MUSIC lists 5 distinct items  PASS  5 distinct of 5
+  bank MUSIC item selection wraps    PASS  '01/05 HEARTHLIGHT' then '01/05 HEARTHLIGHT'
+  bank EFFECTS lists 22 distinct items PASS  22 distinct of 22
+  bank EFFECTS item selection wraps  PASS  '01/22 ENEMY DEFEATED' then '01/22 ENEMY DEFEATED'
+  A produces APU traffic             PASS  504 writes
+  A makes a channel sound            PASS  was silent before
+  B silences every channel           PASS
+  reached the EFFECTS bank           PASS  BANK 5/5  EFFECTS
+  the bed reports as on              PASS  BED ON     PLAYING
+  the music bed is audible           PASS
+  an effect audibly changes the output over the bed PASS  154 register values differ from frame 0 onwards (registers $4000, $4002, $4003, $4004, $4006, $4007, $400C, $400E)
+  no forbidden accesses              PASS  none
+  no mapper IRQ enabled              PASS  0
+  $4017 written only with the inhibit value PASS  $40
+wrote build/bench/lab/lab_verification.json
+
+28 checks, all passed
+eb17906d068779bdadf1bfc0232be930e9ebf539df357d741bf9ed1dcfcd29e4  build/bench/sfxtest/sfxtest.nes  73744 bytes
+sound effect qualification ROM: 22 effects, music Hearthlight
+sound effect qualification against build/bench/sfxtest/sfxtest.nes
+  duration_and_termination ... ok
+  replacement ... ok
+  concurrent ... ok
+  music_interruption_and_restoration ... ok
+  invalid_identifier ... ok
+wrote build/gen/sfx_qualification.json
+
+22 effects timed, 0 skipped with a reason; replacement, concurrency, interruption, restoration and the invalid-identifier bound all checked
+reported byte counts against ASSEMBLED segment sizes
+  demo_village                   reported   419  assembled   419  OK
+  demo_overworld                 reported   547  assembled   547  OK
+  demo_battle                    reported   665  assembled   665  OK
+  demo_character                 reported   389  assembled   389  OK
+  demo_dungeon                   reported   369  assembled   369  OK
+  demo_wayfarer                  reported   491  assembled   491  OK
+  bench1_quartet                 reported   349  assembled   349  OK
+  bench3_patterns                reported   455  assembled   455  OK
+  bench7_expression              reported   226  assembled   226  OK
+  collection of 5                reported  2188  assembled  2188  OK
+  collection of 2                reported   934  assembled   934  OK
+  instrument record size         one instrument 78, two 87, delta 9
+  budget rejection               refused at a 2152-byte budget (true size 2188, the pre-R1 arithmetic would have reported 2116)
+wrote build/gen/accounting.json
+
+9 song(s) and 2 collection(s) agree with the assembler to the byte; the instrument record is 8 bytes; the budget control refused an over-budget collection
+qualifying the collection boundary at 18 songs
+  a 18-song collection compiles                  PASS  793 bytes, 1 instruments
+  the last song record is addressable in Y       PASS  index 17 sits at offset 243
+  all 18 indices play their own song             PASS  periods matched within one
+  index 17 plays correctly                       PASS  expected period 119, observed 119
+  an out-of-range index leaves the playing song alone PASS  period 604 before, 604 after
+  an out-of-range index from silence plays nothing PASS  pulse1 volume 0
+  no forbidden accesses                          PASS  none
+  no mapper IRQ enabled                          PASS  0
+  the compiler refuses song 18                   PASS  collection 'bench' already holds 18 songs, which is the most one blob can hold. famistudio
+wrote build/gen/collection_boundary.json
+
+9 checks, all passed. The 18-song ceiling is QUALIFIED: every index plays its own song, an out-of-range index neither plays nor disturbs what is playing, and the compiler refuses one more.
+demo-002-village -- ACCEPTED_OVER_PREFERRED
+  the worst measured frame costs 3380 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 120 cycles of margin
+  bound class       PERIODIC
+  coverage          5123 frames (song 1280, loop 1280)
+                    the per-frame cost series of loop pass 2 is identical to pass 3 over 1280 frames, so playback is periodic over the loop and every frame of the looping section has been measured
+  service cycles    min 1456, median 1662, p90 1723, p99 2507, max 3016
+                    max with sound effects 3380
+  worst frame       640: noise @640: rest; pulse1 @640: note 74; pulse2 @640: note 62; triangle @640: note 38
+  margin            -16 to the preferred 3000, 120 to the hard limit 3500
+  initialisation    3571 cycles, in boot under the initialisation scheduling contract
+  audible channels  AUDIBLE
+                    noise driven, pulse1 driven, pulse2 driven, triangle driven
+
+demo-003-overworld -- ACCEPTED_OVER_PREFERRED
+  the worst measured frame costs 3324 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 176 cycles of margin
+  bound class       PERIODIC
+  coverage          4099 frames (song 1024, loop 1024)
+                    the per-frame cost series of loop pass 2 is identical to pass 3 over 1024 frames, so playback is periodic over the loop and every frame of the looping section has been measured
+  service cycles    min 1467, median 1652, p90 1782, p99 2777, max 3110
+                    max with sound effects 3324
+  worst frame       512: noise @512: instrument perc.kick; noise @512: note 13; pulse1 @512: note 79; pulse2 @512: rest; triangle @512: note 43
+  margin            -110 to the preferred 3000, 176 to the hard limit 3500
+  initialisation    3479 cycles, in boot under the initialisation scheduling contract
+  audible channels  AUDIBLE
+                    noise driven, pulse1 driven, pulse2 driven, triangle driven
+
+demo-004-battle -- ACCEPTED_OVER_PREFERRED
+  the worst measured frame costs 3443 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 57 cycles of margin
+  bound class       PERIODIC
+  coverage          3075 frames (song 768, loop 768)
+                    the per-frame cost series of loop pass 2 is identical to pass 3 over 768 frames, so playback is periodic over the loop and every frame of the looping section has been measured
+  service cycles    min 1357, median 1621, p90 2084, p99 3078, max 3086
+                    max with sound effects 3443
+  worst frame       648: noise @648: instrument perc.snare; noise @648: note 4; pulse1 @648: note 81; pulse2 @648: note 64; triangle @648: note 40
+  margin            -86 to the preferred 3000, 57 to the hard limit 3500
+  initialisation    3458 cycles, in boot under the initialisation scheduling contract
+  audible channels  AUDIBLE
+                    noise driven, pulse1 driven, pulse2 driven, triangle driven
+
+demo-005-character -- ACCEPTED_OVER_PREFERRED
+  the worst measured frame costs 3173 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 327 cycles of margin
+  bound class       PERIODIC
+  coverage          6147 frames (song 1536, loop 1536)
+                    the per-frame cost series of loop pass 2 is identical to pass 3 over 1536 frames, so playback is periodic over the loop and every frame of the looping section has been measured
+  service cycles    min 1368, median 1537, p90 1606, p99 2263, max 2782
+                    max with sound effects 3173
+  worst frame       384: pulse1 @384: note 76; pulse2 @384: rest; triangle @384: note 40
+  margin            218 to the preferred 3000, 327 to the hard limit 3500
+  initialisation    3124 cycles, in boot under the initialisation scheduling contract
+  audible channels  AUDIBLE
+                    noise exempt, pulse1 driven, pulse2 driven, triangle driven
+
+demo-006-dungeon -- ACCEPTED_OVER_PREFERRED
+  the worst measured frame costs 3083 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 417 cycles of margin
+  bound class       PERIODIC
+  coverage          4611 frames (song 1152, loop 1152)
+                    the per-frame cost series of loop pass 2 is identical to pass 3 over 1152 frames, so playback is periodic over the loop and every frame of the looping section has been measured
+  service cycles    min 1411, median 1702, p90 1835, p99 2210, max 2821
+                    max with sound effects 3083
+  worst frame       432: noise @432: instrument perc.tom; noise @432: note 8; pulse1 @432: note 66; pulse2 @432: rest; triangle @432: note 42
+  margin            179 to the preferred 3000, 417 to the hard limit 3500
+  initialisation    3111 cycles, in boot under the initialisation scheduling contract
+  audible channels  AUDIBLE
+                    noise driven, pulse1 driven, pulse2 driven, triangle driven
+
+demo-001-wayfarer -- ACCEPTED
+  the worst measured frame costs 2861 cycles against a preferred target of 3000, leaving 139 cycles of margin
+  bound class       PERIODIC
+  coverage          4099 frames (song 1024, loop 1024)
+                    the per-frame cost series of loop pass 2 is identical to pass 3 over 1024 frames, so playback is periodic over the loop and every frame of the looping section has been measured
+  service cycles    min 1200, median 1548, p90 1790, p99 2383, max 2582
+                    max with sound effects 2861
+  worst frame       480: noise @480: note 9; pulse1 @480: note 72; pulse2 @480: note 60; triangle @480: rest
+  margin            418 to the preferred 3000, 639 to the hard limit 3500
+  initialisation    3112 cycles, in boot under the initialisation scheduling contract
+  audible channels  AUDIBLE
+                    noise driven, pulse1 driven, pulse2 driven, triangle driven
+
+wrote /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/build/gen/cpu_demos.json
+ok     a silenced channel is detected
+ok     intentional rests and unused channels are accepted
+ok     a zero-volume envelope is accepted
+wrote build/gen/audibility_controls.json
+AUDIBLE        music/mus001a_candB_p3.nmt
+AUDIBLE        music/mus001a_candA_p2.nmt
+AUDIBLE        music/mus001a_candC_p1.nmt
+AUDIBLE        music/mus001a_candA_p1.nmt
+AUDIBLE        music/bench6_stress.nmt
+AUDIBLE        music/mus001a_candB_p1.nmt
+AUDIBLE        music/demo_battle.nmt
+AUDIBLE        music/mus001_03_periodIII.nmt
+AUDIBLE        music/mus001a_candC_p2.nmt
+AUDIBLE        music/bench2_envelopes.nmt
+AUDIBLE        music/bench3_patterns.nmt
+AUDIBLE        music/demo_character.nmt
+AUDIBLE        music/mus001a_candB_p2.nmt
+AUDIBLE        music/demo_village.nmt
+AUDIBLE        music/bench4_vibrato.nmt
+AUDIBLE        music/mus001a_candA_p3.nmt
+AUDIBLE        music/mus001_01_periodI.nmt
+AUDIBLE        music/demo_overworld.nmt
+AUDIBLE        music/bench8_relative.nmt
+AUDIBLE        music/demo_wayfarer.nmt
+AUDIBLE        music/demo_dungeon.nmt
+AUDIBLE        music/mus001_02_periodII.nmt
+AUDIBLE        music/mus001a_candC_p3.nmt
+AUDIBLE        music/bench7_expression.nmt
+AUDIBLE        music/bench1_quartet.nmt
+wrote build/gen/audibility.json
+format-level round-trip qualification [FORMAT-VERIFIED]
+  the FamiStudio application step is BLOCKED; see docs/evidence/hmp4/WP_A_BLOCKED.json
+------------------------------------------------------------------------------
+  demo_village           PASS      SEMANTIC   0 material, 1 tolerated, 2 cosmetic difference(s) over 120 compared event(s)
+  demo_overworld         PASS      SEMANTIC   0 material, 1 tolerated, 2 cosmetic difference(s) over 194 compared event(s)
+  demo_battle            PASS      SEMANTIC   0 material, 1 tolerated, 2 cosmetic difference(s) over 263 compared event(s)
+  demo_character         PASS      SEMANTIC   0 material, 1 tolerated, 2 cosmetic difference(s) over 103 compared event(s)
+  demo_dungeon           PASS      SEMANTIC   0 material, 4 tolerated, 2 cosmetic difference(s) over 75 compared event(s)
+  demo_wayfarer          PASS      SEMANTIC   0 material, 4 tolerated, 1 cosmetic difference(s) over 188 compared event(s)
+
+wrote build/gen/roundtrip.json
+6 composition(s), 0 with a material difference
+FamiStudio interchange negative controls [FORMAT-VERIFIED]
+These prove the toolkit's own detectors work against the format as
+the upstream reader defines it. They are NOT evidence about the
+application, which could not be executed. See
+docs/evidence/hmp4/WP_A_BLOCKED.json.
+------------------------------------------------------------------------------
+channel_assignment_altered       DISCRIMINATING
+                                 why: the triangle part is moved onto pulse 2, which sounds an octave out and takes a channel the harmony needs
+                                 51 material difference(s); first: - @None instrument.wave 'triangle' vs 'pulse'
+
+envelope_loop_point_changed      DISCRIMINATING
+                                 why: an envelope's loop point moves to zero, so the instrument replays its attack instead of sustaining
+                                 1 material difference(s); first: - @None envelope.volume.loop 4 vs 0
+
+expansion_audio_declared         DISCRIMINATING
+                                 why: the project declares VRC6 expansion audio, which the qualified 2A03-only runtime cannot play at all
+                                 line 1 [UNSUPPORTED]: expansion audio 'Vrc6' -- the qualified runtime configuration is 2A03 only; no expansion audio is authorised. re-export the project with expansion audio disabled, or keep it outs
+
+famitracker_tempo_mode           DISCRIMINATING
+                                 why: the project uses FamiTracker tempo, whose speed/tempo row model the canonical representation has no equivalent for
+                                 line 1 [UNSUPPORTED]: FamiTracker tempo mode -- this toolkit compiles in FamiStudio tempo mode only; FamiTracker tempo uses a speed/tempo row model the canonical representation has no equivalent for. 
+
+instrument_envelope_missing      DISCRIMINATING
+                                 why: an instrument loses its volume envelope, so it plays at a default level instead of its voiced shape
+                                 4 material difference(s); first: - @None envelope.volume 'present' vs 'absent'
+
+loop_boundary_shifted            DISCRIMINATING
+                                 why: the song's loop point moves by one pattern, so the music repeats from the wrong place
+                                 broken.txt: the imported material does not form a valid canonical score: the loop point is at frame 256, which is not an item boundary on channel noise (boundaries: 0, 1280). Both target engines imple
+
+malformed_empty_attribute        DISCRIMINATING
+                                 why: the Project line carries Copyright="". The reader's AttributeRegex requires at least one character in a value, so the attribute never matches, SplitLine finds residue and discards the whole line, and LooksLikeFamiStudioText -- which tests SplitLine(lines[0]) == "Project" -- returns false. This is the defect every previously generated file carried
+                                 broken.txt:1: not a FamiStudio Text line: 'Project Version="4.5.5" TempoMode="FamiStudio" Name="Hearthl'. The reader requires `Type Key="Value"` and rejects anything else
+
+noise_translation_wrong          DISCRIMINATING
+                                 why: every noise pitch is shifted an octave, which is the class of error the importer made when it wrapped the index modulo 16 instead of subtracting the exporter's 24-semitone base
+                                 16 material difference(s); first: noise @40 note.note 2 vs 14
+
+note_duration_changed            DISCRIMINATING
+                                 why: one note is seven frames longer; the note count is identical
+                                 1 material difference(s); first: pulse1 @0 note.duration 40 vs 47
+
+note_pitch_changed               DISCRIMINATING
+                                 why: one note is transposed a semitone; nothing about the file's structure changes
+                                 1 material difference(s); first: pulse1 @0 note.note 77 vs 89
+
+note_release_dropped             DISCRIMINATING
+                                 why: every Release attribute is removed. This is exactly what the exporter used to do: it never wrote one, so every note release was silently lost
+                                 4 material difference(s); first: - @None envelope.volume.release 8 vs None
+
+pitch_slide_dropped              DISCRIMINATING
+                                 why: every SlideTarget is removed, so a slide becomes a plain note -- the fifth importer defect, where a valueless slide line was silently discarded
+                                 1 material difference(s); first: pulse1 @832 slide.present 'yes' vs 'missing'
+
+tempo_changed                    DISCRIMINATING
+                                 why: the song's NoteLength changes, which is its tempo in this format; every note then lands on a different frame
+                                 broken.txt:14: Song 'Hearthlight' has Groove [1] and NoteLength 2; the reader requires min(Groove) == NoteLength and reports 'Invalid tempo settings' otherwise
+
+wrote build/gen/interop_controls.json
+13 control(s), 0 not discriminating
+production qualification of IMPORTED music [FORMAT-VERIFIED import]
+  the same density report, compiler and CPU qualifier that toolkit-authored music faces
+------------------------------------------------------------------------------
+  demo_character         ACCEPTED                 PERIODIC         worst 2948 / 3500  AS EXPECTED
+  bench6_stress          REJECTED                 PERIODIC         worst 4216 / 3500  AS EXPECTED
+
+wrote build/gen/imported_qualification.json
+2 case(s), 0 unexpected
+external qualification package: 16 files in build/external_qualification
+  recommended application version 4.5.5
+  README.md is the Executive checklist; no source reading required
+instrument             channel   frames seconds source
+arp.mystery            pulse        421    7.01 build/gen/auditions/arp_mystery.nmt
+bass.melodic           triangle     421    7.01 build/gen/auditions/bass_melodic.nmt
+bass.percussive        triangle     421    7.01 build/gen/auditions/bass_percussive.nmt
+bass.short             triangle     421    7.01 build/gen/auditions/bass_short.nmt
+bass.sustained         triangle     421    7.01 build/gen/auditions/bass_sustained.nmt
+bass.walking           triangle     421    7.01 build/gen/auditions/bass_walking.nmt
+bell.chime             pulse        421    7.01 build/gen/auditions/bell_chime.nmt
+brass.fanfare          pulse        421    7.01 build/gen/auditions/brass_fanfare.nmt
+harmony.warm           pulse        421    7.01 build/gen/auditions/harmony_warm.nmt
+lead.clear             pulse        421    7.01 build/gen/auditions/lead_clear.nmt
+lead.dramatic          pulse        421    7.01 build/gen/auditions/lead_dramatic.nmt
+lead.flute             pulse        421    7.01 build/gen/auditions/lead_flute.nmt
+lead.soft              pulse        421    7.01 build/gen/auditions/lead_soft.nmt
+pad.strings            pulse        421    7.01 build/gen/auditions/pad_strings.nmt
+perc.cymbal            noise        346    5.76 build/gen/auditions/perc_cymbal.nmt
+perc.hat_closed        noise        346    5.76 build/gen/auditions/perc_hat_closed.nmt
+perc.hat_open          noise        346    5.76 build/gen/auditions/perc_hat_open.nmt
+perc.kick              noise        346    5.76 build/gen/auditions/perc_kick.nmt
+perc.snare             noise        346    5.76 build/gen/auditions/perc_snare.nmt
+perc.tick              noise        346    5.76 build/gen/auditions/perc_tick.nmt
+perc.tom               noise        346    5.76 build/gen/auditions/perc_tom.nmt
+pluck.harpsichord      pulse        421    7.01 build/gen/auditions/pluck_harpsichord.nmt
+pluck.string           pulse        421    7.01 build/gen/auditions/pluck_string.nmt
+
+23 auditions generated
+audio fidelity qualification [EMULATOR-RENDERED]
+  measured per channel in isolation; no waveform comparison across renderers
+------------------------------------------------------------------------------
+demo_village -- FIDELITY CONFIRMED
+  PASS the audio's frame alignment agrees with the frozen calibration
+       median of 16 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1
+  PASS tempo: one loop measures the scored number of frames
+       measured from 16 attack pairs on noise: period min 1280, max 1280 frames against a scored 1280
+  PASS pulse1 plays the pitch the score specifies
+       40 of 40 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse2 plays the pitch the score specifies
+       8 of 8 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse1 duty cycle matches its harmonic signature
+       duty 2: H2/H1 0.000, predicted 0.000, nearest 2
+  PASS pulse2 duty cycle matches its harmonic signature
+       duty 1: H2/H1 0.507, predicted 0.500, nearest 1
+  PASS triangle gates on and off with the score
+       0 scored-rest frame(s) audible, 863 scored-note frame(s) silent, of 1279 frames
+  PASS pulse1 volume envelope shape is reproduced
+       Pearson r = 1.000 over 5 frames against lead.flute's own envelope at frame 0
+  PASS pulse2 volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS noise volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS pulse1 pitch modulation stays centred on the written note
+       lead.flute has pitch envelope [0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 0, -1, -2, -2, -1, 0]; at 40% into the note at frame 0 the written pitch still dominates (4.84e+06 vs 1.47e+05)
+  PASS pulse1 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse2 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS triangle attacks occur on the scored frames
+       32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)
+  PASS noise attacks occur on the scored frames
+       16 of 16 decaying-envelope attacks found within 2 frames (16 onsets detected; 16 of 16 notes have an envelope that falls)
+  PASS pulse1 is present in the mix and removed when muted
+       energy at midi 81, frame 160: 4.56e+06 in the full mix, 2.58e+03 with pulse1 muted
+  PASS pulse2 is present in the mix and removed when muted
+       energy at midi 65, frame 0: 1.54e+06 in the full mix, 122 with pulse2 muted
+  PASS pulse1 repeats across the loop seam
+       envelope correlation r = 0.9987 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS pulse2 repeats across the loop seam
+       largest relative difference (the contour is nearly constant, so correlation carries no information) median 0.39%, largest 4.88% of peak across passes 2 and 3; dominant pitch identical for 8 notes, differing for 0
+  PASS triangle repeats across the loop seam
+       envelope correlation r = 0.9953 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS noise repeats across the loop seam
+       envelope correlation r = 0.9967 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS DMC is silent for the whole render
+       peak amplitude 0 over 21.3 s with every other voice muted
+demo_overworld -- FIDELITY CONFIRMED
+  PASS the audio's frame alignment agrees with the frozen calibration
+       median of 32 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1
+  PASS tempo: one loop measures the scored number of frames
+       measured from 32 attack pairs on noise: period min 1024, max 1024 frames against a scored 1024
+  PASS pulse1 plays the pitch the score specifies
+       39 of 39 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse2 plays the pitch the score specifies
+       24 of 24 notes confirmed, 0 too short to resolve a semitone
+  INCONCLUSIVE pulse1 duty cycle matches its harmonic signature
+       duty 1: H2/H1 0.000, predicted 0.500, nearest 2; duty 1 falls between predictions and is not resolvable from audio -- the register-level check on the ROM path is authoritative for duty
+  PASS pulse2 duty cycle matches its harmonic signature
+       duty 0: H2/H1 0.898, predicted 0.854, nearest 0
+  PASS triangle gates on and off with the score
+       0 scored-rest frame(s) audible, 495 scored-note frame(s) silent, of 1023 frames
+  PASS noise is audible at its scored period
+       only one distinct noise period in this composition, so ordering cannot be checked
+  PASS pulse1 volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS pulse2 volume envelope shape is reproduced
+       Pearson r = 0.972 over 11 frames against pluck.string's own envelope at frame 48
+  PASS noise volume envelope shape is reproduced
+       Pearson r = 1.000 over 7 frames against perc.snare's own envelope at frame 224
+  PASS pulse1 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse2 attacks occur on the scored frames
+       24 of 24 decaying-envelope attacks found within 2 frames (24 onsets detected; 24 of 24 notes have an envelope that falls)
+  PASS triangle attacks occur on the scored frames
+       32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)
+  PASS noise attacks occur on the scored frames
+       32 of 32 decaying-envelope attacks found within 2 frames (32 onsets detected; 32 of 32 notes have an envelope that falls)
+  PASS pulse1 is present in the mix and removed when muted
+       energy at midi 74, frame 704: 7.98e+06 in the full mix, 0 with pulse1 muted
+  PASS pulse2 is present in the mix and removed when muted
+       energy at midi 69, frame 32: 5.44e+05 in the full mix, 5.63e+03 with pulse2 muted
+  PASS pulse1 repeats across the loop seam
+       largest relative difference (the contour is nearly constant, so correlation carries no information) median 0.07%, largest 3.99% of peak across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS pulse2 repeats across the loop seam
+       envelope correlation r = 0.9986 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS triangle repeats across the loop seam
+       envelope correlation r = 0.9963 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS noise repeats across the loop seam
+       envelope correlation r = 0.9976 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS DMC is silent for the whole render
+       peak amplitude 0 over 17.0 s with every other voice muted
+demo_battle -- FIDELITY CONFIRMED
+  PASS the audio's frame alignment agrees with the frozen calibration
+       median of 64 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1
+  PASS tempo: one loop measures the scored number of frames
+       measured from 64 attack pairs on noise: period min 768, max 768 frames against a scored 768
+  PASS pulse1 plays the pitch the score specifies
+       52 of 52 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse2 plays the pitch the score specifies
+       16 of 16 notes confirmed, 0 too short to resolve a semitone
+  INCONCLUSIVE pulse1 duty cycle matches its harmonic signature
+       duty 3: H2/H1 0.729, predicted 0.500, nearest 0; duty 3 falls between predictions and is not resolvable from audio -- the register-level check on the ROM path is authoritative for duty
+  PASS pulse2 duty cycle matches its harmonic signature
+       duty 1: H2/H1 0.508, predicted 0.500, nearest 1
+  PASS triangle gates on and off with the score
+       0 scored-rest frame(s) audible, 335 scored-note frame(s) silent, of 767 frames
+  PASS noise period ordering matches the hardware
+       centroids by period index: 1:5842Hz, 4:5894Hz, 12:1588Hz; 0 inversion(s)
+  PASS pulse1 volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS pulse2 volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS noise volume envelope shape is reproduced
+       Pearson r = 1.000 over 5 frames against perc.kick's own envelope at frame 240
+  PASS pulse1 pitch modulation stays centred on the written note
+       lead.dramatic has pitch envelope [0, 0, 0, 0, 2, 3, 3, 2, 0, -2, -3, -3, -2, 0]; at 40% into the note at frame 0 the written pitch still dominates (4.37e+05 vs 1.12e+05)
+  PASS pulse1 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse2 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS triangle attacks occur on the scored frames
+       48 of 48 decaying-envelope attacks found within 2 frames (48 onsets detected; 48 of 48 notes have an envelope that falls)
+  PASS noise attacks occur on the scored frames
+       64 of 64 decaying-envelope attacks found within 2 frames (64 onsets detected; 64 of 64 notes have an envelope that falls)
+  PASS pulse1 is present in the mix and removed when muted
+       energy at midi 81, frame 96: 4.25e+06 in the full mix, 32.7 with pulse1 muted
+  PASS pulse2 is present in the mix and removed when muted
+       energy at midi 69, frame 24: 1.56e+06 in the full mix, 398 with pulse2 muted
+  PASS pulse1 repeats across the loop seam
+       largest relative difference (the contour is nearly constant, so correlation carries no information) median 0.40%, largest 3.49% of peak across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS pulse2 repeats across the loop seam
+       envelope correlation r = 0.9982 across passes 2 and 3; dominant pitch identical for 16 notes, differing for 0
+  PASS triangle repeats across the loop seam
+       envelope correlation r = 0.9942 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS noise repeats across the loop seam
+       envelope correlation r = 0.9978 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS DMC is silent for the whole render
+       peak amplitude 0 over 12.8 s with every other voice muted
+demo_character -- FIDELITY CONFIRMED
+  PASS the audio's frame alignment agrees with the frozen calibration
+       no channel with enough decaying attacks to measure from; using the backend's calibrated offset of +1
+  PASS tempo: one loop measures the scored number of frames
+       measured from 56 attack pairs on pulse2: period min 1536, max 1536 frames against a scored 1536
+  PASS pulse1 plays the pitch the score specifies
+       24 of 24 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse2 plays the pitch the score specifies
+       56 of 56 notes confirmed, 0 too short to resolve a semitone
+  PASS triangle plays the pitch the score specifies
+       12 of 12 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse1 duty cycle matches its harmonic signature
+       duty 1: H2/H1 0.500, predicted 0.500, nearest 3
+  PASS pulse2 duty cycle matches its harmonic signature
+       duty 0: H2/H1 1.040, predicted 0.854, nearest 0
+  PASS triangle gates on and off with the score
+       0 scored-rest frame(s) audible, 0 scored-note frame(s) silent, of 1535 frames
+  PASS triangle timbre is not a pulse
+       H2/H1 0.0000 at frame 0 (a 25% pulse measures about 0.5, a 12.5% pulse about 0.85)
+  PASS pulse1 volume envelope shape is reproduced
+       Pearson r = 0.999 over 5 frames against lead.soft's own envelope at frame 0
+  PASS pulse2 volume envelope shape is reproduced
+       Pearson r = 0.999 over 19 frames against pluck.harpsichord's own envelope at frame 120
+  PASS noise volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS pulse1 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse2 attacks occur on the scored frames
+       56 of 56 decaying-envelope attacks found within 2 frames (56 onsets detected; 56 of 56 notes have an envelope that falls)
+  PASS triangle attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse1 is present in the mix and removed when muted
+       energy at midi 83, frame 96: 2.07e+06 in the full mix, 4.6e+05 with pulse1 muted
+  PASS pulse2 is present in the mix and removed when muted
+       energy at midi 71, frame 24: 4.53e+05 in the full mix, 3.56e+03 with pulse2 muted
+  PASS triangle is present in the mix and removed when muted
+       energy at midi 40, frame 0: 4.41e+06 in the full mix, 20 with triangle muted
+  PASS pulse1 repeats across the loop seam
+       envelope correlation r = 0.9996 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS pulse2 repeats across the loop seam
+       envelope correlation r = 0.9960 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS triangle repeats across the loop seam
+       largest relative difference (the contour is nearly constant, so correlation carries no information) median 5.40%, largest 11.04% of peak across passes 2 and 3; dominant pitch identical for 12 notes, differing for 0
+  PASS DMC is silent for the whole render
+       peak amplitude 0 over 25.6 s with every other voice muted
+demo_dungeon -- FIDELITY CONFIRMED
+  PASS the audio's frame alignment agrees with the frozen calibration
+       median of 8 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1
+  PASS tempo: one loop measures the scored number of frames
+       measured from 8 attack pairs on noise: period min 1152, max 1152 frames against a scored 1152
+  PASS pulse1 plays the pitch the score specifies
+       8 of 8 notes confirmed, 0 too short to resolve a semitone, 8 by arpeggio-offset set
+  PASS pulse2 plays the pitch the score specifies
+       8 of 8 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse2 duty cycle matches its harmonic signature
+       duty 2: H2/H1 0.000, predicted 0.000, nearest 2
+  PASS triangle gates on and off with the score
+       0 scored-rest frame(s) audible, 496 scored-note frame(s) silent, of 1151 frames
+  PASS noise period ordering matches the hardware
+       centroids by period index: 8:1288Hz, 9:989Hz, 10:1070Hz, 11:1103Hz; 0 inversion(s)
+  PASS pulse1 volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS pulse2 volume envelope shape is reproduced
+       Pearson r = 1.000 over 7 frames against pad.strings's own envelope at frame 36
+  PASS noise volume envelope shape is reproduced
+       Pearson r = 0.999 over 7 frames against perc.tom's own envelope at frame 468
+  PASS pulse1 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse2 attacks occur on the scored frames
+       8 of 8 decaying-envelope attacks found within 2 frames (8 onsets detected; 8 of 8 notes have an envelope that falls)
+  PASS triangle attacks occur on the scored frames
+       16 of 16 decaying-envelope attacks found within 2 frames (16 onsets detected; 16 of 16 notes have an envelope that falls)
+  PASS noise attacks occur on the scored frames
+       8 of 8 decaying-envelope attacks found within 2 frames (8 onsets detected; 8 of 8 notes have an envelope that falls)
+  PASS pulse1 is present in the mix and removed when muted
+       energy at midi 60, frame 0: 1.22e+04 in the full mix, 208 with pulse1 muted
+  PASS pulse2 is present in the mix and removed when muted
+       energy at midi 75, frame 36: 6.29e+06 in the full mix, 1.11e+05 with pulse2 muted
+  PASS pulse1 repeats across the loop seam
+       largest relative difference (the contour is nearly constant, so correlation carries no information) median 1.22%, largest 5.07% of peak across passes 2 and 3; dominant pitch identical for 8 notes, differing for 0
+  PASS pulse2 repeats across the loop seam
+       envelope correlation r = 0.9998 across passes 2 and 3; dominant pitch identical for 8 notes, differing for 0
+  PASS triangle repeats across the loop seam
+       envelope correlation r = 0.9943 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS noise repeats across the loop seam
+       envelope correlation r = 0.9986 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS DMC is silent for the whole render
+       peak amplitude 0 over 19.2 s with every other voice muted
+demo_wayfarer -- FIDELITY CONFIRMED
+  PASS the audio's frame alignment agrees with the frozen calibration
+       median of 34 onset-to-scored-attack deltas on noise gives +1; the backend's calibrated offset is +1
+  PASS tempo: one loop measures the scored number of frames
+       measured from 34 attack pairs on noise: period min 1024, max 1024 frames against a scored 1024
+  PASS pulse1 plays the pitch the score specifies
+       46 of 46 notes confirmed, 0 too short to resolve a semitone
+  PASS pulse2 plays the pitch the score specifies
+       15 of 15 notes confirmed, 0 too short to resolve a semitone
+  PASS triangle plays the pitch the score specifies
+       14 of 14 notes confirmed, 2 too short to resolve a semitone
+  INCONCLUSIVE pulse1 duty cycle matches its harmonic signature
+       duty 2: H2/H1 0.528, predicted 0.000, nearest 1; duty 2 falls between predictions and is not resolvable from audio -- the register-level check on the ROM path is authoritative for duty
+  PASS pulse2 duty cycle matches its harmonic signature
+       duty 1: H2/H1 0.534, predicted 0.500, nearest 1
+  PASS triangle gates on and off with the score
+       0 scored-rest frame(s) audible, 0 scored-note frame(s) silent, of 1023 frames
+  PASS triangle timbre is not a pulse
+       H2/H1 0.0000 at frame 0 (a 25% pulse measures about 0.5, a 12.5% pulse about 0.85)
+  PASS noise period ordering matches the hardware
+       centroids by period index: 7:4305Hz, 9:2934Hz, 11:2813Hz; 0 inversion(s)
+  PASS pulse1 volume envelope shape is reproduced
+       Pearson r = 0.992 over 16 frames against Wayfarer's own envelope at frame 800
+  PASS pulse2 volume envelope shape is reproduced
+       not measurable on this channel: no note has both an envelope with real dynamic range and a window clear of the next note. The attack and pitch checks cover these notes instead
+  PASS noise volume envelope shape is reproduced
+       Pearson r = 1.000 over 4 frames against Step's own envelope at frame 144
+  PASS pulse1 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS pulse2 attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS triangle attacks occur on the scored frames
+       not measurable on this channel: every instrument it uses sustains at a constant level, so a re-articulation produces no energy rise. The pitch check covers these notes instead
+  PASS noise attacks occur on the scored frames
+       34 of 34 decaying-envelope attacks found within 2 frames (34 onsets detected; 34 of 34 notes have an envelope that falls)
+  PASS pulse1 is present in the mix and removed when muted
+       energy at midi 72, frame 160: 2.21e+06 in the full mix, 3.1e+03 with pulse1 muted
+  PASS pulse2 is present in the mix and removed when muted
+       energy at midi 57, frame 32: 1.52e+06 in the full mix, 1.09e+03 with pulse2 muted
+  PASS triangle is present in the mix and removed when muted
+       energy at midi 45, frame 0: 5.06e+06 in the full mix, 1.32e+03 with triangle muted
+  PASS pulse1 repeats across the loop seam
+       envelope correlation r = 0.9979 across passes 2 and 3; dominant pitch identical for 24 notes, differing for 0
+  PASS pulse2 repeats across the loop seam
+       envelope correlation r = 0.9967 across passes 2 and 3; dominant pitch identical for 15 notes, differing for 0
+  PASS triangle repeats across the loop seam
+       envelope correlation r = 0.9987 across passes 2 and 3; dominant pitch identical for 14 notes, differing for 0
+  PASS noise repeats across the loop seam
+       envelope correlation r = 0.9972 across passes 2 and 3; dominant pitch identical for 0 notes, differing for 0
+  PASS DMC is silent for the whole render
+       peak amplitude 0 over 17.0 s with every other voice muted
+wrote build/gen/fidelity.json
+audio fidelity negative controls
+------------------------------------------------------------------------------
+  DETECTED     wrong composition                  demo_battle's audio against demo_village's score
+               2 check(s) failed: pulse1 plays the pitch the score specifies, pulse2 plays the pitch the score specifies
+  DETECTED     wrong tempo                        the scored loop length inflated by 10%
+               1 check(s) failed: tempo: one loop measures the scored number of frames
+  DETECTED     isolation does nothing             a backend that ignores mute requests
+               1 check(s) failed: DMC is silent for the whole render
+  DETECTED     broken loop seam                   the third loop pass replaced with another composition
+               4 check(s) failed: pulse1 repeats across the loop seam, pulse2 repeats across the loop seam, triangle repeats across the loop seam, noise repeats across the loop seam
+4 control(s), 0 not detected
+studio, cache and qualification negative controls
+------------------------------------------------------------------------------
+  DETECTED     stale cached audio                         produce.cache_key
+               key d99fa1400b3e -> f0b59c8b97b0
+  DETECTED     source modified mid-session                produce.cache_key
+               key changed within the session
+  DETECTED     missing instrument library                 the parser, via produce.cache_key
+               /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_village.nmt:34:1: #IMPORT 'instruments_absen
+  DETECTED     invalid source                             the parser, which names file, line and column
+               /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/music/demo_village.nmt:34:1: unknown directive #IMPROT
+  DETECTED     unmeasured music shown as qualified        studio.qualification evidence_state
+               verdict NOT MEASURED, evidence NONE
+  DETECTED     stale qualification evidence               studio.qualification fingerprint match
+               verdict NOT MEASURED, evidence STALE
+  DETECTED     model audio claimed as independently verified playback provenance constants
+               model=MODEL-RENDERED emulator=EMULATOR-RENDERED; no backend claims CROSS-VERIFIED or HARDWARE-VERIFIED
+  DETECTED     rejected import overwriting the source     import refusal plus source immutability
+               refused (line 1 [UNSUPPORTED]: expansion audio 'Vrc6' -- the qualifie) and the .nmt is byte-identical
+  DETECTED     over-budget music marked accepted          studio reports measured evidence only
+               studio.py does not import the budget and defaults to NOT MEASURED
+  DETECTED     unknown channel accepted silently          playback channel validation
+               unknown channel(s): pulse9
+10 control(s), 0 not detected
+demo_village           12 file(s)  EMULATOR-RENDERED
+   demo_village.nmt             source              3247 B
+   noise.nmtinst                instruments         5953 B
+   pulse.nmtinst                instruments         8366 B
+   triangle.nmtinst             instruments         4493 B
+   demo_village.json            canonical-ir       29125 B
+   demo_village.s               assembly            4047 B
+   demo_village.inc             include               77 B
+   demo_village_famistudio.txt  famistudio-text     9605 B
+   demo_village.nsf             nsf                 3347 B
+   demo_village.nes             rom                73744 B
+   demo_village.wav             wav              3757056 B
+   demo_village.mp3             mp3               245595 B
+demo_overworld         12 file(s)  EMULATOR-RENDERED
+   demo_overworld.nmt           source              3162 B
+   noise.nmtinst                instruments         5953 B
+   pulse.nmtinst                instruments         8366 B
+   triangle.nmtinst             instruments         4493 B
+   demo_overworld.json          canonical-ir       55996 B
+   demo_overworld.s             assembly            4779 B
+   demo_overworld.inc           include               77 B
+   demo_overworld_famistudio.txt famistudio-text    12031 B
+   demo_overworld.nsf           nsf                 3475 B
+   demo_overworld.nes           rom                73744 B
+   demo_overworld.wav           wav              3005652 B
+   demo_overworld.mp3           mp3               209038 B
+demo_battle            12 file(s)  EMULATOR-RENDERED
+   demo_battle.nmt              source              2947 B
+   noise.nmtinst                instruments         5953 B
+   pulse.nmtinst                instruments         8366 B
+   triangle.nmtinst             instruments         4493 B
+   demo_battle.json             canonical-ir       75872 B
+   demo_battle.s                assembly            5464 B
+   demo_battle.inc              include               77 B
+   demo_battle_famistudio.txt   famistudio-text    15319 B
+   demo_battle.nsf              nsf                 3593 B
+   demo_battle.nes              rom                73744 B
+   demo_battle.wav              wav              2254252 B
+   demo_battle.mp3              mp3               164791 B
+demo_character         12 file(s)  EMULATOR-RENDERED
+   demo_character.nmt           source              2680 B
+   noise.nmtinst                instruments         5953 B
+   pulse.nmtinst                instruments         8366 B
+   triangle.nmtinst             instruments         4493 B
+   demo_character.json          canonical-ir       20046 B
+   demo_character.s             assembly            3932 B
+   demo_character.inc           include               77 B
+   demo_character_famistudio.txt famistudio-text     9004 B
+   demo_character.nsf           nsf                 3317 B
+   demo_character.nes           rom                73744 B
+   demo_character.wav           wav              4508460 B
+   demo_character.mp3           mp3               270684 B
+demo_dungeon           12 file(s)  EMULATOR-RENDERED
+   demo_dungeon.nmt             source              2711 B
+   noise.nmtinst                instruments         5953 B
+   pulse.nmtinst                instruments         8366 B
+   triangle.nmtinst             instruments         4493 B
+   demo_dungeon.json            canonical-ir       17393 B
+   demo_dungeon.s               assembly            4262 B
+   demo_dungeon.inc             include               77 B
+   demo_dungeon_famistudio.txt  famistudio-text     6203 B
+   demo_dungeon.nsf             nsf                 3297 B
+   demo_dungeon.nes             rom                73744 B
+   demo_dungeon.wav             wav              3381356 B
+   demo_dungeon.mp3             mp3               239344 B
+demo_wayfarer           9 file(s)  EMULATOR-RENDERED
+   demo_wayfarer.nmt            source              3778 B
+   demo_wayfarer.json           canonical-ir       41513 B
+   demo_wayfarer.s              assembly            4482 B
+   demo_wayfarer.inc            include               77 B
+   demo_wayfarer_famistudio.txt famistudio-text    11511 B
+   demo_wayfarer.nsf            nsf                 3419 B
+   demo_wayfarer.nes            rom                73744 B
+   demo_wayfarer.wav            wav              3005652 B
+   demo_wayfarer.mp3            mp3               191564 B
+demo_village           10 file(s)  EMULATOR-RENDERED  [AUDITION: isolated channel]
+   demo_village.nmt             source              3247 B
+   noise.nmtinst                instruments         5953 B
+   pulse.nmtinst                instruments         8366 B
+   triangle.nmtinst             instruments         4493 B
+   demo_village.json            canonical-ir       29125 B
+   demo_village.s               assembly            4047 B
+   demo_village.inc             include               77 B
+   demo_village_famistudio.txt  famistudio-text     9605 B
+   demo_village.nsf             nsf                 3347 B
+   demo_village_triangle_only.wav wav              3757056 B  AUDITION
+NMT Studio distribution for darwin   292 files, 2.70 MiB in build/dist-macos
+   platform-specific: NMT Studio.command
+NMT Studio distribution for linux    292 files, 2.70 MiB in build/dist-linux
+   platform-specific: nmt-studio.sh
+NMT Studio distribution for win32    292 files, 2.70 MiB in build/dist-windows
+   platform-specific: NMT Studio.bat
+  no compiled binaries -- install.sh builds the backend on target
+host-side performance (Linux-5.10.276-293.1163.amzn2int.x86_64-x86_64-with-glibc2.39, x86_64)
+------------------------------------------------------------------------------
+  audio_export_s                   0.162
+  audio_export_x_realtime          131.7
+  cached_artifact_reused           True
+  cached_playback_start_s          0.009  target 0.5s  MET
+  cold_compile_s                   0.078
+  open_to_play_s                   0.154  target 3.0s  MET
+  peak_memory_mib                  44.4
+  render_speed_x_realtime          138.3
+  rendered_seconds                 21.3
+  studio_page_bytes                22209
+  studio_page_s                    0.001
+  studio_start_s                   0.018  target 5.0s  MET
+wrote build/gen/performance.json
+demo-002-village: 9 artifacts in build/artifacts/demo_village
+  demo_village.nmt                             6e1f61aea295338befcc4eec1970289878634e11422d4c7658a900981b8238c7
+  demo_village.ir.json                         9ba9188736df9d9757fa7797a7189a9d63f8ede04e371cb36e130b136e33813a
+  demo_village_famistudio.s                    5ae9da97d94beef1161aa0196b386f02602dc1b6e6a6e23ff1492dcabb3eca6c
+  demo_village_famistudio.txt                  13f4a4751732dcd7b24a34a8f2474c8ea27cd3b6ce6aeef286516934a461808b
+  demo_village.nes                             ff74206f8dd532f94933e0d57ab0928e98ba9c3036dca72ef1edbe24b9212ff9
+  demo_village.nsf                             66b39d49845fd250a25c29f4999c1614f2882d0e9d5462e90012c27e33813696
+  demo_village.wav                             af82ce99f75caabeebfd60d0ca9eb0964928dd637179cb40460e479e9262e10d
+  demo_village.mp3                             aae5107e629b10c159f708a28f7bd6e10e4c2bf9a32bc59a11b9eb169e22b83d
+  demo_village_cpu_qualification.json          3aea105ed17a8cd0e39d15037909041816c09d3c1c4c7aa0d23c36aeab1cbdc6
+demo-003-overworld: 9 artifacts in build/artifacts/demo_overworld
+  demo_overworld.nmt                           a2e9a1d85d2c5f01ded893473cd0e22a04b45d91c273fe9057ebd42086118b7e
+  demo_overworld.ir.json                       a5de3333f5e69515a9c14a0d03e0daf7fce33460fa705141246d4335c24c2511
+  demo_overworld_famistudio.s                  2a207edafed80c65c1f7bc3258a55fc7a419894256db2258e6107eaab5522bd9
+  demo_overworld_famistudio.txt                22524005378b83070c6e276eb1ae2d7565bce86d1d2443bf7505c53edcad1d87
+  demo_overworld.nes                           da4e70eaac1ee3aa08140d0a4c0978103c6df117768988b512a19afc2dfda819
+  demo_overworld.nsf                           2a3595be261b78d40909b363dca8224097e6c36acf0a7db8e4b6beb53910d6ca
+  demo_overworld.wav                           e133340f184ae45dfc09ad35c0760b579c21c0edb7c948acc16f342e43d14f85
+  demo_overworld.mp3                           1659ed392a35efb19b40e0533768648d5d30eecbfda813544ffbeb15898193b0
+  demo_overworld_cpu_qualification.json        2d321c563c3222169724ffaa96d1172865e52d4d4413a2c4bb4e28c37b7a13ed
+demo-004-battle: 9 artifacts in build/artifacts/demo_battle
+  demo_battle.nmt                              cbcb482a7b755e7f7188f3e01bb68dd1c9120d26d1eee4b2560f8e26210d0343
+  demo_battle.ir.json                          ad671a605eaed3cb0376a996951f9d9f3499e5474e458621bc638807076d1aef
+  demo_battle_famistudio.s                     40a12c9e17307e603b306583c00a711ea18219b9e3514a7b6ef40482e27e8535
+  demo_battle_famistudio.txt                   4955c45caa2a075699c0da3f40ff407f987d11a6320120d1c8293ec8d14cb4f0
+  demo_battle.nes                              86f0d22d62f1c257e8c3a0b3d207828a6b807b02bf43ebc91f16826f41f5f527
+  demo_battle.nsf                              6b04edd6aa87e7aaa25e859b57eb29e5edeeff38533221c36210a1332b4a9464
+  demo_battle.wav                              eee820ca0616ff47bb3406e5becda2023f02f75a9ce04e52b9519f7ff367d534
+  demo_battle.mp3                              855024ab7bf2a91c29e9e3d9e7db526cbe75e42c6699aa18d3e7cbc49c1e1d92
+  demo_battle_cpu_qualification.json           d048e17cb9abbd5cace95c330297ff2e02ed8200d8190163d0fd329e9f151a06
+demo-005-character: 9 artifacts in build/artifacts/demo_character
+  demo_character.nmt                           2088473ec244dbc596ad5d3abc017c04c696911fd6e20ce8a29ea0de3db0e585
+  demo_character.ir.json                       3d1a5269a0c14ec6ea34646f719fc4e50012a905bdf6dd13b64463c815093043
+  demo_character_famistudio.s                  03b0d124d319e49ab39b68c2e0bd057519533eebbd04fe9c44f7dd382329b281
+  demo_character_famistudio.txt                2a5f184b4949c6dda846aadc52d8e2d3616b7748339984741c90c45014c75ebe
+  demo_character.nes                           5cca5661639a9013f4c5f3c7ff113653cf5f003558ae6e2416ef64ec5b29b766
+  demo_character.nsf                           2de30672c368c5c18db5e7763693997252088d74eecf5a30317eab505cd62f93
+  demo_character.wav                           838a6752dc1b1cf2f4635491c6e8221e0164623de2cb7141f42f41f87ddd340c
+  demo_character.mp3                           22a054b9e47aa547ac9fa584b80921199b95ef147061c5d714e65e6bbbd61190
+  demo_character_cpu_qualification.json        2102c53f94dee79fc6648b7f1a955028f02d109f1a90337a502e9d5fb5c1a816
+demo-006-dungeon: 9 artifacts in build/artifacts/demo_dungeon
+  demo_dungeon.nmt                             244c6c85423c26d428539b489e80186ee3ab2f18b59decb0e6d287179b83f52e
+  demo_dungeon.ir.json                         8d67eaba26069cda6e47f0e17f5d5058e68422f494960f828100ac1bb2069ab2
+  demo_dungeon_famistudio.s                    01c5175998e232392110552b169ff83d3e1b97d0fe01f3b76465210656e016b3
+  demo_dungeon_famistudio.txt                  fff3e94aa4fce9edf6d58c85dc560ab4b38ec4d9ac91d65f4cdd63d97786d102
+  demo_dungeon.nes                             0463e23f23482318cdf333335cf2da08c6c28d8fdf431823058c2f036818b5c0
+  demo_dungeon.nsf                             eb2f42869554eb6d3063387c243dd6fb50badc4e87f5c4f6643eaa22a210c0c1
+  demo_dungeon.wav                             32d6e091995eae131878131682ca95dd4cc5429874b4694ce4791b888656e5f4
+  demo_dungeon.mp3                             dca021e21b1100c4aea243a6a8772365141407c951f2c00c1eb76cc0307c3a95
+  demo_dungeon_cpu_qualification.json          83d5d382fe2a78a3a6c638c6982280ab2f2e970dca5b0a96c0408fee63b72b87
+demo-001-wayfarer: 9 artifacts in build/artifacts/demo_wayfarer
+  demo_wayfarer.nmt                            29aa6a55388f9fb82c4beefa006b01a8bb6b546964cbf3d7e286ac14ee75970c
+  demo_wayfarer.ir.json                        9e647b0c9eabdcd3d7c1adea35962c5ffe76e3f8d795bf22bed071248120f048
+  demo_wayfarer_famistudio.s                   73f6542b16e7a2c2204907175e591c45ed6a90e9f9f9872bf3feb9b759920a4a
+  demo_wayfarer_famistudio.txt                 6d275afe960ecc7c07b2ce9ed917dc9f4b64934c7e7141a4a3ba8cef762df506
+  demo_wayfarer.nes                            2bbdd1bb93a9d8b0de4af2a1c104754921c0206692cc21ae3a3b2d4deb13f0f3
+  demo_wayfarer.nsf                            a77dfe2a6a144f70d84350f58381199114653005a4bc1d510ecef9444e2f85b8
+  demo_wayfarer.wav                            a5a9433b3551c9867556097f163c23655e759560efc2752f9a457e051f796a7a
+  demo_wayfarer.mp3                            b311535720c11bb2050ed2387a37ce67fc90bd069be4dccfe586508cafdc7cd6
+  demo_wayfarer_cpu_qualification.json         20b1d10660265e9b9bcb1e6afc64823132a6008876e9185ad3306694714b05e2
+instrument previews:
+  arp.mystery             451 frames  ad06b8fe172a0502
+  bass.melodic            451 frames  a6ba53cdcaf64413
+  bass.percussive         451 frames  fe00f2453430f1cb
+  bass.short              451 frames  0c691f3f6c782bdd
+  bass.sustained          451 frames  ebdb0536a79f34df
+  bass.walking            451 frames  a123f9a23e72458b
+  bell.chime              451 frames  159a6b44c83e1e22
+  brass.fanfare           451 frames  5c58034aeb7e1927
+  harmony.warm            451 frames  9548c336297edd42
+  lead.clear              451 frames  8c92dc7ab17b82f6
+  lead.dramatic           451 frames  f7212fd9056eb6c1
+  lead.flute              451 frames  51502d23720ac2f4
+  lead.soft               451 frames  93c30dd21039b096
+  pad.strings             451 frames  0faedfedbdb9813d
+  perc.cymbal             376 frames  97216e1a4e988a65
+  perc.hat_closed         376 frames  c5e211f2b770ecf0
+  perc.hat_open           376 frames  440dba496400bab5
+  perc.kick               376 frames  1d318f418f7db2ce
+  perc.snare              376 frames  23679365d2615d9f
+  perc.tick               376 frames  66c51f3bbdadf749
+  perc.tom                376 frames  d00f56980acc1268
+  pluck.harpsichord       451 frames  226946b53d931560
+  pluck.string            451 frames  7af3a4d55618a0b8
+effect previews:
+  battle.defeat            74 frames  a851da64f1514e73
+  battle.fire              72 frames  bd3d74bba7cfeefe
+  battle.heal              61 frames  9c29fff346df93db
+  battle.ice               56 frames  6e7ad95b696df173
+  battle.impact            50 frames  7625155b9785ce74
+  battle.magic             58 frames  7eb91e8e05cf9681
+  battle.miss              47 frames  f0a19a067b35ca5d
+  battle.status            60 frames  155cca92b802e018
+  battle.sword             50 frames  d66990438b7e8dba
+  battle.thunder           62 frames  b23357a7eff7c146
+  ui.cancel                48 frames  ff7d427a9fe45689
+  ui.confirm               48 frames  4bebfdfc83dc969a
+  ui.cursor                42 frames  564ab620f353d66e
+  ui.invalid               48 frames  feada307f91a5758
+  ui.menu_close            46 frames  97df07bd381d068e
+  ui.menu_open             46 frames  76c4373b429fb913
+  world.chest_open         60 frames  410017d21b889d30
+  world.door_open          60 frames  097f9e4a93b1b403
+  world.footstep           43 frames  bae3a945a5a8aed4
+  world.interact           45 frames  9d3cb7c9a6ffdf27
+  world.item_get           54 frames  dba7583aea1d59fc
+  world.save               60 frames  48d4a6d1989f8c7c
+arrangement previews:
+  demo-002-village       1400 frames  9c933789b00fdafb
+  demo-003-overworld     1144 frames  4c2c0cfb5af54164
+  demo-004-battle         888 frames  85e730194b3ffa40
+  demo-005-character     1656 frames  14e9342b8eb9c886
+  demo-006-dungeon       1272 frames  fc00502e84c23c38
+  demo-001-wayfarer      1144 frames  43ee03a4b1380b94
+
+51 previews, 102 files in build/previews
+Executive review package: 183 files, 33331608 bytes in build/review
+  23 instruments, 22 effects
+test_the_audio_bank_is_mapped_during_the_call_and_only_then (tests.test_hmp1.EmulatedBankedService.test_the_audio_bank_is_mapped_during_the_call_and_only_then) ... ok
+test_the_banked_rom_touches_no_forbidden_register (tests.test_hmp1.EmulatedBankedService.test_the_banked_rom_touches_no_forbidden_register) ... ok
+test_the_trampoline_costs_what_the_report_says (tests.test_hmp1.EmulatedBankedService.test_the_trampoline_costs_what_the_report_says) ... ok
+test_window_a_is_restored_after_every_far_call (tests.test_hmp1.EmulatedBankedService.test_window_a_is_restored_after_every_far_call)
+The trampoline must put the resource bank back. ... ok
+test_the_demonstration_composition_is_accepted (tests.test_hmp1.EmulatedCpuBudget.test_the_demonstration_composition_is_accepted) ... ok
+test_the_rejection_names_the_offending_frame_and_event (tests.test_hmp1.EmulatedCpuBudget.test_the_rejection_names_the_offending_frame_and_event) ... ok
+test_the_stress_arrangement_is_rejected (tests.test_hmp1.EmulatedCpuBudget.test_the_stress_arrangement_is_rejected)
+HMP-1 section 13: a deliberately over-budget arrangement must fail ... ok
+test_a_released_note_follows_its_envelopes_release_tail (tests.test_hmp1.EmulatedPlaybackSemantics.test_a_released_note_follows_its_envelopes_release_tail) ... ok
+test_every_check_passes_on_every_benchmark (tests.test_hmp1.EmulatedPlaybackSemantics.test_every_check_passes_on_every_benchmark) ... ok
+test_pattern_reuse_sounds_identical_at_every_call_site (tests.test_hmp1.EmulatedPlaybackSemantics.test_pattern_reuse_sounds_identical_at_every_call_site) ... ok
+test_the_banked_placement_plays_the_same_music_as_the_flat_one (tests.test_hmp1.EmulatedPlaybackSemantics.test_the_banked_placement_plays_the_same_music_as_the_flat_one)
+The far call must not change what is heard, only where it lives. ... ok
+test_the_unobservable_onsets_are_reported_and_bounded (tests.test_hmp1.EmulatedPlaybackSemantics.test_the_unobservable_onsets_are_reported_and_bounded)
+Register observation has a real blind spot and it is named. ... ok
+test_the_audio_rendering_method_is_labelled (tests.test_hmp1.HostArtifactsV2.test_the_audio_rendering_method_is_labelled) ... ok
+test_the_demonstration_artifacts_exist_and_are_hashed (tests.test_hmp1.HostArtifactsV2.test_the_demonstration_artifacts_exist_and_are_hashed) ... ok
+test_a_call_whose_length_disagrees_with_its_phrase_is_refused (tests.test_hmp1.HostCanonicalRepresentationV2.test_a_call_whose_length_disagrees_with_its_phrase_is_refused) ... ok
+test_a_loop_point_inside_a_phrase_reference_is_refused (tests.test_hmp1.HostCanonicalRepresentationV2.test_a_loop_point_inside_a_phrase_reference_is_refused)
+Both engines implement a loop as a jump into the channel stream. ... ok
+test_a_phrase_is_owned_by_exactly_one_channel (tests.test_hmp1.HostCanonicalRepresentationV2.test_a_phrase_is_owned_by_exactly_one_channel) ... ok
+test_a_v1_document_migrates_and_says_what_it_lost (tests.test_hmp1.HostCanonicalRepresentationV2.test_a_v1_document_migrates_and_says_what_it_lost) ... ok
+test_an_envelope_release_before_its_loop_is_refused (tests.test_hmp1.HostCanonicalRepresentationV2.test_an_envelope_release_before_its_loop_is_refused) ... ok
+test_an_event_kind_a_channel_cannot_express_is_refused (tests.test_hmp1.HostCanonicalRepresentationV2.test_an_event_kind_a_channel_cannot_express_is_refused) ... ok
+test_an_unmigratable_version_is_refused_rather_than_guessed (tests.test_hmp1.HostCanonicalRepresentationV2.test_an_unmigratable_version_is_refused_rather_than_guessed) ... ok
+test_flatten_is_the_one_derivation_of_absolute_time (tests.test_hmp1.HostCanonicalRepresentationV2.test_flatten_is_the_one_derivation_of_absolute_time) ... ok
+test_it_round_trips_through_json_with_its_structure (tests.test_hmp1.HostCanonicalRepresentationV2.test_it_round_trips_through_json_with_its_structure) ... ok
+test_the_ir_declares_version_two (tests.test_hmp1.HostCanonicalRepresentationV2.test_the_ir_declares_version_two) ... ok
+test_the_callers_jsr_is_added_once_and_only_once (tests.test_hmp1.HostCpuBudgetProfile.test_the_callers_jsr_is_added_once_and_only_once) ... ok
+test_the_profile_matches_the_assignment (tests.test_hmp1.HostCpuBudgetProfile.test_the_profile_matches_the_assignment) ... ok
+test_a_data_budget_is_enforced_when_one_is_given (tests.test_hmp1.HostFamiStudioBackEnd.test_a_data_budget_is_enforced_when_one_is_given) ... ok
+test_a_pattern_reference_is_emitted_for_a_call (tests.test_hmp1.HostFamiStudioBackEnd.test_a_pattern_reference_is_emitted_for_a_call) ... ok
+test_a_reference_row_count_fits_the_engines_one_byte_counter (tests.test_hmp1.HostFamiStudioBackEnd.test_a_reference_row_count_fits_the_engines_one_byte_counter) ... ok
+test_a_tempo_change_becomes_note_durations_and_not_an_opcode (tests.test_hmp1.HostFamiStudioBackEnd.test_a_tempo_change_becomes_note_durations_and_not_an_opcode) ... ok
+test_a_volume_slide_emits_the_step_and_the_shifted_target (tests.test_hmp1.HostFamiStudioBackEnd.test_a_volume_slide_emits_the_step_and_the_shifted_target) ... ok
+test_an_empty_run_byte_covers_one_more_frame_than_its_count (tests.test_hmp1.HostFamiStudioBackEnd.test_an_empty_run_byte_covers_one_more_frame_than_its_count)
+MEASURED, and it corrected the defect HMP-0 shipped. ... ok
+test_an_unsupported_event_kind_is_refused_by_name (tests.test_hmp1.HostFamiStudioBackEnd.test_an_unsupported_event_kind_is_refused_by_name) ... ok
+test_pattern_reuse_reduces_the_compiled_data (tests.test_hmp1.HostFamiStudioBackEnd.test_pattern_reuse_reduces_the_compiled_data)
+The measurable point of NMT-IR v2. ... ok
+test_the_loop_seam_optimisation_costs_bytes_and_is_worth_it (tests.test_hmp1.HostFamiStudioBackEnd.test_the_loop_seam_optimisation_costs_bytes_and_is_worth_it)
+The loop-seam optimisation is a deliberate bytes-for-cycles trade. ... ok
+test_the_output_is_deterministic (tests.test_hmp1.HostFamiStudioBackEnd.test_the_output_is_deterministic) ... ok
+test_too_many_instruments_is_refused_with_the_limit (tests.test_hmp1.HostFamiStudioBackEnd.test_too_many_instruments_is_refused_with_the_limit) ... ok
+test_a_bare_caret_releases_the_sounding_note (tests.test_hmp1.HostLanguageV2.test_a_bare_caret_releases_the_sounding_note) ... ok
+test_a_loop_marker_inside_a_pattern_is_refused (tests.test_hmp1.HostLanguageV2.test_a_loop_marker_inside_a_pattern_is_refused) ... ok
+test_a_note_can_be_released_part_way_through (tests.test_hmp1.HostLanguageV2.test_a_note_can_be_released_part_way_through) ... ok
+test_a_release_past_the_end_of_its_note_is_refused (tests.test_hmp1.HostLanguageV2.test_a_release_past_the_end_of_its_note_is_refused) ... ok
+test_a_tempo_change_inside_a_repeated_pattern_is_refused (tests.test_hmp1.HostLanguageV2.test_a_tempo_change_inside_a_repeated_pattern_is_refused) ... ok
+test_a_volume_slide_carries_a_target_and_a_span (tests.test_hmp1.HostLanguageV2.test_a_volume_slide_carries_a_target_and_a_span) ... ok
+test_benchmark_one_compiles_to_the_same_music_as_at_hmp0 (tests.test_hmp1.HostLanguageV2.test_benchmark_one_compiles_to_the_same_music_as_at_hmp0)
+The timing model did not change for a non-grid score. ... ok
+test_every_hmp0_composition_still_compiles (tests.test_hmp1.HostLanguageV2.test_every_hmp0_composition_still_compiles)
+HMP-1 section 4: preserve existing valid HMP-0 behaviour. ... ok
+test_relative_mode_reproduces_the_mml_melody_without_octave_commands (tests.test_hmp1.HostLanguageV2.test_relative_mode_reproduces_the_mml_melody_without_octave_commands) ... ok
+test_relative_octave_mode_does_not_drift (tests.test_hmp1.HostLanguageV2.test_relative_octave_mode_does_not_drift)
+The figure must return to where it started every repetition. ... ok
+test_the_frame_grid_realises_a_whole_number_of_frames_per_beat (tests.test_hmp1.HostLanguageV2.test_the_frame_grid_realises_a_whole_number_of_frames_per_beat) ... ok
+test_the_frame_grid_refuses_a_mid_score_tempo_change (tests.test_hmp1.HostLanguageV2.test_the_frame_grid_refuses_a_mid_score_tempo_change) ... ok
+test_the_frame_grid_warns_when_it_does_not_divide_the_music (tests.test_hmp1.HostLanguageV2.test_the_frame_grid_warns_when_it_does_not_divide_the_music) ... ok
+test_the_noise_pitch_command_is_refused_on_a_pitched_channel (tests.test_hmp1.HostLanguageV2.test_the_noise_pitch_command_is_refused_on_a_pitched_channel) ... ok
+test_every_control_names_a_score_that_exists (tests.test_hmp1.HostNegativeControlAnchors.test_every_control_names_a_score_that_exists) ... ok
+test_every_control_names_checks_that_exist (tests.test_hmp1.HostNegativeControlAnchors.test_every_control_names_checks_that_exist) ... ok
+test_every_control_patch_changes_the_compiled_output (tests.test_hmp1.HostNegativeControlAnchors.test_every_control_patch_changes_the_compiled_output)
+A patch that changes nothing is stale, not passing. ... ok
+test_the_control_set_covers_every_oracle_check_that_can_be_broken (tests.test_hmp1.HostNegativeControlAnchors.test_the_control_set_covers_every_oracle_check_that_can_be_broken) ... ok
+test_it_emits_pattern_calls_too (tests.test_hmp1.HostNmtcBackEndV2.test_it_emits_pattern_calls_too) ... ok
+test_the_benchmarks_it_can_and_cannot_play_are_the_documented_ones (tests.test_hmp1.HostNmtcBackEndV2.test_the_benchmarks_it_can_and_cannot_play_are_the_documented_ones) ... ok
+test_a_structured_score_flattens_for_the_text_format (tests.test_hmp1.HostTextExportV2.test_a_structured_score_flattens_for_the_text_format) ... ok
+test_every_building_target_takes_the_lock (tests.test_hmp2.HostBuildWorkflow.test_every_building_target_takes_the_lock) ... ok
+test_no_target_publishes_anything (tests.test_hmp2.HostBuildWorkflow.test_no_target_publishes_anything)
+HMP-2 section 22: remote publication is not authorised. ... ok
+test_the_lock_helper_exists_and_is_exclusive (tests.test_hmp2.HostBuildWorkflow.test_the_lock_helper_exists_and_is_exclusive) ... ok
+test_the_makefile_exposes_every_required_command (tests.test_hmp2.HostBuildWorkflow.test_the_makefile_exposes_every_required_command) ... ok
+test_projections_use_the_marginal_cost_not_an_average (tests.test_hmp2.HostCapacityModel.test_projections_use_the_marginal_cost_not_an_average) ... ok
+test_the_baseline_is_the_switchable_bank_placement (tests.test_hmp2.HostCapacityModel.test_the_baseline_is_the_switchable_bank_placement)
+HMP-2-R1 section 1: a fixed-bank placement may not be assumed. ... ok
+test_the_runtime_is_charged_to_every_audio_bank (tests.test_hmp2.HostCapacityModel.test_the_runtime_is_charged_to_every_audio_bank) ... ok
+test_a_duplicate_song_id_is_refused (tests.test_hmp2.HostCollections.test_a_duplicate_song_id_is_refused) ... ok
+test_adding_a_song_does_not_renumber_the_existing_ones (tests.test_hmp2.HostCollections.test_adding_a_song_does_not_renumber_the_existing_ones)
+The hazard HMP-2 section 10 asks to be excluded. ... ok
+test_adding_songs_past_the_ceiling_is_refused (tests.test_hmp2.HostCollections.test_adding_songs_past_the_ceiling_is_refused) ... ok
+test_every_song_points_at_the_one_shared_tempo_envelope (tests.test_hmp2.HostCollections.test_every_song_points_at_the_one_shared_tempo_envelope)
+Regression: each song used to name a label only the first defined. ... ok
+test_identical_instruments_are_merged (tests.test_hmp2.HostCollections.test_identical_instruments_are_merged) ... ok
+test_indices_follow_declaration_order_and_are_published (tests.test_hmp2.HostCollections.test_indices_follow_declaration_order_and_are_published) ... ok
+test_phrases_are_not_shared_between_songs (tests.test_hmp2.HostCollections.test_phrases_are_not_shared_between_songs)
+Sharing phrases across songs would let adding a song change an ... ok
+test_sharing_is_measured_by_compiling_not_estimated (tests.test_hmp2.HostCollections.test_sharing_is_measured_by_compiling_not_estimated) ... ok
+test_the_collection_declares_its_song_count (tests.test_hmp2.HostCollections.test_the_collection_declares_its_song_count) ... ok
+test_the_same_name_with_different_envelopes_is_refused (tests.test_hmp2.HostCollections.test_the_same_name_with_different_envelopes_is_refused)
+Do not silently merge instruments with different behaviour. ... ok
+test_the_same_name_with_identical_envelopes_merges_cleanly (tests.test_hmp2.HostCollections.test_the_same_name_with_identical_envelopes_merges_cleanly) ... ok
+test_the_song_ceiling_is_where_the_y_register_would_wrap (tests.test_hmp2.HostCollections.test_the_song_ceiling_is_where_the_y_register_would_wrap) ... ok
+test_the_song_record_layout_matches_the_runtimes_arithmetic (tests.test_hmp2.HostCollections.test_the_song_record_layout_matches_the_runtimes_arithmetic) ... ok
+test_more_than_two_passes_are_measured (tests.test_hmp2.HostCpuQualifier.test_more_than_two_passes_are_measured) ... ok
+test_only_exhaustive_bounds_qualify_for_production (tests.test_hmp2.HostCpuQualifier.test_only_exhaustive_bounds_qualify_for_production)
+A weaker bound must not be silently promoted. ... ok
+test_the_profile_is_unchanged_from_hmp1 (tests.test_hmp2.HostCpuQualifier.test_the_profile_is_unchanged_from_hmp1) ... ok
+test_a_non_looping_song_keeps_the_parked_terminator (tests.test_hmp2.HostEmitterStability.test_a_non_looping_song_keeps_the_parked_terminator) ... ok
+test_a_silent_channel_loops_with_the_songs_own_period (tests.test_hmp2.HostEmitterStability.test_a_silent_channel_loops_with_the_songs_own_period)
+Regression, and the resolution of the HMP-1 SAMPLED finding. ... ok
+test_single_song_output_is_unchanged_by_the_collection_refactor (tests.test_hmp2.HostEmitterStability.test_single_song_output_is_unchanged_by_the_collection_refactor)
+Every HMP-1 artifact must still compile to the same bytes. ... ok
+test_a_quoted_value_may_span_lines_and_contain_a_semicolon (tests.test_hmp2.HostEnvelopeCompilation.test_a_quoted_value_may_span_lines_and_contain_a_semicolon)
+The comment stripper must not cut into a quoted value. ... ok
+test_a_release_before_its_loop_is_refused (tests.test_hmp2.HostEnvelopeCompilation.test_a_release_before_its_loop_is_refused) ... ok
+test_an_out_of_range_marker_names_the_bound (tests.test_hmp2.HostEnvelopeCompilation.test_an_out_of_range_marker_names_the_bound) ... ok
+test_envelopes_round_trip_through_the_formatter (tests.test_hmp2.HostEnvelopeCompilation.test_envelopes_round_trip_through_the_formatter) ... ok
+test_the_composition_language_and_the_library_share_one_parser (tests.test_hmp2.HostEnvelopeCompilation.test_the_composition_language_and_the_library_share_one_parser)
+An envelope must mean the same thing in both formats. ... ok
+test_a_composition_compiles_against_a_preloaded_library (tests.test_hmp2.HostInstrumentFormat.test_a_composition_compiles_against_a_preloaded_library)
+The exact path the gate exercises and the unit tests did not. ... ok
+test_a_conflicting_redefinition_is_still_refused (tests.test_hmp2.HostInstrumentFormat.test_a_conflicting_redefinition_is_still_refused) ... ok
+test_a_duplicate_id_across_files_names_both (tests.test_hmp2.HostInstrumentFormat.test_a_duplicate_id_across_files_names_both) ... ok
+test_a_duplicate_id_in_one_file_is_refused (tests.test_hmp2.HostInstrumentFormat.test_a_duplicate_id_in_one_file_is_refused) ... ok
+test_an_unknown_id_suggests_near_misses (tests.test_hmp2.HostInstrumentFormat.test_an_unknown_id_suggests_near_misses) ... ok
+test_every_instrument_has_a_role_and_a_name (tests.test_hmp2.HostInstrumentFormat.test_every_instrument_has_a_role_and_a_name) ... ok
+test_every_library_instrument_validates (tests.test_hmp2.HostInstrumentFormat.test_every_library_instrument_validates) ... ok
+test_loading_one_library_twice_is_not_a_conflict (tests.test_hmp2.HostInstrumentFormat.test_loading_one_library_twice_is_not_a_conflict)
+A composition compiled against a pre-loaded library still runs its ... ok
+test_the_format_declares_its_version (tests.test_hmp2.HostInstrumentFormat.test_the_format_declares_its_version) ... ok
+test_the_library_covers_every_required_role_group (tests.test_hmp2.HostInstrumentFormat.test_the_library_covers_every_required_role_group) ... ok
+test_a_pitch_envelope_is_refused_on_noise (tests.test_hmp2.HostInstrumentHardwareTruth.test_a_pitch_envelope_is_refused_on_noise) ... ok
+test_a_range_below_the_hardware_floor_is_refused (tests.test_hmp2.HostInstrumentHardwareTruth.test_a_range_below_the_hardware_floor_is_refused) ... ok
+test_a_triangle_gate_envelope_is_accepted (tests.test_hmp2.HostInstrumentHardwareTruth.test_a_triangle_gate_envelope_is_accepted) ... ok
+test_a_triangle_volume_envelope_must_be_a_gate (tests.test_hmp2.HostInstrumentHardwareTruth.test_a_triangle_volume_envelope_must_be_a_gate) ... ok
+test_arpeggio_is_allowed_on_noise (tests.test_hmp2.HostInstrumentHardwareTruth.test_arpeggio_is_allowed_on_noise) ... ok
+test_duty_is_refused_on_the_triangle (tests.test_hmp2.HostInstrumentHardwareTruth.test_duty_is_refused_on_the_triangle) ... ok
+test_duty_on_noise_directs_the_author_to_mode (tests.test_hmp2.HostInstrumentHardwareTruth.test_duty_on_noise_directs_the_author_to_mode) ... ok
+test_mode_compiles_to_the_duty_envelope_slot (tests.test_hmp2.HostInstrumentHardwareTruth.test_mode_compiles_to_the_duty_envelope_slot) ... ok
+test_mode_is_refused_on_a_pulse_channel (tests.test_hmp2.HostInstrumentHardwareTruth.test_mode_is_refused_on_a_pulse_channel) ... ok
+test_one_instrument_cannot_span_two_kinds_of_channel (tests.test_hmp2.HostInstrumentHardwareTruth.test_one_instrument_cannot_span_two_kinds_of_channel) ... ok
+test_the_declared_floor_matches_the_emitters_own_table (tests.test_hmp2.HostInstrumentHardwareTruth.test_the_declared_floor_matches_the_emitters_own_table) ... ok
+test_a_dotted_id_does_not_break_a_dotted_note_length (tests.test_hmp2.HostLanguageImports.test_a_dotted_id_does_not_break_a_dotted_note_length)
+`c4.` is a dotted quarter, not a name containing a dot. ... ok
+test_a_missing_import_names_the_paths_tried (tests.test_hmp2.HostLanguageImports.test_a_missing_import_names_the_paths_tried) ... ok
+test_a_noise_period_outside_the_declared_range_is_refused (tests.test_hmp2.HostLanguageImports.test_a_noise_period_outside_the_declared_range_is_refused) ... ok
+test_a_note_outside_the_declared_range_is_refused (tests.test_hmp2.HostLanguageImports.test_a_note_outside_the_declared_range_is_refused) ... ok
+test_an_import_makes_instruments_available (tests.test_hmp2.HostLanguageImports.test_an_import_makes_instruments_available) ... ok
+test_an_instrument_on_an_incompatible_channel_is_refused (tests.test_hmp2.HostLanguageImports.test_an_instrument_on_an_incompatible_channel_is_refused) ... ok
+test_every_hmp1_composition_still_parses (tests.test_hmp2.HostLanguageImports.test_every_hmp1_composition_still_parses) ... ok
+test_only_referenced_instruments_are_embedded (tests.test_hmp2.HostLanguageImports.test_only_referenced_instruments_are_embedded)
+Importing 23 instruments must not cost 23 instrument records. ... ok
+test_the_language_declares_version_three (tests.test_hmp2.HostLanguageImports.test_the_language_declares_version_three) ... ok
+test_every_demonstration_declares_candidate_status (tests.test_hmp2.HostOriginality.test_every_demonstration_declares_candidate_status)
+Every demonstration must say it is original and not yet approved. ... ok
+test_every_library_source_declares_originality (tests.test_hmp2.HostOriginality.test_every_library_source_declares_originality) ... ok
+test_no_extracted_asset_formats_are_present (tests.test_hmp2.HostOriginality.test_no_extracted_asset_formats_are_present) ... ok
+test_a_collection_over_its_budget_is_refused (tests.test_hmp2.HostResourceAccounting.test_a_collection_over_its_budget_is_refused)
+The negative control HMP-2-R1 section 2 asks for, in miniature. ... ok
+test_a_collections_instrument_table_is_eight_bytes_each (tests.test_hmp2.HostResourceAccounting.test_a_collections_instrument_table_is_eight_bytes_each) ... ok
+test_a_songs_total_counts_every_part_of_the_segment (tests.test_hmp2.HostResourceAccounting.test_a_songs_total_counts_every_part_of_the_segment)
+The total used to omit 26 + 8*instruments bytes of overhead. ... ok
+test_an_instrument_record_is_eight_bytes (tests.test_hmp2.HostResourceAccounting.test_an_instrument_record_is_eight_bytes)
+Four 16-bit envelope pointers, not four bytes. ... ok
+test_sharing_savings_do_not_double_count_the_overhead (tests.test_hmp2.HostResourceAccounting.test_sharing_savings_do_not_double_count_the_overhead)
+`savings()` added per-song overhead on top of a total that already ... ok
+test_the_emitter_and_the_collection_share_one_set_of_constants (tests.test_hmp2.HostResourceAccounting.test_the_emitter_and_the_collection_share_one_set_of_constants) ... ok
+test_a_glide_is_linear_and_hits_both_endpoints (tests.test_hmp2.HostSfxFormat.test_a_glide_is_linear_and_hits_both_endpoints)
+Regression: the glide used to re-read its start value each frame, ... ok
+test_a_hold_byte_holds_for_exactly_that_many_frames (tests.test_hmp2.HostSfxFormat.test_a_hold_byte_holds_for_exactly_that_many_frames)
+The traced semantic, asserted. ... ok
+test_an_effect_that_never_waits_is_refused (tests.test_hmp2.HostSfxFormat.test_an_effect_that_never_waits_is_refused) ... ok
+test_effect_indices_are_assigned_in_sorted_id_order (tests.test_hmp2.HostSfxFormat.test_effect_indices_are_assigned_in_sorted_id_order)
+The index is the game's contract; adding an effect must not ... ok
+test_every_effect_has_a_role_and_a_category (tests.test_hmp2.HostSfxFormat.test_every_effect_has_a_role_and_a_category) ... ok
+test_every_library_effect_compiles (tests.test_hmp2.HostSfxFormat.test_every_library_effect_compiles) ... ok
+test_noise_refuses_a_note_and_directs_to_period (tests.test_hmp2.HostSfxFormat.test_noise_refuses_a_note_and_directs_to_period) ... ok
+test_one_slot_is_never_written_twice_on_one_frame (tests.test_hmp2.HostSfxFormat.test_one_slot_is_never_written_twice_on_one_frame) ... ok
+test_the_catalog_reports_the_runtimes_own_arbitration (tests.test_hmp2.HostSfxFormat.test_the_catalog_reports_the_runtimes_own_arbitration) ... ok
+test_the_effect_count_is_within_the_runtimes_index_range (tests.test_hmp2.HostSfxFormat.test_the_effect_count_is_within_the_runtimes_index_range) ... ok
+test_the_format_declares_its_version (tests.test_hmp2.HostSfxFormat.test_the_format_declares_its_version) ... ok
+test_the_library_covers_every_required_category (tests.test_hmp2.HostSfxFormat.test_the_library_covers_every_required_category) ... ok
+test_the_triangle_takes_a_gate_and_refuses_a_volume (tests.test_hmp2.HostSfxFormat.test_the_triangle_takes_a_gate_and_refuses_a_volume) ... ok
+test_a_triplet_occupies_exactly_the_requested_duration (tests.test_hmp2.HostTuplets.test_a_triplet_occupies_exactly_the_requested_duration) ... ok
+test_a_tuplet_may_mix_written_lengths (tests.test_hmp2.HostTuplets.test_a_tuplet_may_mix_written_lengths) ... ok
+test_a_tuplet_preserves_ordering (tests.test_hmp2.HostTuplets.test_a_tuplet_preserves_ordering) ... ok
+test_a_tuplet_too_tight_for_the_tick_grid_is_refused (tests.test_hmp2.HostTuplets.test_a_tuplet_too_tight_for_the_tick_grid_is_refused) ... ok
+test_an_empty_tuplet_is_refused (tests.test_hmp2.HostTuplets.test_an_empty_tuplet_is_refused) ... ok
+test_an_unclosed_tuplet_is_refused (tests.test_hmp2.HostTuplets.test_an_unclosed_tuplet_is_refused) ... ok
+test_quantization_is_reported_with_computed_advice (tests.test_hmp2.HostTuplets.test_quantization_is_reported_with_computed_advice) ... ok
+test_no_unreviewed_third_party_code_was_vendored (tests.test_hmp2.HostVendoredIntegrity.test_no_unreviewed_third_party_code_was_vendored)
+Every vendored tree must have had a licence review recorded. ... ok
+test_the_lgpl_library_is_never_statically_linked (tests.test_hmp2.HostVendoredIntegrity.test_the_lgpl_library_is_never_statically_linked)
+The one way to get the LGPL wrong here. It is loaded through ctypes ... ok
+test_the_licence_register_covers_every_vendored_tree (tests.test_hmp2.HostVendoredIntegrity.test_the_licence_register_covers_every_vendored_tree) ... ok
+test_the_runtime_carries_its_licence (tests.test_hmp2.HostVendoredIntegrity.test_the_runtime_carries_its_licence) ... ok
+test_the_vendored_runtime_is_unmodified (tests.test_hmp2.HostVendoredIntegrity.test_the_vendored_runtime_is_unmodified)
+HMP-2 section 4 forbids modifying it without escalation. ... ok
+test_vendored_trees_are_unmodified (tests.test_hmp2.HostVendoredIntegrity.test_vendored_trees_are_unmodified)
+The pinned upstream hashes must still match. ... ok
+test_compiling_twice_produces_identical_data (tests.test_hmp2.RomArtifactReproducibility.test_compiling_twice_produces_identical_data)
+Determinism, checked rather than assumed: an artifact hash is only ... ok
+test_the_collection_is_deterministic (tests.test_hmp2.RomArtifactReproducibility.test_the_collection_is_deterministic) ... ok
+test_an_out_of_range_index_is_harmless (tests.test_hmp2.RomCollectionBoundary.test_an_out_of_range_index_is_harmless) ... ok
+test_every_index_played_its_own_song (tests.test_hmp2.RomCollectionBoundary.test_every_index_played_its_own_song) ... ok
+test_nothing_forbidden_was_touched (tests.test_hmp2.RomCollectionBoundary.test_nothing_forbidden_was_touched) ... ok
+test_the_declared_ceiling_is_the_qualified_one (tests.test_hmp2.RomCollectionBoundary.test_the_declared_ceiling_is_the_qualified_one) ... ok
+test_the_last_index_is_addressable_in_one_byte (tests.test_hmp2.RomCollectionBoundary.test_the_last_index_is_addressable_in_one_byte) ... ok
+test_an_effect_measurably_changed_the_output_over_music (tests.test_hmp2.RomLaboratory.test_an_effect_measurably_changed_the_output_over_music) ... ok
+test_every_bank_and_item_was_reachable (tests.test_hmp2.RomLaboratory.test_every_bank_and_item_was_reachable) ... ok
+test_the_laboratory_passed_every_check (tests.test_hmp2.RomLaboratory.test_the_laboratory_passed_every_check) ... ok
+test_the_laboratory_touches_nothing_forbidden (tests.test_hmp2.RomLaboratory.test_the_laboratory_touches_nothing_forbidden) ... ok
+test_every_reported_size_matches_the_assembler (tests.test_hmp2.RomResourceAccounting.test_every_reported_size_matches_the_assembler) ... ok
+test_the_budget_control_refused_an_over_budget_collection (tests.test_hmp2.RomResourceAccounting.test_the_budget_control_refused_an_over_budget_collection) ... ok
+test_the_instrument_record_size_is_proved_by_the_assembler (tests.test_hmp2.RomResourceAccounting.test_the_instrument_record_size_is_proved_by_the_assembler) ... ok
+test_every_effect_sounds_for_about_its_compiled_length (tests.test_hmp2.RomSfxQualification.test_every_effect_sounds_for_about_its_compiled_length) ... ok
+test_replacement_concurrency_interruption_and_restoration (tests.test_hmp2.RomSfxQualification.test_replacement_concurrency_interruption_and_restoration) ... ok
+test_the_invalid_identifier_bound_is_reported (tests.test_hmp2.RomSfxQualification.test_the_invalid_identifier_bound_is_reported) ... ok
+test_unobservable_behaviour_is_declared (tests.test_hmp2.RomSfxQualification.test_unobservable_behaviour_is_declared) ... ok
+test_the_diagnostic_profile_marks_it_non_production (tests.test_hmp2.RomStressStillFails.test_the_diagnostic_profile_marks_it_non_production) ... ok
+test_the_stress_composition_is_rejected_by_the_production_profile (tests.test_hmp2.RomStressStillFails.test_the_stress_composition_is_rejected_by_the_production_profile) ... ok
+test_an_empty_attribute_would_still_be_caught (tests.test_hmp4.HostEmptyAttributeDefect.test_an_empty_attribute_would_still_be_caught)
+The detector must stay able to see the defect return. ... ok
+test_no_exported_attribute_has_an_empty_value (tests.test_hmp4.HostEmptyAttributeDefect.test_no_exported_attribute_has_an_empty_value) ... ok
+test_no_exported_line_is_rejected_by_the_readers_grammar (tests.test_hmp4.HostEmptyAttributeDefect.test_no_exported_line_is_rejected_by_the_readers_grammar) ... ok
+test_the_project_line_is_recognisable (tests.test_hmp4.HostEmptyAttributeDefect.test_the_project_line_is_recognisable)
+LooksLikeFamiStudioText's exact test. ... ok
+test_a_famistudio_authored_composition_is_required (tests.test_hmp4.HostExternalQualificationPackage.test_a_famistudio_authored_composition_is_required) ... ok
+test_the_checksums_cover_the_instructions_too (tests.test_hmp4.HostExternalQualificationPackage.test_the_checksums_cover_the_instructions_too)
+A package whose instructions are not hashed is not ... ok
+test_the_package_never_claims_the_application_ran (tests.test_hmp4.HostExternalQualificationPackage.test_the_package_never_claims_the_application_ran) ... ok
+test_the_reverse_direction_records_its_condition (tests.test_hmp4.HostExternalQualificationPackage.test_the_reverse_direction_records_its_condition)
+It is no longer UNQUALIFIED -- a real authored piece came back and ... ok
+test_the_unmodified_export_is_requested_before_any_edit (tests.test_hmp4.HostExternalQualificationPackage.test_the_unmodified_export_is_requested_before_any_edit)
+Without this baseline an edited export cannot be attributed: a ... ok
+test_a_pitch_slide_survives_a_valueless_line (tests.test_hmp4.HostImportFidelity.test_a_pitch_slide_survives_a_valueless_line)
+Defect 7: a slide at a frame of its own becomes a Note line with no ... ok
+test_a_stop_lasts_until_the_next_event (tests.test_hmp4.HostImportFidelity.test_a_stop_lasts_until_the_next_event)
+Defect 5: a Stop got duration 1, making every rest one frame. ... ok
+test_instrument_waves_are_inferred_from_the_channel (tests.test_hmp4.HostImportFidelity.test_instrument_waves_are_inferred_from_the_channel)
+Defect 3: every instrument imported as `pulse`. ... ok
+test_noise_pitch_uses_the_exporters_exact_inverse (tests.test_hmp4.HostImportFidelity.test_noise_pitch_uses_the_exporters_exact_inverse)
+Defect 4: `midi % 16` instead of `midi - 24` turned index 2 into 10. ... ok
+test_rest_gaps_span_pattern_boundaries (tests.test_hmp4.HostImportFidelity.test_rest_gaps_span_pattern_boundaries)
+Defect 6: a gap computed inside one pattern clamped a rest that ... ok
+test_every_control_changes_the_file (tests.test_hmp4.HostInteropControls.test_every_control_changes_the_file) ... ok
+test_the_control_set_covers_every_required_defect (tests.test_hmp4.HostInteropControls.test_the_control_set_covers_every_required_defect) ... ok
+test_the_recorded_controls_all_discriminated (tests.test_hmp4.HostInteropControls.test_the_recorded_controls_all_discriminated) ... ok
+test_a_genuine_famistudio_file_is_unaffected (tests.test_hmp4.HostMistakenFormatDiagnostics.test_a_genuine_famistudio_file_is_unaffected) ... ok
+test_an_unrecognised_file_still_gets_the_grammar (tests.test_hmp4.HostMistakenFormatDiagnostics.test_an_unrecognised_file_still_gets_the_grammar)
+The fallback must remain for a file that is not a known near-miss: ... ok
+test_each_near_miss_is_named_with_its_remedy (tests.test_hmp4.HostMistakenFormatDiagnostics.test_each_near_miss_is_named_with_its_remedy) ... ok
+test_the_famitracker_remedy_names_the_menu_item (tests.test_hmp4.HostMistakenFormatDiagnostics.test_the_famitracker_remedy_names_the_menu_item) ... ok
+test_a_release_is_exported (tests.test_hmp4.HostNoteReleaseSurvivesRoundTrip.test_a_release_is_exported) ... ok
+test_a_release_survives_export_and_reimport (tests.test_hmp4.HostNoteReleaseSurvivesRoundTrip.test_a_release_survives_export_and_reimport) ... ok
+test_dropping_releases_is_detected (tests.test_hmp4.HostNoteReleaseSurvivesRoundTrip.test_dropping_releases_is_detected) ... ok
+test_an_import_reports_format_verified_and_not_application_verified (tests.test_hmp4.HostQualificationClassification.test_an_import_reports_format_verified_and_not_application_verified) ... ok
+test_nothing_in_the_toolkit_claims_application_verification (tests.test_hmp4.HostQualificationClassification.test_nothing_in_the_toolkit_claims_application_verification)
+No tool may assert APPLICATION-VERIFIED while WP A is blocked. ... ok
+test_the_blocker_evidence_is_preserved (tests.test_hmp4.HostQualificationClassification.test_the_blocker_evidence_is_preserved) ... ok
+test_the_compatibility_matrix_keeps_the_distinction (tests.test_hmp4.HostQualificationClassification.test_the_compatibility_matrix_keeps_the_distinction)
+WP J: the matrix is a deliverable, and it must not drift. ... ok
+test_the_four_categories_exist (tests.test_hmp4.HostQualificationClassification.test_the_four_categories_exist) ... ok
+test_the_sfx_assessment_is_recorded_as_unsupported (tests.test_hmp4.HostQualificationClassification.test_the_sfx_assessment_is_recorded_as_unsupported)
+WP I: a bounded assessment, not an open investigation. ... ok
+test_a_dpcm_channel_with_content_is_still_refused (tests.test_hmp4.HostRealApplicationExports.test_a_dpcm_channel_with_content_is_still_refused)
+The safety property must survive the fix. ... ok
+test_an_all_default_envelope_equals_an_absent_one (tests.test_hmp4.HostRealApplicationExports.test_an_all_default_envelope_equals_an_absent_one)
+Measured, not argued: FamiStudio drops an all-default envelope on ... ok
+test_an_empty_dpcm_channel_is_accepted (tests.test_hmp4.HostRealApplicationExports.test_an_empty_dpcm_channel_is_accepted)
+FamiStudio writes every channel of the configuration, empty or not ... ok
+test_an_envelope_free_instrument_may_span_waves (tests.test_hmp4.HostRealApplicationExports.test_an_envelope_free_instrument_may_span_waves)
+A blank FamiStudio project's default instrument has NO envelopes, ... ok
+test_an_instrument_with_envelopes_still_may_not_span_waves (tests.test_hmp4.HostRealApplicationExports.test_an_instrument_with_envelopes_still_may_not_span_waves)
+The relaxation must not reopen defect 9. One envelope is enough to ... ok
+test_lossy_mode_records_the_wave_conflict_and_continues (tests.test_hmp4.HostRealApplicationExports.test_lossy_mode_records_the_wave_conflict_and_continues) ... ok
+test_one_instrument_across_waves_is_refused_not_mis_typed (tests.test_hmp4.HostRealApplicationExports.test_one_instrument_across_waves_is_refused_not_mis_typed)
+An NMT instrument is wave-typed; a FamiStudio one is not. Taking ... ok
+test_provenance_never_upgrades_the_conversion_claim (tests.test_hmp4.HostRealApplicationExports.test_provenance_never_upgrades_the_conversion_claim)
+Recording that the INPUT came from the application must not make ... ok
+test_the_returned_round_trips_are_equivalent (tests.test_hmp4.HostRealApplicationExports.test_the_returned_round_trips_are_equivalent)
+The qualified results themselves, re-derived from the returned ... ok
+test_a_render_never_claims_a_format_round_trip (tests.test_hmp4.HostReturnedAudioAnalysis.test_a_render_never_claims_a_format_round_trip) ... ok
+test_diff_reports_a_file_as_identical_to_itself (tests.test_hmp4.HostReturnedAudioAnalysis.test_diff_reports_a_file_as_identical_to_itself) ... ok
+test_the_duration_check_discriminates (tests.test_hmp4.HostReturnedAudioAnalysis.test_the_duration_check_discriminates)
+A tempo misread is the failure this is for, so it must fail on a ... ok
+test_the_returned_assessment_is_preserved (tests.test_hmp4.HostReturnedAudioAnalysis.test_the_returned_assessment_is_preserved) ... ok
+test_conversion_is_deterministic (tests.test_hmp4.HostRoundTripEquivalence.test_conversion_is_deterministic) ... ok
+test_every_demonstration_round_trips_without_material_difference (tests.test_hmp4.HostRoundTripEquivalence.test_every_demonstration_round_trips_without_material_difference) ... ok
+test_the_comparison_never_claims_playback_equivalence (tests.test_hmp4.HostRoundTripEquivalence.test_the_comparison_never_claims_playback_equivalence)
+PLAYBACK equivalence needs two built ROMs and is never claimed from ... ok
+test_the_flattening_storage_cost_is_paid_once (tests.test_hmp4.HostRoundTripEquivalence.test_the_flattening_storage_cost_is_paid_once)
+WP H: the round trip costs storage, but only on the first trip. ... ok
+test_a_multi_song_project_is_refused_with_a_route (tests.test_hmp4.HostUnsupportedFeatureRejection.test_a_multi_song_project_is_refused_with_a_route) ... ok
+test_a_refusal_names_where_and_what_to_do (tests.test_hmp4.HostUnsupportedFeatureRejection.test_a_refusal_names_where_and_what_to_do) ... ok
+test_a_valid_minimal_project_imports (tests.test_hmp4.HostUnsupportedFeatureRejection.test_a_valid_minimal_project_imports) ... ok
+test_an_unsupported_note_effect_is_refused_by_name (tests.test_hmp4.HostUnsupportedFeatureRejection.test_an_unsupported_note_effect_is_refused_by_name) ... ok
+test_canonical_validation_failures_are_wrapped_as_diagnostics (tests.test_hmp4.HostUnsupportedFeatureRejection.test_canonical_validation_failures_are_wrapped_as_diagnostics)
+An importer must emit a diagnostic, not an internal IRError. ... ok
+test_expansion_audio_is_refused (tests.test_hmp4.HostUnsupportedFeatureRejection.test_expansion_audio_is_refused) ... ok
+test_famitracker_tempo_is_refused (tests.test_hmp4.HostUnsupportedFeatureRejection.test_famitracker_tempo_is_refused) ... ok
+test_lossy_mode_records_instead_of_refusing_and_must_be_asked_for (tests.test_hmp4.HostUnsupportedFeatureRejection.test_lossy_mode_records_instead_of_refusing_and_must_be_asked_for) ... ok
+test_the_readers_groove_rule_is_enforced (tests.test_hmp4.HostUnsupportedFeatureRejection.test_the_readers_groove_rule_is_enforced) ... ok
+test_a_slide_survives_reimport_with_its_target (tests.test_hmp4.HostVolumeSlideInterchange.test_a_slide_survives_reimport_with_its_target) ... ok
+test_only_the_slide_duration_is_lost_and_it_is_reported (tests.test_hmp4.HostVolumeSlideInterchange.test_only_the_slide_duration_is_lost_and_it_is_reported)
+The irreducible limit. FamiStudio has no slide duration: it infers ... ok
+test_pattern_padding_alone_is_not_material (tests.test_hmp4.HostVolumeSlideInterchange.test_pattern_padding_alone_is_not_material)
+A channel control event makes no sound on its own, so its duration ... ok
+test_start_and_target_differ (tests.test_hmp4.HostVolumeSlideInterchange.test_start_and_target_differ)
+Defect: both attributes were written as the target, giving ... ok
+test_the_start_volume_crosses_pattern_boundaries (tests.test_hmp4.HostVolumeSlideInterchange.test_the_start_volume_crosses_pattern_boundaries)
+Defect: the running channel volume was reset per pattern, so a ... ok
+test_the_target_attribute_is_actually_written (tests.test_hmp4.HostVolumeSlideInterchange.test_the_target_attribute_is_actually_written)
+Defect: VolumeSlideTarget was absent from the exporter's key order, ... ok
+test_a_never_seen_state_is_actually_built (tests.test_hmp5.BuildCache.test_a_never_seen_state_is_actually_built)
+The cache must not claim a hit for something it has never built. ... ok
+test_a_second_build_is_served_from_cache (tests.test_hmp5.BuildCache.test_a_second_build_is_served_from_cache) ... ok
+test_an_instrument_edit_yields_a_different_artifact (tests.test_hmp5.BuildCache.test_an_instrument_edit_yields_a_different_artifact)
+The property that actually prevents stale audio. ... ok
+test_force_rebuilds_even_when_valid (tests.test_hmp5.BuildCache.test_force_rebuilds_even_when_valid) ... ok
+test_a_fade_is_recorded_as_an_export_feature (tests.test_hmp5.EmulatorRendering.test_a_fade_is_recorded_as_an_export_feature) ... ok
+test_a_render_is_emulator_rendered_and_the_right_length (tests.test_hmp5.EmulatorRendering.test_a_render_is_emulator_rendered_and_the_right_length) ... ok
+test_an_unknown_channel_is_refused_by_name (tests.test_hmp5.EmulatorRendering.test_an_unknown_channel_is_refused_by_name) ... ok
+test_more_loops_last_proportionally_longer (tests.test_hmp5.EmulatorRendering.test_more_loops_last_proportionally_longer) ... ok
+test_muting_everything_is_silent (tests.test_hmp5.EmulatorRendering.test_muting_everything_is_silent)
+The isolation control: if muting does nothing, every other ... ok
+test_soloing_a_channel_silences_the_others (tests.test_hmp5.EmulatorRendering.test_soloing_a_channel_silences_the_others) ... ok
+test_the_dmc_channel_is_silent (tests.test_hmp5.EmulatorRendering.test_the_dmc_channel_is_silent)
+DPCM is disabled under the qualified configuration. ... ok
+test_the_pipeline_never_consults_the_cpu_budget (tests.test_hmp5.HostAuditionIsNotTheProductionGate.test_the_pipeline_never_consults_the_cpu_budget)
+An over-budget composition must stay auditionable: a composer needs ... ok
+test_a_missing_composition_is_reported_clearly (tests.test_hmp5.HostCacheKey.test_a_missing_composition_is_reported_clearly) ... ok
+test_a_missing_instrument_library_names_what_was_tried (tests.test_hmp5.HostCacheKey.test_a_missing_instrument_library_names_what_was_tried) ... ok
+test_an_invalid_source_is_reported_with_its_location (tests.test_hmp5.HostCacheKey.test_an_invalid_source_is_reported_with_its_location) ... ok
+test_editing_an_INSTRUMENT_LIBRARY_changes_the_key (tests.test_hmp5.HostCacheKey.test_editing_an_INSTRUMENT_LIBRARY_changes_the_key)
+The mistake available here: keying on the .nmt alone. Editing an ... ok
+test_editing_the_composition_changes_the_key (tests.test_hmp5.HostCacheKey.test_editing_the_composition_changes_the_key) ... ok
+test_the_dependency_list_names_the_library (tests.test_hmp5.HostCacheKey.test_the_dependency_list_names_the_library) ... ok
+test_the_key_is_stable_when_nothing_changes (tests.test_hmp5.HostCacheKey.test_the_key_is_stable_when_nothing_changes) ... ok
+test_the_toolchain_is_in_the_key (tests.test_hmp5.HostCacheKey.test_the_toolchain_is_in_the_key)
+cc65 is not on PATH in this project. Looking only there reported ... ok
+test_a_qualification_export_states_its_evidence (tests.test_hmp5.HostExportSurface.test_a_qualification_export_states_its_evidence) ... ok
+test_a_text_export_needs_no_backend (tests.test_hmp5.HostExportSurface.test_a_text_export_needs_no_backend) ... ok
+test_an_isolated_export_is_named_and_labelled (tests.test_hmp5.HostExportSurface.test_an_isolated_export_is_named_and_labelled) ... ok
+test_an_unknown_format_is_refused_with_the_options (tests.test_hmp5.HostExportSurface.test_an_unknown_format_is_refused_with_the_options) ... ok
+test_an_unknown_solo_channel_is_refused (tests.test_hmp5.HostExportSurface.test_an_unknown_solo_channel_is_refused) ... ok
+test_every_mandated_format_exists (tests.test_hmp5.HostExportSurface.test_every_mandated_format_exists) ... ok
+test_a_fade_is_recorded_as_export_only (tests.test_hmp5.HostExports.test_a_fade_is_recorded_as_export_only) ... ok
+test_an_isolated_render_is_marked_as_an_audition (tests.test_hmp5.HostExports.test_an_isolated_render_is_marked_as_an_audition) ... ok
+test_the_full_export_is_not_marked_as_an_audition (tests.test_hmp5.HostExports.test_the_full_export_is_not_marked_as_an_audition) ... ok
+test_a_reported_error_carries_no_engineering_path (tests.test_hmp5.HostFamiStudioTextImport.test_a_reported_error_carries_no_engineering_path)
+A diagnostic shown in an interface must not lead with an absolute ... ok
+test_a_revision_is_auditionable_and_comparable (tests.test_hmp5.HostFamiStudioTextImport.test_a_revision_is_auditionable_and_comparable) ... ok
+test_a_text_file_imports_as_a_revision_not_a_source (tests.test_hmp5.HostFamiStudioTextImport.test_a_text_file_imports_as_a_revision_not_a_source) ... ok
+test_a_text_file_that_is_not_famistudio_is_refused_clearly (tests.test_hmp5.HostFamiStudioTextImport.test_a_text_file_that_is_not_famistudio_is_refused_clearly) ... ok
+test_an_ir_revision_builds_through_the_same_pipeline (tests.test_hmp5.HostFamiStudioTextImport.test_an_ir_revision_builds_through_the_same_pipeline)
+No separate path: a revision compiles with the production ... skipped 'no revision present'
+test_the_carrier_file_is_not_left_behind (tests.test_hmp5.HostFamiStudioTextImport.test_the_carrier_file_is_not_left_behind)
+The .txt is a carrier, not an asset: once converted it goes. ... ok
+test_the_interface_shows_the_whole_diagnostic (tests.test_hmp5.HostFamiStudioTextImport.test_the_interface_shows_the_whole_diagnostic)
+The renderer must not truncate: the remedy is at the end. ... ok
+test_a_signed_envelope_is_not_clamped_to_zero (tests.test_hmp5.HostFidelityMethod.test_a_signed_envelope_is_not_clamped_to_zero)
+oracle._expand_envelope clamps to 0..15, which is right for volume ... ok
+test_duty_detection_on_synthetic_squares (tests.test_hmp5.HostFidelityMethod.test_duty_detection_on_synthetic_squares)
+The instrument itself, against waveforms of known duty. ... ok
+test_duty_prediction_matches_the_pulse_series (tests.test_hmp5.HostFidelityMethod.test_duty_prediction_matches_the_pulse_series)
+H2/H1 energy for duty d is (sin(2*pi*d)/2)^2 / sin(pi*d)^2. ... ok
+test_the_expansion_agrees_with_the_oracle_without_sharing_it (tests.test_hmp5.HostFidelityMethod.test_the_expansion_agrees_with_the_oracle_without_sharing_it)
+Independence plus an equality test, rather than a shared helper. ... ok
+test_the_frame_offset_cannot_be_chosen_per_result (tests.test_hmp5.HostFidelityMethod.test_the_frame_offset_cannot_be_chosen_per_result)
+A verifier must not shift measurements until they pass. ... ok
+test_the_oracle_never_clamps_a_signed_envelope (tests.test_hmp5.HostFidelityMethod.test_the_oracle_never_clamps_a_signed_envelope)
+The impact assessment, kept as a test. ... ok
+test_the_tool_declares_what_it_does_not_cover (tests.test_hmp5.HostFidelityMethod.test_the_tool_declares_what_it_does_not_cover) ... ok
+test_a_library_and_its_composition_import_together (tests.test_hmp5.HostImportBehaviour.test_a_library_and_its_composition_import_together)
+The point of importing a DELIVERY rather than a file: libraries are ... ok
+test_a_missing_dependency_is_diagnosed_not_hidden (tests.test_hmp5.HostImportBehaviour.test_a_missing_dependency_is_diagnosed_not_hidden) ... ok
+test_an_existing_file_is_not_overwritten_without_confirmation (tests.test_hmp5.HostImportBehaviour.test_an_existing_file_is_not_overwritten_without_confirmation) ... ok
+test_an_invalid_composition_names_its_line (tests.test_hmp5.HostImportBehaviour.test_an_invalid_composition_names_its_line) ... ok
+test_nothing_is_written_when_any_name_is_refused (tests.test_hmp5.HostImportBehaviour.test_nothing_is_written_when_any_name_is_refused)
+A partial import would leave half a delivery on disk. ... ok
+test_the_library_directory_is_searched_last (tests.test_hmp5.HostImportBehaviour.test_the_library_directory_is_searched_last)
+Added so a delivered library resolves by bare name. It must be the ... ok
+test_a_foreign_origin_is_refused (tests.test_hmp5.HostImportProvenance.test_a_foreign_origin_is_refused) ... ok
+test_a_get_that_writes_is_also_guarded (tests.test_hmp5.HostImportProvenance.test_a_get_that_writes_is_also_guarded)
+A GET that creates a file is still a write. ... ok
+test_a_request_with_no_origin_is_allowed (tests.test_hmp5.HostImportProvenance.test_a_request_with_no_origin_is_allowed)
+A command-line client sends none, and is not a browser being driven ... ok
+test_only_a_loopback_host_is_answered (tests.test_hmp5.HostImportProvenance.test_only_a_loopback_host_is_answered) ... ok
+test_a_compiled_output_is_refused_as_an_input (tests.test_hmp5.HostImportSafety.test_a_compiled_output_is_refused_as_an_input)
+An NSF cannot be imported, and the refusal should say so rather ... ok
+test_a_path_in_the_name_is_refused (tests.test_hmp5.HostImportSafety.test_a_path_in_the_name_is_refused) ... ok
+test_a_rejection_tells_the_executive_what_to_do (tests.test_hmp5.HostImportSafety.test_a_rejection_tells_the_executive_what_to_do) ... ok
+test_an_oversized_upload_is_refused (tests.test_hmp5.HostImportSafety.test_an_oversized_upload_is_refused) ... ok
+test_hostile_characters_are_refused (tests.test_hmp5.HostImportSafety.test_hostile_characters_are_refused) ... ok
+test_only_importable_extensions_are_accepted (tests.test_hmp5.HostImportSafety.test_only_importable_extensions_are_accepted) ... ok
+test_a_symlinked_directory_component_is_refused (tests.test_hmp5.HostImportSymlinks.test_a_symlinked_directory_component_is_refused) ... ok
+test_an_ordinary_name_still_resolves (tests.test_hmp5.HostImportSymlinks.test_an_ordinary_name_still_resolves) ... ok
+test_writing_through_a_file_symlink_is_refused (tests.test_hmp5.HostImportSymlinks.test_writing_through_a_file_symlink_is_refused) ... ok
+test_an_audition_is_served_through_the_same_path (tests.test_hmp5.HostInstrumentAuditions.test_an_audition_is_served_through_the_same_path)
+Not a separate synthesis route: the audition is a .nmt that goes ... ok
+test_auditions_are_generated_from_the_definitions (tests.test_hmp5.HostInstrumentAuditions.test_auditions_are_generated_from_the_definitions) ... ok
+test_a_launcher_is_written_for_this_platform (tests.test_hmp5.HostPlatformBoundary.test_a_launcher_is_written_for_this_platform) ... ok
+test_every_platform_has_every_concern_covered (tests.test_hmp5.HostPlatformBoundary.test_every_platform_has_every_concern_covered) ... ok
+test_only_the_platform_module_branches_on_the_platform (tests.test_hmp5.HostPlatformBoundary.test_only_the_platform_module_branches_on_the_platform) ... ok
+test_requirements_names_what_is_missing (tests.test_hmp5.HostPlatformBoundary.test_requirements_names_what_is_missing) ... ok
+test_a_backend_cannot_raise_its_own_classification (tests.test_hmp5.HostProvenance.test_a_backend_cannot_raise_its_own_classification)
+Provenance is set where the audio is made, from the backend's own ... ok
+test_an_absent_backend_is_reported_not_silently_downgraded (tests.test_hmp5.HostProvenance.test_an_absent_backend_is_reported_not_silently_downgraded) ... ok
+test_the_ladder_is_ordered_and_complete (tests.test_hmp5.HostProvenance.test_the_ladder_is_ordered_and_complete) ... ok
+test_a_promotion_check_never_promotes (tests.test_hmp5.HostQualificationEvidence.test_a_promotion_check_never_promotes) ... ok
+test_evidence_is_matched_by_fingerprint_not_by_name (tests.test_hmp5.HostQualificationEvidence.test_evidence_is_matched_by_fingerprint_not_by_name) ... ok
+test_the_cache_key_does_not_depend_on_path_spelling (tests.test_hmp5.HostQualificationEvidence.test_the_cache_key_does_not_depend_on_path_spelling)
+Two callers naming the same file differently must get the same key. ... ok
+test_the_studio_export_does_not_touch_the_qualification_set (tests.test_hmp5.HostQualificationEvidence.test_the_studio_export_does_not_touch_the_qualification_set)
+build/interchange is copied wholesale into the Executive package, ... ok
+test_an_unmeasured_composition_shows_no_successful_verdict (tests.test_hmp5.HostStudioApi.test_an_unmeasured_composition_shows_no_successful_verdict)
+WP G: a composition that has not been measured must never display a ... ok
+test_inspect_reports_the_arrangement (tests.test_hmp5.HostStudioApi.test_inspect_reports_the_arrangement) ... ok
+test_noise_events_are_marked_percussive (tests.test_hmp5.HostStudioApi.test_noise_events_are_marked_percussive)
+A noise event drawn as a pitched note is a lie the eye believes. ... ok
+test_the_studio_never_computes_its_own_verdict (tests.test_hmp5.HostStudioApi.test_the_studio_never_computes_its_own_verdict)
+It reports measured evidence or says there is none. A verdict ... ok
+test_a_composition_path_from_a_url_is_checked_by_membership (tests.test_hmp5.HostStudioExposure.test_a_composition_path_from_a_url_is_checked_by_membership)
+A served path that comes from a query string is a traversal hole ... ok
+test_no_wildcard_bind_anywhere_in_the_toolkit (tests.test_hmp5.HostStudioExposure.test_no_wildcard_bind_anywhere_in_the_toolkit)
+Checked across the project, not just the studio: a wildcard bind ... ok
+test_the_default_bind_is_loopback (tests.test_hmp5.HostStudioExposure.test_the_default_bind_is_loopback) ... ok
+test_the_page_loads_no_external_resource (tests.test_hmp5.HostStudioExposure.test_the_page_loads_no_external_resource)
+Offline operation is a requirement, and a single CDN reference ... ok
+test_the_import_and_export_controls_are_wired (tests.test_hmp5.HostStudioPageParses.test_the_import_and_export_controls_are_wired)
+Present in the markup AND referenced by the script, because one ... ok
+test_the_page_source_escapes_its_javascript_newlines (tests.test_hmp5.HostStudioPageParses.test_the_page_source_escapes_its_javascript_newlines)
+The CAUSE, checked precisely in Python. ... ok
+test_the_script_parses (tests.test_hmp5.HostStudioPageParses.test_the_script_parses)
+The strong check, when a JS engine is available. ... ok
+test_a_channel_that_disappears_after_the_loop_is_reported (tests.test_hmp5r2.DataAudibilityExpectation.test_a_channel_that_disappears_after_the_loop_is_reported)
+The shape a single-pass check cannot see at all. ... ok
+test_a_channel_the_engine_never_drives_is_reported (tests.test_hmp5r2.DataAudibilityExpectation.test_a_channel_the_engine_never_drives_is_reported) ... ok
+test_a_rested_section_is_not_expected_to_sound (tests.test_hmp5r2.DataAudibilityExpectation.test_a_rested_section_is_not_expected_to_sound) ... ok
+test_a_zero_volume_envelope_is_exempt (tests.test_hmp5r2.DataAudibilityExpectation.test_a_zero_volume_envelope_is_exempt) ... ok
+test_an_unused_channel_is_exempt (tests.test_hmp5r2.DataAudibilityExpectation.test_an_unused_channel_is_exempt) ... ok
+test_silence_is_reported_only_where_sound_is_expected (tests.test_hmp5r2.DataAudibilityExpectation.test_silence_is_reported_only_where_sound_is_expected) ... ok
+test_the_apu_reading_counts_triggers_and_level (tests.test_hmp5r2.DataAudibilityExpectation.test_the_apu_reading_counts_triggers_and_level) ... ok
+test_the_render_is_long_enough_for_that_reading (tests.test_hmp5r2.DataAudibilityExpectation.test_the_render_is_long_enough_for_that_reading)
+A detector that never has the samples it needs is not a detector. ... ok
+test_sc14_every_composition_still_compiles_and_selects (tests.test_hmp5r2.DataExistingRepertoire.test_sc14_every_composition_still_compiles_and_selects) ... ok
+test_sc01_single_instrument_loop_at_frame_zero (tests.test_hmp5r2.DataInstrumentSelection.test_sc01_single_instrument_loop_at_frame_zero)
+SC-01. The shape the hoist was written for, which must not move. ... ok
+test_sc02_single_instrument_non_zero_loop_point (tests.test_hmp5r2.DataInstrumentSelection.test_sc02_single_instrument_non_zero_loop_point)
+SC-02. MUS-001-01's first revision: total silence on four channels. ... ok
+test_sc03_several_instruments_library_style (tests.test_hmp5r2.DataInstrumentSelection.test_sc03_several_instruments_library_style)
+SC-03. Declaration style A: names from the imported library. ... ok
+test_sc04_several_instruments_local_style (tests.test_hmp5r2.DataInstrumentSelection.test_sc04_several_instruments_local_style)
+SC-04. Declaration style B: `@instrument ... end` in the file. ... ok
+test_sc05_selection_immediately_preceding_a_phrase (tests.test_hmp5r2.DataInstrumentSelection.test_sc05_selection_immediately_preceding_a_phrase)
+SC-05. A zero-frame selection whose next item is a reference. ... ok
+test_sc06_instrument_change_immediately_preceding_a_phrase (tests.test_hmp5r2.DataInstrumentSelection.test_sc06_instrument_change_immediately_preceding_a_phrase)
+SC-06. MUS-001-03's shape: a change between two references. ... ok
+test_sc07_non_zero_loop_point_with_instrument_changes (tests.test_hmp5r2.DataInstrumentSelection.test_sc07_non_zero_loop_point_with_instrument_changes)
+SC-07. The instrument must be RESTORED at the loop label. ... ok
+test_sc13_rests_and_unused_channels_are_untouched (tests.test_hmp5r2.DataInstrumentSelection.test_sc13_rests_and_unused_channels_are_untouched)
+SC-13. Intentional silence must not provoke an emission. ... ok
+test_a_silent_channel_withholds_production_acceptance (tests.test_hmp5r2.DataStudioExposure.test_a_silent_channel_withholds_production_acceptance)
+The wiring, asserted where the decision is actually made. ... ok
+test_the_studio_never_decides_audibility_itself (tests.test_hmp5r2.DataStudioExposure.test_the_studio_never_decides_audibility_itself)
+It carries the measurement's verdict or says there is none. ... ok
+test_the_studio_reports_which_channels_should_be_audible (tests.test_hmp5r2.DataStudioExposure.test_the_studio_reports_which_channels_should_be_audible) ... ok
+test_a_phrase_cannot_carry_a_boundary_selection (tests.test_hmp5r2.DataZeroFrameItems.test_a_phrase_cannot_carry_a_boundary_selection)
+A reference's row counter expires before those bytes are read. ... ok
+test_a_zero_frame_item_emits_its_state (tests.test_hmp5r2.DataZeroFrameItems.test_a_zero_frame_item_emits_its_state) ... ok
+test_an_event_on_the_item_boundary_is_not_dropped (tests.test_hmp5r2.DataZeroFrameItems.test_an_event_on_the_item_boundary_is_not_dropped)
+The zero-frame item is the degenerate case of this. ... ok
+test_a_silenced_channel_is_detected (tests.test_hmp5r2.RuntimeAudibility.test_a_silenced_channel_is_detected)
+The gate's own discrimination, and the argument for isolation. ... ok
+test_sc08_the_right_instrument_on_initial_playback (tests.test_hmp5r2.RuntimeAudibility.test_sc08_the_right_instrument_on_initial_playback)
+SC-08. The first pass must sound, on every channel that should. ... ok
+test_sc09_still_sounding_after_the_first_loop_return (tests.test_hmp5r2.RuntimeAudibility.test_sc09_still_sounding_after_the_first_loop_return)
+SC-09. Two passes are rendered; the second must sound too. ... ok
+test_sc10_still_sounding_across_repeated_returns (tests.test_hmp5r2.RuntimeAudibility.test_sc10_still_sounding_across_repeated_returns)
+SC-10. Three passes: a channel may not fade out over time. ... ok
+test_sc11_both_pulse_channels_are_audible (tests.test_hmp5r2.RuntimeAudibility.test_sc11_both_pulse_channels_are_audible) ... ok
+test_sc12_triangle_and_noise_are_audible (tests.test_hmp5r2.RuntimeAudibility.test_sc12_triangle_and_noise_are_audible) ... ok
+test_sc13_intentional_silence_is_not_reported (tests.test_hmp5r2.RuntimeAudibility.test_sc13_intentional_silence_is_not_reported)
+SC-13 at runtime: the gate must stay quiet about intended quiet. ... ok
+test_no_rom_enables_a_mapper_irq (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_enables_a_mapper_irq) ... ok
+test_no_rom_leaves_the_apu_frame_irq_enabled (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_leaves_the_apu_frame_irq_enabled) ... ok
+test_no_rom_reads_ppudata_with_the_dmc_enabled (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_reads_ppudata_with_the_dmc_enabled) ... ok
+test_no_rom_touches_the_forbidden_register_ranges (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_touches_the_forbidden_register_ranges) ... ok
+test_no_rom_writes_prg_ram (tests.test_toolkit.EmulatedHardwareContract.test_no_rom_writes_prg_ram) ... ok
+test_the_famistudio_build_programs_the_intended_pitches (tests.test_toolkit.EmulatedPlaybackPitch.test_the_famistudio_build_programs_the_intended_pitches) ... ok
+test_the_nmtc_build_programs_the_intended_pitches (tests.test_toolkit.EmulatedPlaybackPitch.test_the_nmtc_build_programs_the_intended_pitches) ... ok
+test_the_two_engines_agree_on_the_first_note_of_the_same_score (tests.test_toolkit.EmulatedPlaybackPitch.test_the_two_engines_agree_on_the_first_note_of_the_same_score) ... ok
+test_no_measured_window_was_interrupted_by_an_nmi (tests.test_toolkit.EmulatedUpdateCost.test_no_measured_window_was_interrupted_by_an_nmi)
+If one ever is, every cycle figure in the report is wrong. ... ok
+test_the_null_candidate_costs_only_its_return (tests.test_toolkit.EmulatedUpdateCost.test_the_null_candidate_costs_only_its_return) ... ok
+test_the_stress_workloads_first_call_is_reported_separately (tests.test_toolkit.EmulatedUpdateCost.test_the_stress_workloads_first_call_is_reported_separately)
+Initialisation is measured and judged apart from steady playback. ... ok
+test_every_vendored_third_party_component_carries_its_licence (tests.test_toolkit.HostArtifacts.test_every_vendored_third_party_component_carries_its_licence) ... ok
+test_no_benchmark_material_uses_a_commercial_soundtrack (tests.test_toolkit.HostArtifacts.test_no_benchmark_material_uses_a_commercial_soundtrack)
+HMP-0 section 12: original diagnostic music only. ... ok
+test_the_benchmark_build_is_deterministic (tests.test_toolkit.HostArtifacts.test_the_benchmark_build_is_deterministic)
+A second build of the same sources produces the same bytes. ... ok
+test_the_upstream_demo_songs_were_not_vendored (tests.test_toolkit.HostArtifacts.test_the_upstream_demo_songs_were_not_vendored)
+The three commercial transcriptions live in `SoundEngine/DemoSource` ... ok
+test_the_vendored_famistudio_engine_is_unmodified (tests.test_toolkit.HostArtifacts.test_the_vendored_famistudio_engine_is_unmodified)
+It is configured from outside, so it must never need editing. ... ok
+test_a_foreign_ir_version_is_refused_rather_than_guessed (tests.test_toolkit.HostCanonicalRepresentation.test_a_foreign_ir_version_is_refused_rather_than_guessed) ... ok
+test_an_envelope_value_outside_the_hardware_range_is_refused (tests.test_toolkit.HostCanonicalRepresentation.test_an_envelope_value_outside_the_hardware_range_is_refused) ... ok
+test_the_frame_clock_does_not_accumulate_rounding_error (tests.test_toolkit.HostCanonicalRepresentation.test_the_frame_clock_does_not_accumulate_rounding_error) ... ok
+test_the_ir_round_trips_through_json (tests.test_toolkit.HostCanonicalRepresentation.test_the_ir_round_trips_through_json) ... ok
+test_a_bar_line_catches_music_that_does_not_add_up (tests.test_toolkit.HostCompositionLanguage.test_a_bar_line_catches_music_that_does_not_add_up) ... ok
+test_a_digit_after_a_note_is_a_length_and_the_error_says_so (tests.test_toolkit.HostCompositionLanguage.test_a_digit_after_a_note_is_a_length_and_the_error_says_so) ... ok
+test_a_noise_pitch_outside_the_four_bit_register_is_refused (tests.test_toolkit.HostCompositionLanguage.test_a_noise_pitch_outside_the_four_bit_register_is_refused) ... ok
+test_a_pattern_may_not_be_named_so_it_parses_as_music (tests.test_toolkit.HostCompositionLanguage.test_a_pattern_may_not_be_named_so_it_parses_as_music) ... ok
+test_a_pattern_name_beginning_with_a_note_letter_resolves (tests.test_toolkit.HostCompositionLanguage.test_a_pattern_name_beginning_with_a_note_letter_resolves) ... ok
+test_a_repeat_block_repeats (tests.test_toolkit.HostCompositionLanguage.test_a_repeat_block_repeats) ... ok
+test_a_tie_joins_the_same_pitch_and_refuses_a_different_one (tests.test_toolkit.HostCompositionLanguage.test_a_tie_joins_the_same_pitch_and_refuses_a_different_one) ... ok
+test_an_unknown_instrument_names_the_ones_that_exist (tests.test_toolkit.HostCompositionLanguage.test_an_unknown_instrument_names_the_ones_that_exist) ... ok
+test_an_unterminated_block_is_reported_at_its_opening_line (tests.test_toolkit.HostCompositionLanguage.test_an_unterminated_block_is_reported_at_its_opening_line) ... ok
+test_middle_c_is_midi_sixty (tests.test_toolkit.HostCompositionLanguage.test_middle_c_is_midi_sixty) ... ok
+test_tempo_is_a_property_of_the_score_not_of_a_channel (tests.test_toolkit.HostCompositionLanguage.test_tempo_is_a_property_of_the_score_not_of_a_channel) ... ok
+test_a_note_below_the_eleven_bit_timer_is_refused (tests.test_toolkit.HostFamiStudioEmitter.test_a_note_below_the_eleven_bit_timer_is_refused) ... ok
+test_a_release_without_a_loop_is_refused_with_the_reason (tests.test_toolkit.HostFamiStudioEmitter.test_a_release_without_a_loop_is_refused_with_the_reason) ... ok
+test_a_repeated_value_is_run_length_encoded (tests.test_toolkit.HostFamiStudioEmitter.test_a_repeated_value_is_run_length_encoded) ... ok
+test_a_single_value_envelope_gets_a_long_repeat (tests.test_toolkit.HostFamiStudioEmitter.test_a_single_value_envelope_gets_a_long_repeat) ... ok
+test_an_envelope_value_is_offset_by_one_hundred_and_ninety_two (tests.test_toolkit.HostFamiStudioEmitter.test_an_envelope_value_is_offset_by_one_hundred_and_ninety_two) ... ok
+test_the_recomputed_note_table_matches_the_vendored_one (tests.test_toolkit.HostFamiStudioEmitter.test_the_recomputed_note_table_matches_the_vendored_one)
+The whole index-to-pitch mapping rests on this agreeing. ... ok
+test_vibrato_reproduces_the_engines_own_table (tests.test_toolkit.HostFamiStudioEmitter.test_vibrato_reproduces_the_engines_own_table) ... ok
+test_every_channel_with_events_appears_with_its_internal_name (tests.test_toolkit.HostFamiStudioTextExport.test_every_channel_with_events_appears_with_its_internal_name) ... ok
+test_every_pattern_declared_is_also_instanced (tests.test_toolkit.HostFamiStudioTextExport.test_every_pattern_declared_is_also_instanced) ... ok
+test_it_declares_famistudio_tempo_mode (tests.test_toolkit.HostFamiStudioTextExport.test_it_declares_famistudio_tempo_mode) ... ok
+test_middle_c_is_named_c4 (tests.test_toolkit.HostFamiStudioTextExport.test_middle_c_is_named_c4) ... ok
+test_a_pitch_envelope_is_refused (tests.test_toolkit.HostNmtcEmitter.test_a_pitch_envelope_is_refused) ... ok
+test_an_unsupported_feature_is_refused_rather_than_dropped (tests.test_toolkit.HostNmtcEmitter.test_an_unsupported_feature_is_refused_rather_than_dropped) ... ok
+test_the_benchmarks_nmtc_can_and_cannot_play_are_the_documented_ones (tests.test_toolkit.HostNmtcEmitter.test_the_benchmarks_nmtc_can_and_cannot_play_are_the_documented_ones) ... ok
+test_the_period_table_is_generated_from_the_documented_formula (tests.test_toolkit.HostNmtcEmitter.test_the_period_table_is_generated_from_the_documented_formula) ... ok
+
+----------------------------------------------------------------------
+Ran 398 tests in 976.183s
+
+OK (skipped=1)
+
+SKIPPED (1):
+  tests.test_hmp5.HostFamiStudioTextImport.test_an_ir_revision_builds_through_the_same_pipeline: no revision present
+
+A qualification run must report zero skips (HMP-2 section 15).
+
+=== QUALIFICATION COMPLETE ===
+FamiStudio interoperability is FORMAT-VERIFIED only: the application
+has not been executed. See docs/evidence/hmp4/WP_A_BLOCKED.json.
+No skipped test may be accepted: check the suite's own skip report.

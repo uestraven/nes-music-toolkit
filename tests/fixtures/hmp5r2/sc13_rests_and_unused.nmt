@@ -1,0 +1,51 @@
+; HMP-5-R2 regression fixture SC-13 -- NOT a production composition.
+; The negative control for the audibility gate: PULSE2 rests for a whole section ON PURPOSE and the noise channel is not used at all. Neither may be reported as a defect, or the gate is a nuisance that gets switched off.
+#FORMAT 3
+#TITLE "SC-13 intentional rests and unused channels"
+#ASSET_ID "hmp5r2-sc13"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#IMPORT instruments
+
+@pattern p1a
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern p1b
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern p2a
+  o4 c4 e4 g4 e4 |
+end
+
+@pattern p2b
+  o4 d4 f4 a4 f4 |
+end
+
+@pattern tri_a
+  o2 c4 g4 c4 g4 |
+end
+
+@pattern nz_a
+  r4 n2%24 r8 r4 n2%24 r8 |
+end
+
+@pattern silent_bar
+  r1 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  p1a p1b
+PULSE2:
+  @harmony.warm
+  $
+  silent_bar silent_bar
+  p2a p2b
+TRIANGLE:
+  @bass.sustained
+  $
+  tri_a tri_a tri_a tri_a

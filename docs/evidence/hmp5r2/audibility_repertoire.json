@@ -1,0 +1,1497 @@
+{
+  "gate": "silent-channel audibility",
+  "loops": 2,
+  "compositions": [
+    {
+      "source": "music/bench1_quartet.nmt",
+      "title": "Diagnostic 1: Quartet",
+      "loop_frame": 0,
+      "length_frames": 481,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 481,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 481,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 481,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 18,
+          "length_frames": 481,
+          "sounding_blocks": 8,
+          "blocks": 9
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.248505,
+        "pulse2": 0.194763,
+        "triangle": 0.161407,
+        "noise": 0.115356
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/bench2_envelopes.nmt",
+      "title": "Diagnostic 2: Envelopes",
+      "loop_frame": 0,
+      "length_frames": 481,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 481,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 481,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 481,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 18,
+          "length_frames": 481,
+          "sounding_blocks": 8,
+          "blocks": 9
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.327423,
+        "pulse2": 0.32251,
+        "triangle": 0.160034,
+        "noise": 0.212677
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/bench3_patterns.nmt",
+      "title": "Diagnostic 3: Patterns",
+      "loop_frame": 0,
+      "length_frames": 874,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 64,
+          "length_frames": 874,
+          "sounding_blocks": 15,
+          "blocks": 15
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 874,
+          "sounding_blocks": 15,
+          "blocks": 15
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 874,
+          "sounding_blocks": 15,
+          "blocks": 15
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.261505,
+        "triangle": 0.16153,
+        "noise": 0.130676
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/bench4_vibrato.nmt",
+      "title": "Diagnostic 4: Vibrato",
+      "loop_frame": 0,
+      "length_frames": 1154,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 14,
+          "length_frames": 1154,
+          "sounding_blocks": 19,
+          "blocks": 20
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 14,
+          "length_frames": 1154,
+          "sounding_blocks": 19,
+          "blocks": 20
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1154,
+          "sounding_blocks": 20,
+          "blocks": 20
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.218048,
+        "pulse2": 0.219238,
+        "triangle": 0.160675
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/bench6_stress.nmt",
+      "title": "Diagnostic 6: Stress",
+      "loop_frame": 0,
+      "length_frames": 385,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 64,
+          "length_frames": 385,
+          "sounding_blocks": 7,
+          "blocks": 7
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 64,
+          "length_frames": 385,
+          "sounding_blocks": 7,
+          "blocks": 7
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 385,
+          "sounding_blocks": 7,
+          "blocks": 7
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 64,
+          "length_frames": 385,
+          "sounding_blocks": 7,
+          "blocks": 7
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.316772,
+        "pulse2": 0.238556,
+        "triangle": 0.180695,
+        "noise": 0.208832
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/bench7_expression.nmt",
+      "title": "Diagnostic 7: Expression",
+      "loop_frame": 0,
+      "length_frames": 433,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 433,
+          "sounding_blocks": 8,
+          "blocks": 8
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 433,
+          "sounding_blocks": 8,
+          "blocks": 8
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 433,
+          "sounding_blocks": 8,
+          "blocks": 8
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.318909,
+        "pulse2": 0.307251,
+        "triangle": 0.158752
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/bench8_relative.nmt",
+      "title": "Diagnostic 8: Relative",
+      "loop_frame": 0,
+      "length_frames": 512,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 512,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 512,
+          "sounding_blocks": 9,
+          "blocks": 9
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.256897,
+        "triangle": 0.137695
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/demo_battle.nmt",
+      "title": "Clash of Banners",
+      "loop_frame": 0,
+      "length_frames": 768,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 52,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 48,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 64,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.315521,
+        "pulse2": 0.176575,
+        "triangle": 0.191345,
+        "noise": 0.212952
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/demo_character.nmt",
+      "title": "What the River Took",
+      "loop_frame": 0,
+      "length_frames": 1536,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 1536,
+          "sounding_blocks": 26,
+          "blocks": 26
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 56,
+          "length_frames": 1536,
+          "sounding_blocks": 26,
+          "blocks": 26
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 12,
+          "length_frames": 1536,
+          "sounding_blocks": 26,
+          "blocks": 26
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.207672,
+        "pulse2": 0.34668,
+        "triangle": 0.162231
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/demo_dungeon.nmt",
+      "title": "Beneath the Vaults",
+      "loop_frame": 0,
+      "length_frames": 1152,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1152,
+          "sounding_blocks": 20,
+          "blocks": 20
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1152,
+          "sounding_blocks": 20,
+          "blocks": 20
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 1152,
+          "sounding_blocks": 19,
+          "blocks": 20
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1152,
+          "sounding_blocks": 7,
+          "blocks": 20
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.211853,
+        "pulse2": 0.154388,
+        "triangle": 0.177368,
+        "noise": 0.202545
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/demo_overworld.nmt",
+      "title": "The Long Road",
+      "loop_frame": 0,
+      "length_frames": 1024,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 39,
+          "length_frames": 1024,
+          "sounding_blocks": 18,
+          "blocks": 18
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 1024,
+          "sounding_blocks": 14,
+          "blocks": 18
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 1024,
+          "sounding_blocks": 18,
+          "blocks": 18
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 1024,
+          "sounding_blocks": 18,
+          "blocks": 18
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.279877,
+        "pulse2": 0.340088,
+        "triangle": 0.191437,
+        "noise": 0.216644
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/demo_village.nmt",
+      "title": "Hearthlight",
+      "loop_frame": 0,
+      "length_frames": 1280,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 40,
+          "length_frames": 1280,
+          "sounding_blocks": 21,
+          "blocks": 22
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1280,
+          "sounding_blocks": 22,
+          "blocks": 22
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 1280,
+          "sounding_blocks": 22,
+          "blocks": 22
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 1280,
+          "sounding_blocks": 22,
+          "blocks": 22
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.168152,
+        "pulse2": 0.174622,
+        "triangle": 0.191345,
+        "noise": 0.039093
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/demo_wayfarer.nmt",
+      "title": "The Wayfarer's Road",
+      "loop_frame": 0,
+      "length_frames": 1024,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 47,
+          "length_frames": 1024,
+          "sounding_blocks": 17,
+          "blocks": 18
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 15,
+          "length_frames": 1024,
+          "sounding_blocks": 16,
+          "blocks": 18
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 1024,
+          "sounding_blocks": 17,
+          "blocks": 18
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 34,
+          "length_frames": 1024,
+          "sounding_blocks": 18,
+          "blocks": 18
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.284393,
+        "pulse2": 0.181702,
+        "triangle": 0.217102,
+        "noise": 0.144958
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001_01_periodI.nmt",
+      "title": "The Watermill Village -- Period I",
+      "loop_frame": 0,
+      "length_frames": 4608,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 108,
+          "length_frames": 4608,
+          "sounding_blocks": 70,
+          "blocks": 77
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 130,
+          "length_frames": 4608,
+          "sounding_blocks": 76,
+          "blocks": 77
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 118,
+          "length_frames": 4608,
+          "sounding_blocks": 77,
+          "blocks": 77
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 56,
+          "length_frames": 4608,
+          "sounding_blocks": 68,
+          "blocks": 77
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.171112,
+        "pulse2": 0.339691,
+        "triangle": 0.220551,
+        "noise": 0.040924
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001_02_periodII.nmt",
+      "title": "The Watermill Village -- Period II",
+      "loop_frame": 0,
+      "length_frames": 4928,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 104,
+          "length_frames": 4928,
+          "sounding_blocks": 82,
+          "blocks": 83
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 48,
+          "length_frames": 4928,
+          "sounding_blocks": 82,
+          "blocks": 83
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 57,
+          "length_frames": 4928,
+          "sounding_blocks": 81,
+          "blocks": 83
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 20,
+          "length_frames": 4928,
+          "sounding_blocks": 35,
+          "blocks": 83
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.320465,
+        "pulse2": 0.176971,
+        "triangle": 0.181122,
+        "noise": 0.042053
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001_03_periodIII.nmt",
+      "title": "The Watermill Village -- Period III",
+      "loop_frame": 0,
+      "length_frames": 4096,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 4096,
+          "sounding_blocks": 56,
+          "blocks": 69
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 22,
+          "length_frames": 4096,
+          "sounding_blocks": 60,
+          "blocks": 69
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 14,
+          "length_frames": 4096,
+          "sounding_blocks": 67,
+          "blocks": 69
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.205048,
+        "pulse2": 0.176575,
+        "triangle": 0.173157
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candA_p1.nmt",
+      "title": "Barley and Rain -- Period I",
+      "loop_frame": 0,
+      "length_frames": 768,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 25,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 768,
+          "sounding_blocks": 13,
+          "blocks": 13
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.324921,
+        "pulse2": 0.330597,
+        "triangle": 0.199005,
+        "noise": 0.078064
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candA_p2.nmt",
+      "title": "Barley and Rain -- Period II",
+      "loop_frame": 0,
+      "length_frames": 1368,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 39,
+          "length_frames": 1368,
+          "sounding_blocks": 23,
+          "blocks": 23
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 39,
+          "length_frames": 1368,
+          "sounding_blocks": 23,
+          "blocks": 23
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 1368,
+          "sounding_blocks": 23,
+          "blocks": 23
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 1368,
+          "sounding_blocks": 23,
+          "blocks": 23
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.17569,
+        "pulse2": 0.174805,
+        "triangle": 0.231018,
+        "noise": 0.043274
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candA_p3.nmt",
+      "title": "Barley and Rain -- Period III",
+      "loop_frame": 0,
+      "length_frames": 1440,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 19,
+          "length_frames": 1440,
+          "sounding_blocks": 20,
+          "blocks": 24
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 7,
+          "length_frames": 1440,
+          "sounding_blocks": 21,
+          "blocks": 24
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1440,
+          "sounding_blocks": 24,
+          "blocks": 24
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.205933,
+        "pulse2": 0.158417,
+        "triangle": 0.156738
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candB_p1.nmt",
+      "title": "The Wide Years -- Period I",
+      "loop_frame": 0,
+      "length_frames": 1088,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 30,
+          "length_frames": 1088,
+          "sounding_blocks": 19,
+          "blocks": 19
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 1088,
+          "sounding_blocks": 19,
+          "blocks": 19
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 1088,
+          "sounding_blocks": 19,
+          "blocks": 19
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 64,
+          "length_frames": 1088,
+          "sounding_blocks": 19,
+          "blocks": 19
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.169525,
+        "pulse2": 0.336731,
+        "triangle": 0.220154,
+        "noise": 0.07901
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candB_p2.nmt",
+      "title": "The Wide Years -- Period II",
+      "loop_frame": 0,
+      "length_frames": 2016,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 43,
+          "length_frames": 2016,
+          "sounding_blocks": 33,
+          "blocks": 34
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 34,
+          "length_frames": 2016,
+          "sounding_blocks": 34,
+          "blocks": 34
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 27,
+          "length_frames": 2016,
+          "sounding_blocks": 34,
+          "blocks": 34
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 2016,
+          "sounding_blocks": 34,
+          "blocks": 34
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.328613,
+        "pulse2": 0.167847,
+        "triangle": 0.179199,
+        "noise": 0.038757
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candB_p3.nmt",
+      "title": "The Wide Years -- Period III",
+      "loop_frame": 0,
+      "length_frames": 2048,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 25,
+          "length_frames": 2048,
+          "sounding_blocks": 32,
+          "blocks": 35
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 7,
+          "length_frames": 2048,
+          "sounding_blocks": 29,
+          "blocks": 35
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 2048,
+          "sounding_blocks": 35,
+          "blocks": 35
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.204712,
+        "pulse2": 0.178711,
+        "triangle": 0.168396
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candC_p1.nmt",
+      "title": "Old Stones, Still Water -- Period I",
+      "loop_frame": 0,
+      "length_frames": 672,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 20,
+          "length_frames": 672,
+          "sounding_blocks": 12,
+          "blocks": 12
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 672,
+          "sounding_blocks": 11,
+          "blocks": 12
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 24,
+          "length_frames": 672,
+          "sounding_blocks": 12,
+          "blocks": 12
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 16,
+          "length_frames": 672,
+          "sounding_blocks": 12,
+          "blocks": 12
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.319916,
+        "pulse2": 0.315216,
+        "triangle": 0.21402,
+        "noise": 0.071808
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candC_p2.nmt",
+      "title": "Old Stones, Still Water -- Period II",
+      "loop_frame": 0,
+      "length_frames": 1728,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 38,
+          "length_frames": 1728,
+          "sounding_blocks": 29,
+          "blocks": 29
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 48,
+          "length_frames": 1728,
+          "sounding_blocks": 29,
+          "blocks": 29
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 9,
+          "length_frames": 1728,
+          "sounding_blocks": 29,
+          "blocks": 29
+        },
+        "noise": {
+          "channel": "noise",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 8,
+          "length_frames": 1728,
+          "sounding_blocks": 11,
+          "blocks": 29
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.319916,
+        "pulse2": 0.34552,
+        "triangle": 0.179779,
+        "noise": 0.032898
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    },
+    {
+      "source": "music/mus001a_candC_p3.nmt",
+      "title": "Old Stones, Still Water -- Period III",
+      "loop_frame": 0,
+      "length_frames": 1728,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 15,
+          "length_frames": 1728,
+          "sounding_blocks": 25,
+          "blocks": 29
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 7,
+          "length_frames": 1728,
+          "sounding_blocks": 26,
+          "blocks": 29
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 5,
+          "length_frames": 1728,
+          "sounding_blocks": 29,
+          "blocks": 29
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.20575,
+        "pulse2": 0.162903,
+        "triangle": 0.179779
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    }
+  ],
+  "verdict": "PASSED"
+}

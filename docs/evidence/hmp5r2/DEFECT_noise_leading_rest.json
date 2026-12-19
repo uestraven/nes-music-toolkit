@@ -1,0 +1,38 @@
+{
+  "defect": "a noise phrase whose first row is a rest renders the whole NSF silent",
+  "found_by": "the HMP-5-R2 silent-channel audibility gate, on its first run against its own fixtures",
+  "status": "REPORTED, NOT CORRECTED",
+  "why_not_corrected": [
+    "It is not the instrument-initialization defect HMP-5-R2 authorizes correction of. The compiled data is BYTE-IDENTICAL before and after the HMP-5-R2 compiler correction, so the correction neither caused it nor masks it.",
+    "The same music data plays correctly through the ROM harness and fails only through the NSF path, so the cause is not established to be in the compiler at all.",
+    "HMP-4 section 4 forbids modification of the vendored FamiStudio Sound Engine without escalation, and the evidence does not yet exclude the engine or the NSF entry shim."
+  ],
+  "severity": "high where it occurs -- total silence on every channel, with no diagnostic",
+  "production_impact": {
+    "approved_compositions_affected": "none observed; see build/gen/audibility_repertoire.json for the measured sweep",
+    "mus001_01_periodI": "fully audible on all four channels (solo peaks pulse1 5724, pulse2 11123, triangle 7227, noise 1328) although its noise part also opens on a rest, so the trigger is narrower than 'a leading rest' alone"
+  },
+  "reproduction": {
+    "fixture": "tests/fixtures/hmp5r2/defect_noise_leading_rest.nmt",
+    "construction": "tests/fixtures/hmp5r2/sc11_pulses_audible.nmt, which renders at peak 10213, plus a noise channel whose pattern is `r4 n2 n2 n2 |`",
+    "result": "full mix peak 0; every sample of 176400 is digital zero at 11025 Hz over 8 s",
+    "minimal_pair": {
+      "works": "`n2 n2 n2 r4 |` -- the same bar with the rest LAST: peak 10213",
+      "fails": "`r4 n2 n2 n2 |` -- the rest FIRST: peak 0",
+      "also_works": "`n2%24 n2%24 ... |` -- eighth-note strokes throughout: peak 10718"
+    },
+    "emitted_difference": "the only difference between the two assemblies is the noise phrase and the loop-inlined copy of it: `.byte $00, $B9, $21, $9B, $00, $9B, $00, $B9, $21, $9B, $00, $9B` (12 rows) against `.byte $21, $B9, $21, $B9, $21, $B9, $21, $B9` (8 rows). The instrument table, the envelope pool, the other three channel streams and the song header are identical.",
+    "control": "tests/fixtures/hmp5r2/defect_noise_leading_rest_control.nmt",
+    "note": "kept outside build/, which `make qualify` deletes: a reproduction that does not survive the gate is not a reproduction"
+  },
+  "what_was_excluded": {
+    "the_compiler_correction": "emission is byte-identical to the pre-correction compiler at 9c5507d for this fixture and for every other composition measured",
+    "a_hung_or_crashed_engine": "the same data in the bench ROM runs 146 update calls in 150 frames at a worst case of 3137 cycles and a mean of 1556, writes $4015 = $0F, and drives $400C/$400E normally. The engine terminates and the budget is unremarkable.",
+    "an_emulator_diagnostic": "gme_warning() returns NULL for both the working and the failing NSF, so the backend believes it played the track",
+    "NSF_size_or_layout": "both NSFs are exactly 3135 bytes and declare the same five voices",
+    "the_frame_grid_or_tempo": "the failure persists with #FRAME_GRID on at 100 BPM, which is the configuration the approved MUS-001-B arrangements use",
+    "loop_inlining": "the channel-stream head is identical with inline_at_loop on and off"
+  },
+  "next_step_if_authorized": "bisect the NSF entry path against the ROM path -- they differ in nsf_entry.s versus header.s -- and trace the NSF's init and play routines in the verification emulator rather than in Game Music Emu, which reports nothing.",
+  "coverage": "tests/fixtures/hmp5r2/sc12_triangle_noise_audible.nmt deliberately opens its noise part on a stroke so that SC-12 measures instrument initialization on the triangle and noise channels rather than this unrelated failure."
+}

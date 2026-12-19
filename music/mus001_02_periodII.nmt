@@ -1,0 +1,312 @@
+; ----------------------------------------------------------------------------
+; MUS-001-02 -- THE WATERMILL VILLAGE, PERIOD II: The Place We Call Home
+; The principal arrangement.
+;
+; ORIGINAL COMPOSITION. Developed from the Executive-selected Candidate B,
+; "The Wide Years" (MUS-001-A, asset mus001a-candB-p2). Artistic candidate
+; pending Executive acceptance; not approved soundtrack canon.
+;
+; THE APPROVED MOTIF, preserved exactly:
+;
+;     E5    D5    C5    A4
+;     ~.    ~     ~     ~        dotted quarter, eighth, quarter, quarter
+;     3     2     1     6        scale degrees in C major
+;
+; The stepwise descent 3-2-1 and the FALLING THIRD onto degree 6 are the
+; approved identity and are never altered. Degree 6 is the hinge: it is the
+; note Period III flattens.
+;
+; The motif is stated at bars 1, 5, 9, 25 and its contour returns at 7 and 23.
+; Every pitch and duration in those statements is byte-identical to the
+; approved MUS-001-A source.
+;
+; STRUCTURE -- 28 bars, 82 s, a single dynamic arc with an abbreviated return.
+;
+;   A    bars  1- 8   statement. Royal Road IV-V-iii-vi, then IV-V-I6-vi7.
+;   A'   bars  9-16   intensification. The approved IV-V-III7-vi variation,
+;                     the G# resolving up onto A5 -- the melodic summit --
+;                     then the ii-V-I cadence and a link on E7/G#.
+;   B    bars 17-24   CONTRAST. The Royal Road in RETROGRADE (vi-iii-IV-V),
+;                     a lower register, a sustained string bed in place of the
+;                     counter-voice, and no percussion at all. Bar 22 is the
+;                     borrowed iv.
+;   A''  bars 25-28   abbreviated return. The motif, the only full cadence,
+;                     and a quarter-rest breath into the loop.
+;
+; HARMONY, bar by bar
+;    1 Fmaj7   2 G7     3 Em      4 Am
+;    5 Fmaj7   6 G7     7 C/E     8 Am7
+;    9 Fmaj7  10 G7    11 E7     12 Am
+;   13 Dm7    14 G7    15 C      16 E7/G#
+;   17 Am7    18 Em7   19 Fmaj7  20 G7
+;   21 Am7    22 Fm6   23 C/G    24 G7
+;   25 Fmaj7  26 G7    27 C      28 G7   -> loop to bar 1
+;
+; The Royal Road is DEVELOPED rather than repeated: stated forward (1-4),
+; varied with the secondary dominant of vi (9-12), and run in retrograde
+; (17-20). Bar 7 is I in first inversion, bar 16 is E7 in first inversion so
+; its G# bass rises a semitone into bar 17, and bars 23-24 sit on a G pedal.
+;
+; BAR 22 IS THE STRUCTURAL CENTRE OF THE WHOLE FAMILY. Fm6 is iv borrowed from
+; C minor, and the melody takes its Ab5 -- the FLAT SIXTH. That is the exact
+; scale degree Period III flattens permanently. For one bar, inside the
+; prosperous village, the ruined village's defining note sounds and passes.
+; This is how the Period III arrangement is made recognisable in advance.
+;
+; CHANNELS
+;   PULSE1    lead.clear      the melody. Sustain 15, so it carries.
+;   PULSE2    harmony.warm    a true counter-voice in A, A' and A''. Capped at
+;                             volume 9, so it cannot mask the lead. It ENTERS
+;                             ON BEAT TWO in every bar: the downbeat belongs to
+;                             the melody and the bass, which keeps three
+;                             channels from attacking the same frame.
+;             pad.strings     bars 17-24 only -- a dynamic instrument change
+;                             that gives the contrasting section its own colour.
+;   TRIANGLE  bass.sustained  half-note roots and fifths, with the inversions
+;                             above and a walking quarter into phrase joins.
+;   NOISE     perc.tick       ONE soft stroke on beat three. Absent entirely in
+;                             bars 17-24. No kick, no snare, nowhere.
+; ----------------------------------------------------------------------------
+#FORMAT 3
+#TITLE "The Watermill Village -- Period II"
+#AUTHOR "Music Composition Agent"
+#ASSET_ID "mus-001-02"
+#TEMPO 82
+#TIME 4/4
+#KEY "C major"
+#TICKS_PER_BEAT 48
+#FRAME_GRID on
+#IMPORT instruments
+#NOTE "MUS-001-02. Developed from approved Candidate B. Artistic candidate pending Executive acceptance."
+#NOTE "Approved motif preserved exactly: 3-2-1 then a falling third onto degree 6, dotted-quarter upbeat."
+#NOTE "Royal Road developed: forward (1-4), secondary-dominant variation (9-12), retrograde (17-20). Bar 22 is the borrowed iv carrying the flat sixth."
+
+; ============================ MELODY ========================================
+
+; Bars 1-4. THE APPROVED MOTIF and the approved answer, climb and settle.
+@pattern mel_a1
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+  o5 g4. f8 e4 d4 |
+  o5 c4. o4 b8 a2 |
+end
+
+; Bars 5-8. The motif again; bar 6 reaches F5. Bar 7 restates the motif's
+; contour over the tonic in first inversion, with the falling third widened to
+; a falling fourth -- the variant that makes the real interval audible.
+@pattern mel_a2
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 f4 |
+  o5 e4. d8 c4 o4 g4 |
+  o4 a2. o5 c4 |
+end
+
+; Bars 9-12. The approved secondary-dominant variation. G#5 is the brightest
+; note in the arrangement and resolves up a semitone onto A5, held three beats:
+; the note the first phrase resigned itself to, now the summit.
+@pattern mel_a3
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 f4 |
+  o5 g+4. f+8 e4 g+4 |
+  o5 a2. g4 |
+end
+
+; Bars 13-16. The approved cadence material, then a descending link whose G#4
+; rises a semitone into the contrasting section -- the bar-11 gesture again,
+; an octave down and in the bass.
+@pattern mel_a4
+  o5 f4. e8 d4 c4 |
+  o4 b4. o5 d8 f4 e4 |
+  o5 e4. d8 c2 |
+  o5 e4. d8 o4 b4 g+4 |
+end
+
+; Bars 17-20. CONTRAST. A secondary melody built from the motif's falling
+; third: bar 18 is two of them in succession (D-B, B-G). Lower register, wider
+; phrasing, rising and falling in alternation against the retrograde harmony.
+@pattern mel_b1
+  o4 a4. o5 c8 e4 d4 |
+  o5 e4. d8 o4 b4 g4 |
+  o4 a4. o5 c8 f4 e4 |
+  o5 d4. c8 o4 b4 g4 |
+end
+
+; Bars 21-24. The climb reaches G5, and then bar 22 takes the BORROWED Ab5.
+; Bar 23 answers it with the motif's contour over I, as if nothing happened.
+@pattern mel_b2
+  o4 a4. o5 c8 e4 g4 |
+  o5 a-4. g8 f4 d4 |
+  o5 e4. d8 c4 o4 g4 |
+  o4 b4. o5 d8 f4 e4 |
+end
+
+; Bars 25-28. The motif returns, the arrangement cadences onto the tonic for
+; the only time, and leaves on the dominant with a quarter-rest breath.
+@pattern mel_out
+  o5 e4. d8 c4 o4 a4 |
+  o4 b4. o5 c8 d4 e4 |
+  o5 e4. d8 c2 |
+  o4 b4. o5 c8 d4 r4 |
+end
+
+PULSE1:
+  @lead.clear
+  $
+  mel_a1 mel_a2 mel_a3 mel_a4
+  mel_b1 mel_b2
+  mel_out
+
+; ============================ COUNTER-VOICE =================================
+; Every bar opens with a quarter rest. That is deliberate and it is doing two
+; jobs: musically it lets the melody own each downbeat and makes the inner
+; voice answer rather than accompany, and technically it keeps this channel
+; from starting a note on the same frame as the melody and the bass.
+
+; EVERY instrument selection on this channel is written INLINE, inside the
+; pattern, immediately before the material it applies to -- the idiom
+; demo_overworld uses for its two-instrument noise channel. A bare
+; channel-level `@instrument` item between pattern calls emits no instrument
+; byte at all on a channel that uses more than one instrument, and the channel
+; renders SILENT. See the review package's escalation section.
+@pattern ctr_a1
+  r4 @harmony.warm o4 a2 g4 |
+  r4 o4 g2 f4 |
+  r4 o4 g2 b4 |
+  r4 o4 e2 c4 |
+end
+
+@pattern ctr_a2
+  r4 o4 a2 g4 |
+  r4 o4 g2 f4 |
+  r4 o4 c2 e4 |
+  r4 o4 e4 g4 e4 |
+end
+
+; Bar 11 falls B4-A4-G#4 so the G# arrives in two voices at once; bar 12 rises
+; under the held summit.
+@pattern ctr_a3
+  r4 o4 a2 g4 |
+  r4 o4 g2 f4 |
+  r4 o4 b2 g+4 |
+  r4 o4 a2 o5 e4 |
+end
+
+@pattern ctr_a4
+  r4 o4 d2 a4 |
+  r4 o4 g2 f4 |
+  r4 o4 c2 e4 |
+  r4 o4 b2 g+4 |
+end
+
+; Bars 17-24: pad.strings. One swelled note per bar instead of a moving line --
+; the contrasting section's texture as well as its harmony.
+@pattern pad_b1
+  r4 @pad.strings o4 c2. |
+  r4 o4 d2. |
+  r4 o4 c2. |
+  r4 o4 f2. |
+end
+
+; Bar 22 doubles the borrowed Ab in the inner voice.
+@pattern pad_b2
+  r4 o4 e2. |
+  r4 o4 a-2. |
+  r4 o4 g2. |
+  r4 o4 f2. |
+end
+
+@pattern ctr_out
+  r4 @harmony.warm o4 a2 g4 |
+  r4 o4 g2 f4 |
+  r4 o4 c2 e4 |
+  r4 o4 d2 r4 |
+end
+
+PULSE2:
+  ctr_a1 ctr_a2 ctr_a3 ctr_a4
+  pad_b1 pad_b2
+  ctr_out
+
+; ============================ BASS ==========================================
+; Half-note roots and fifths. Bar 4 and bar 12 walk a quarter into the next
+; phrase; bar 7 is the first inversion of I, bar 16 the first inversion of E7,
+; and bars 23-24 hold a G pedal -- a repeated pitch on bass.sustained rewrites
+; no register, so those two bars sound as one continuous tone.
+
+@pattern bass_a1
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+  o2 e2 b2 |
+  o2 a2 o3 e4 o2 g4 |
+end
+
+@pattern bass_a2
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+  o2 e2 b2 |
+  o2 a2 o3 e2 |
+end
+
+@pattern bass_a3
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+  o2 e2 b2 |
+  o2 a2 o3 e4 o2 a4 |
+end
+
+@pattern bass_a4
+  o2 d2 a2 |
+  o2 g2 o3 d2 |
+  o3 c2 o2 g2 |
+  o2 g+2 b2 |
+end
+
+@pattern bass_b1
+  o2 a2 o3 e2 |
+  o2 e2 b2 |
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+end
+
+@pattern bass_b2
+  o2 a2 o3 e2 |
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+  o2 g2 o3 d2 |
+end
+
+@pattern bass_out
+  o2 f2 o3 c2 |
+  o2 g2 o3 d2 |
+  o3 c2 o2 g2 |
+  o2 g2 r2 |
+end
+
+TRIANGLE:
+  @bass.sustained
+  bass_a1 bass_a2 bass_a3 bass_a4
+  bass_b1 bass_b2
+  bass_out
+
+; ============================ PERCUSSION ====================================
+; One soft stroke on beat three and nothing else. It is a heartbeat, not a
+; beat: at this tempo it falls once every three seconds. Bars 17-24 have none
+; at all, so the contrasting section is the quietest thing in the piece.
+
+@pattern tick_bar
+  r2 n2%48 r4 |
+end
+
+@pattern tick_four
+  tick_bar tick_bar tick_bar tick_bar
+end
+
+@pattern tick_silent_eight
+  r1 | r1 | r1 | r1 | r1 | r1 | r1 | r1 |
+end
+
+NOISE:
+  @perc.tick
+  tick_four tick_four tick_four tick_four
+  tick_silent_eight
+  tick_four
