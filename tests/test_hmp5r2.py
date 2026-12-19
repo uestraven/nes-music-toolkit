@@ -453,6 +453,44 @@ class DataMusicalActivity(unittest.TestCase):
         self.assertIn("note_onsets", verify_activity.ACTIVITY_CHECKS)
 
 
+class DataQualificationTerminology(unittest.TestCase):
+    """HMP-5-R2.1 closure: the gate must not understate what was qualified.
+
+    The gate's closing banner said "FORMAT-VERIFIED only: the application has
+    not been executed" for long after an external run had returned artifacts
+    FamiStudio 4.5.5 itself produced. It was stale, it was printed at the end of
+    every qualification run, and nobody noticed because it erred towards
+    claiming LESS. A claim that is too weak is still a wrong claim.
+    """
+
+    def test_the_gate_banner_does_not_deny_the_external_run(self):
+        banner = (ROOT / "Makefile").read_text()
+        self.assertNotIn("has not been executed", banner,
+                         "the banner must not assert the application was "
+                         "never run: it was, externally, on 2026-12-18")
+        self.assertIn("APPLICATION-VERIFIED", banner,
+                      "the banner must say which claim is application level")
+        self.assertIn("FORMAT-VERIFIED", banner,
+                      "and which is format level")
+
+    def test_the_banner_defers_to_the_matrix(self):
+        """A banner is a summary; the matrix is the deliverable."""
+        banner = (ROOT / "Makefile").read_text()
+        self.assertIn("FAMISTUDIO_COMPATIBILITY.md", banner)
+
+    def test_the_two_statuses_describe_different_things(self):
+        """Format level is about the reader; application level is about the
+        application having done it. Neither implies the other."""
+        matrix = (ROOT / "docs/FAMISTUDIO_COMPATIBILITY.md").read_text()
+        self.assertIn("no row in §1 does", matrix,
+                      "per-feature rows must stay FORMAT-VERIFIED")
+        self.assertIn("still never been run here", matrix,
+                      "the environment limitation must stay stated")
+        self.assertIn("run externally", matrix.replace("**", ""),
+                      "and so must the external run that promoted the "
+                      "direction rows")
+
+
 @unittest.skipUnless(HAVE_TOOLCHAIN, "ca65/ld65 needed to build an NSF")
 class RuntimeNsfContainer(unittest.TestCase):
     """HMP-AUDIO-002: the NSF image is correct; the backend is not."""

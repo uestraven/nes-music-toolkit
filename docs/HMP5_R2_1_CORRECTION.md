@@ -327,7 +327,7 @@ as 2,116).
 | Silent-channel gate | 25 compositions | **PASSED**, 0 findings |
 | Musical activity, whole composition | 26 compositions incl. the candidate | **VERIFIED**, 26 of 26 |
 | CPU | 6 demonstrations + 3 MUS-001-B + candidate | all PERIODIC, all production-qualified |
-| Interop round trip | 6 compositions | FORMAT-VERIFIED, 0 failing |
+| Interop round trip (format level — the gate does not run the application) | 6 compositions | FORMAT-VERIFIED, 0 failing |
 | Audio fidelity | 6 demonstrations | FIDELITY CONFIRMED |
 | Diagnostic composition `bench6_stress` | — | **REJECTED** at 4,216 cycles, as designed |
 
@@ -381,15 +381,38 @@ Log: `docs/evidence/hmp5r2/regression_suite.log`.
 ## 12. Remaining qualification limitations
 
 1. **HMP-AUDIO-002 — the audition path can misrepresent a composition as
-   silent.** A composition whose noise channel rests on its first row renders to
-   digital zero through Game Music Emu while the cartridge plays it correctly.
-   No composition in `music/` triggers it. The defect is in the vendored
-   backend; fixing it is not authorized and no safe compiler workaround exists.
-   **A reviewer auditioning such a composition would be shown silence for music
-   that the production artifact plays.**
-2. **FamiStudio interoperability remains FORMAT-VERIFIED only.** The application
-   has not been executed. Unchanged from HMP-4; see
-   `docs/evidence/hmp4/WP_A_BLOCKED.json`.
+   silent.** Recorded as an **open maintenance defect** in
+   `docs/MAINTENANCE_DEFECTS.md`, not closed. A composition whose noise channel
+   rests on its first row renders to digital zero through Game Music Emu while
+   the cartridge plays it correctly. No composition in `music/` triggers it. The
+   defect is in the vendored backend; fixing it is not authorized and no safe
+   compiler workaround exists. **A reviewer auditioning such a composition would
+   be shown silence for music that the production artifact plays** — though the
+   silent-channel gate catches it first, which was measured: pointed at the
+   reproduction fixture the gate returns SILENT_CHANNEL on all three channels.
+2. **FamiStudio interoperability is split, and this report previously stated it
+   wrongly.** The correct position, which `docs/FAMISTUDIO_COMPATIBILITY.md`
+   has carried accurately since HMP-4-R1:
+   - the **round trip this gate runs** is FORMAT-VERIFIED — it checks the
+     canonical representation against FamiStudio's own documented reader and
+     does not run the application;
+   - the application **has never been run in this engineering environment**
+     (GLIBC 2.33 and 2.34 against a host at 2.26, no .NET 8 runtime,
+     installation requires root — `docs/evidence/hmp4/WP_A_BLOCKED.json`);
+   - **authoring direction is APPLICATION-VERIFIED** for three directions, from
+     artifacts FamiStudio 4.5.5 produced in an external run on 2026-12-18 —
+     including playback equivalence, exactly for `demo_village` at 1,657 APU
+     writes each with not one differing. The FamiStudio-authored direction is
+     APPLICATION-VERIFIED **provisional**, because our own periodicity detector
+     classifies its bound as SAMPLED;
+   - **per-feature rows remain FORMAT-VERIFIED**, because one composition's
+     round trip does not qualify each feature individually.
+
+   Earlier drafts of this report, and the gate's closing banner, said
+   "FORMAT-VERIFIED only: the application has not been executed". That was
+   stale from before the external run and **understated the qualification**.
+   Both are corrected, and `tests/test_hmp5r2.py` now pins the banner so the
+   claim cannot drift back.
 3. **`pitches` is NOT APPLICABLE on channels whose instruments modulate pitch.**
    Where an arpeggio or pitch envelope moves the pitch at the attack, the
    programmed period is legitimately not the bare note's, and this verification
@@ -423,3 +446,5 @@ Log: `docs/evidence/hmp5r2/regression_suite.log`.
 | `build/gen/cpu_intro_candidate.json` | the restoration candidate's CPU qualification |
 | `build/hmp5r2/audio002/` | the HMP-AUDIO-002 images, patched variants and wrappers |
 | `build/hmp5r2/auditions/` | corrected MUS-001-B renders with manifest |
+| `docs/MAINTENANCE_DEFECTS.md` | the open maintenance defect register |
+| `docs/evidence/hmp5r2/CLOSURE_PRESERVATION.json` | SHA-256 of every record this work is accepted on, and both MUS-001-01 candidates preserved independently |

@@ -417,8 +417,16 @@ qualify: clean
 	@$(LOCK) "qualify: regression suite" -- $(PY) tests/run_tests.py
 	@echo ""
 	@echo "=== QUALIFICATION COMPLETE ==="
-	@echo "FamiStudio interoperability is FORMAT-VERIFIED only: the application"
-	@echo "has not been executed. See docs/evidence/hmp4/WP_A_BLOCKED.json."
+	@echo "FamiStudio interoperability: THE ROUND TRIP THIS GATE RAN is"
+	@echo "FORMAT-VERIFIED. It checks the canonical representation against"
+	@echo "FamiStudio's own documented reader; it does not run the application"
+	@echo "and cannot here -- see docs/evidence/hmp4/WP_A_BLOCKED.json."
+	@echo "Authoring DIRECTION is APPLICATION-VERIFIED from artifacts the"
+	@echo "application produced in an external run on 2026-12-18, including"
+	@echo "playback equivalence. Per-feature rows stay FORMAT-VERIFIED,"
+	@echo "because one composition's round trip does not qualify each feature."
+	@echo "The matrix, not this banner, is the authority:"
+	@echo "docs/FAMISTUDIO_COMPATIBILITY.md sections 1 and 4b."
 	@echo "No skipped test may be accepted: check the suite's own skip report."
 
 # -----------------------------------------------------------------------------

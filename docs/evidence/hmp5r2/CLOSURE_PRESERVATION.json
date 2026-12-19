@@ -1,0 +1,159 @@
+{
+  "milestone": "HMP-5-R2.1 closure preservation index",
+  "revision": "953d29417a66a3a4e018f839282f505c42fd6fc7",
+  "what_this_is": "A checksum of every record this work is accepted on, so the set can be shown to be complete and unaltered without trusting the directory listing.",
+  "reports": [
+    {
+      "path": "docs/HMP5_R2_CORRECTION.md",
+      "sha256": "87e1f5a073ff80fda131c61a0511e7f46fd22d660a9533ef23cf5c8e07f02bac",
+      "bytes": 23926,
+      "note": "HMP-5-R2 correction report"
+    },
+    {
+      "path": "docs/HMP5_R2_1_CORRECTION.md",
+      "sha256": "12e1c7a5c7caa630c7126fe2da83d9dbdab569a0cac8eff1fcd40aff5c11f87f",
+      "bytes": 22239,
+      "note": "HMP-5-R2.1 consolidated report"
+    },
+    {
+      "path": "docs/MAINTENANCE_DEFECTS.md",
+      "sha256": "c0799ad73cf42e5a819bc2953818b85641c5c0bb4bdf7d8ef91ad3927fb1898c",
+      "bytes": 4503,
+      "note": "open maintenance defect register"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/evidence/hmp5r2/DEFECT_noise_leading_rest.json",
+      "sha256": "e6de60d4e9b43ff8d69e5cd3d9c7681e6758ab8543687c1acd46c47e4c3ae9a4",
+      "bytes": 4250
+    },
+    {
+      "path": "docs/evidence/hmp5r2/HMP_AUDIO_002_ROOT_CAUSE.json",
+      "sha256": "50616e63e7d18ead4f9b7aea7a1c6513c3d4bd0e92b42799bb71f3e44ebd9c78",
+      "bytes": 6039
+    },
+    {
+      "path": "docs/evidence/hmp5r2/PRESERVATION.json",
+      "sha256": "1add19230554c1738fe3e01316d9f07d1021cd79cea5ed55897262bb08082515",
+      "bytes": 3703
+    },
+    {
+      "path": "docs/evidence/hmp5r2/WP_A_ROOT_CAUSE.json",
+      "sha256": "6938c7c6391184e4f7fe36ed00b26a0fa0f9ea40179f34626e0807544c063df6",
+      "bytes": 7422
+    },
+    {
+      "path": "docs/evidence/hmp5r2/WP_C_REGRESSION.json",
+      "sha256": "623ae828d09488a11dabcec0d642513145bf9455946bb42e73a0e55ac5a4f97a",
+      "bytes": 5630
+    },
+    {
+      "path": "docs/evidence/hmp5r2/activity.json",
+      "sha256": "5770d818fb6550b7c93fbe45dbb701eb220277ec8dee9aa4c88712a6c5129847",
+      "bytes": 67083
+    },
+    {
+      "path": "docs/evidence/hmp5r2/audibility_controls.json",
+      "sha256": "28c32cee3499803f995987f05a60cf2f7d3d5630c03cc1c9aa16abe19ea6399c",
+      "bytes": 1318
+    },
+    {
+      "path": "docs/evidence/hmp5r2/audibility_gate.json",
+      "sha256": "cff05b7016a9843481fb974f5d72be1a2fa3143f35526c766abff933f33cfc2b",
+      "bytes": 37907
+    },
+    {
+      "path": "docs/evidence/hmp5r2/audibility_intro_candidate.json",
+      "sha256": "e15a3937f08a349d51e49513fcbc683ef5dd6a72c78dcd565e4a077dde3d505f",
+      "bytes": 1670
+    },
+    {
+      "path": "docs/evidence/hmp5r2/audibility_repertoire.json",
+      "sha256": "7012b1f9276404f8d3945ef0b15a79e1dedf8bd262b25c1b91cd37e5ad065152",
+      "bytes": 37907
+    },
+    {
+      "path": "docs/evidence/hmp5r2/auditions_MANIFEST.json",
+      "sha256": "736523917a01e6cbaa19e1376a585d37c654ec38416970af43ec3281b1db7e41",
+      "bytes": 5779
+    },
+    {
+      "path": "docs/evidence/hmp5r2/cpu_demos_gate.json",
+      "sha256": "55f5d0f9274a0fb67585f306db2b973b29a2a4025a1e707de0d7d8997576bc68",
+      "bytes": 30495
+    },
+    {
+      "path": "docs/evidence/hmp5r2/cpu_hmp5r2_primary.json",
+      "sha256": "99932318d5d9d804d0088e3c4a3ccabfdd15f10abef2091c8141c98d8b6f01f0",
+      "bytes": 45832
+    },
+    {
+      "path": "docs/evidence/hmp5r2/cpu_intro_candidate.json",
+      "sha256": "e57ef5445e6b2ad6c741afa6808b37280a340f46673296eca7f09c10a3da7cf0",
+      "bytes": 5188
+    },
+    {
+      "path": "docs/evidence/hmp5r2/instrument_selection_repertoire.txt",
+      "sha256": "afaa1fa970660a195b54169b6002a86daf0585c3a983bea7ced600f61c152077",
+      "bytes": 22897
+    },
+    {
+      "path": "docs/evidence/hmp5r2/qualify_gate.log",
+      "sha256": "71326bf9119cbfb14e1e349af68bfe01a26bd4bb54876cb402d1089c15e6773c",
+      "bytes": 139693
+    },
+    {
+      "path": "docs/evidence/hmp5r2/regression_suite.log",
+      "sha256": "53260f1b689b84582099bd59f56af418eca6e88af426b5d145c40caa5a396e99",
+      "bytes": 66123
+    }
+  ],
+  "evidence_count": 17,
+  "mus001_01_candidates": {
+    "approved": {
+      "path": "music/mus001_01_periodI.nmt",
+      "sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68",
+      "bytes": 9123,
+      "note": "APPROVED source -- unmodified",
+      "asset_id": "mus-001-01",
+      "loop_frame": 0,
+      "compiled_data_bytes": 1444,
+      "cpu_with_sfx": 3230,
+      "production_qualified": true
+    },
+    "restoration_candidate": {
+      "path": "music/mus001_01_periodI_intro_candidate.nmt",
+      "sha256": "44afbe7c28e8042c3e00f55387e7bb6e6d2338297d8c34f3434952644e9f797a",
+      "bytes": 7088,
+      "note": "RESTORATION CANDIDATE -- separate asset id, unaccepted",
+      "asset_id": "mus-001-01-intro",
+      "loop_frame": 576,
+      "compiled_data_bytes": 1435,
+      "cpu_with_sfx": 3230,
+      "production_qualified": true,
+      "artistic_acceptance": "NONE"
+    },
+    "approved_matches_delivery": true,
+    "delivered_sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68",
+    "they_are_distinct_files": true,
+    "note": "Preserved independently: different files, different asset ids, both qualified, neither derived from the other at build time. The approved source is byte-identical to the delivered package and nothing in this work modified it."
+  },
+  "audition_manifest": {
+    "path": "build/hmp5r2/auditions/MANIFEST.json",
+    "sha256": "736523917a01e6cbaa19e1376a585d37c654ec38416970af43ec3281b1db7e41",
+    "bytes": 5779,
+    "note": "The renders themselves are 237 MB of WAV and are NOT in version control; build/ is transient and `make qualify` deletes it. The MANIFEST records every render's SHA-256, duration and peak, and is preserved under docs/evidence. Regenerate with: python3 -I tools/export_all.py music/mus001_01_periodI.nmt music/mus001_02_periodII.nmt music/mus001_03_periodIII.nmt -o build/hmp5r2/auditions --loops 2"
+  },
+  "regression_evidence": "docs/evidence/hmp5r2/regression_suite.log",
+  "cpu_measurements": [
+    "docs/evidence/hmp5r2/cpu_hmp5r2_primary.json",
+    "docs/evidence/hmp5r2/cpu_demos_gate.json",
+    "docs/evidence/hmp5r2/cpu_intro_candidate.json"
+  ],
+  "negative_controls": [
+    "docs/evidence/hmp5r2/audibility_controls.json",
+    "docs/evidence/hmp5r2/WP_C_REGRESSION.json  (the pre-correction run)",
+    "docs/evidence/hmp5r2/qualify_gate.log  (playback, fidelity, studio, interop and accounting controls)"
+  ]
+}
