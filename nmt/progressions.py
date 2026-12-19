@@ -224,7 +224,45 @@ def find_progression(readings, degrees, tonic, mode="major", *, name=None):
     span = len(wanted)
     for i in range(0, max(0, len(sequence) - span + 1)):
         window = sequence[i:i + span]
-        if any(d is None for d in window):
+        unread = [n for n, d in enumerate(window) if d is None]
+        if unread:
+            # AN INTERRUPTED STATEMENT (§H.1). Every readable position agrees
+            # and the rest could not be spelled from the music. Reported as
+            # INCONCLUSIVE with the gap named, because staying silent would
+            # leave a declared progression looking absent when one bar of four
+            # was merely too thin to read. Measured on MUS-001-02, whose header
+            # places the Royal Road in retrograde at bars 17 to 20: bars 18, 19
+            # and 20 read iii, IV, V exactly and bar 17 reads nothing.
+            if len(unread) >= span - 1:
+                continue
+            if all(window[n] == wanted[n] for n in range(span)
+                   if n not in unread):
+                found.append({
+                    "name": name or "-".join(wanted),
+                    "classification": "interrupted",
+                    "from_bar": readings[i].bar,
+                    "to_bar": readings[i + span - 1].bar,
+                    "degrees_observed": list(window),
+                    "degrees_declared": list(wanted),
+                    "chords": [readings[i + n].chord.symbol
+                               for n in range(span)
+                               if readings[i + n].chord],
+                    "confidence": "low",
+                    "unreadable_positions": [readings[i + n].bar
+                                             for n in unread],
+                    "evidence": [
+                        "bars %d to %d match the declared %s at every position "
+                        "that could be read"
+                        % (readings[i].bar, readings[i + span - 1].bar,
+                           name or "progression"),
+                        "bar(s) %s could not be spelled from the sounding "
+                        "pitches" % ", ".join(str(readings[i + n].bar)
+                                              for n in unread),
+                        "this is reported as INTERRUPTED rather than as an "
+                        "occurrence: the progression may be there in full and "
+                        "the analyzer cannot confirm it",
+                    ],
+                })
             continue
         if window == wanted:
             kind = EXACT
@@ -357,11 +395,14 @@ def analyse(analysis, *, intent=None, per_bar=1):
                                 name=progression.get("name"))
         occurrences.extend(hits)
         for hit in hits:
+            interrupted = hit["classification"] == "interrupted"
             found.append(F.Finding(
-                "PROGRESSION-OCCURRENCE-001", F.PASS,
+                "PROGRESSION-OCCURRENCE-001",
+                F.INCONCLUSIVE if interrupted else F.PASS,
                 "%s appears at bars %d to %d as %s"
                 % (hit["name"], hit["from_bar"], hit["to_bar"],
                    "an exact statement" if hit["classification"] == EXACT
+                   else "an interrupted statement" if interrupted
                    else "a variant"),
                 category="progressions", bar=hit["from_bar"],
                 confidence=hit["confidence"], evidence=hit["evidence"],

@@ -62,6 +62,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
 .PHONY: help check env music instruments sfx collection lab preview \
         artifacts cpu cpu-demos oracles controls test qualify clean \
         clean-artifacts capacity sfxqual review audibility activity \
+        analyze analyze-repertoire analyze-controls qualify-analysis \
         roundtrip interop-controls qualify-imported external-package interop \
         handoff returned playback gme fidelity studio export \
         studio-controls dist
@@ -315,6 +316,24 @@ audibility:
 	  --controls --json-out build/gen/audibility_controls.json
 	@$(LOCK) "audibility" -- $(PY) tools/verify_audibility.py $(MUSIC) \
 	  --json-out build/gen/audibility.json
+
+# HMP-5.5 musical analysis. Host-side only: zero NES resources (section 6).
+analyze:
+	@$(PY) nmt-cli.py analyze $(SRC) \
+	  --json-out build/analysis/$(notdir $(SRC)).json
+
+analyze-repertoire:
+	@mkdir -p build/analysis
+	@$(LOCK) "musical analysis" -- $(PY) tools/analyze_repertoire.py \
+	  $(MUSIC) --out-dir build/analysis \
+	  --json-out build/gen/analysis_repertoire.json
+
+analyze-controls:
+	@$(LOCK) "analysis controls" -- $(PY) tools/verify_analysis.py \
+	  --json-out build/gen/analysis_controls.json
+
+qualify-analysis: analyze-controls analyze-repertoire
+	@echo "musical analysis: controls and repertoire complete"
 
 # Musical activity: for every note the score attacks, did anything in the APU
 # change within a frame of it, and did a re-attack restart the envelope? This

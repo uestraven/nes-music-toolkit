@@ -30,10 +30,43 @@ interpret. It never guesses a requirement out of a sentence.
 from . import findings as F
 
 
-# A declared tempo and the realised tempo differ when #FRAME_GRID quantises the
-# beat onto whole frames. That is the toolkit working as designed, so the
-# comparison is against this tolerance rather than exact equality.
+# NTSC frames per second, for the frame-grid arithmetic below.
+NTSC_FPS = 60.0988
+
+# A flat BPM tolerance for the declared-against-realised tempo comparison is
+# WRONG, and was measured to be: at 96 BPM a candidate sketch realises 94.89,
+# a drift of 1.11, and a flat one-BPM tolerance reported it. The frame grid can
+# cause exactly that much.
+#
+# #FRAME_GRID rounds the beat onto a whole number of NTSC frames, so the
+# realised tempo can differ from the declared one by up to HALF A FRAME per
+# beat -- and half a frame is worth more BPM at a fast tempo than at a slow
+# one. The tolerance is therefore derived from the mechanism, per composition,
+# rather than picked. Tuning a flat threshold until the repertoire passed would
+# have been the thing section K.2 forbids.
+TEMPO_TOLERANCE_FLOOR_BPM = 0.05
+
+# Retained for callers and tests that want the comparison without a score.
 TEMPO_TOLERANCE_BPM = 1.0
+
+
+def frame_grid_tolerance(declared_bpm, ticks_per_quarter=48):
+    """How far the frame grid alone can move a declared tempo.
+
+    A beat at `declared_bpm` lasts `NTSC_FPS * 60 / bpm` frames. #FRAME_GRID
+    rounds that to an integer, so the realised tempo is
+    `NTSC_FPS * 60 / round(frames)` and the error is bounded by what half a
+    frame is worth at that tempo.
+    """
+    if not declared_bpm or declared_bpm <= 0:
+        return TEMPO_TOLERANCE_BPM
+    frames_per_beat = NTSC_FPS * 60.0 / declared_bpm
+    if frames_per_beat <= 1:
+        return TEMPO_TOLERANCE_BPM
+    low = NTSC_FPS * 60.0 / (frames_per_beat + 0.5)
+    high = NTSC_FPS * 60.0 / max(0.5, frames_per_beat - 0.5)
+    return max(TEMPO_TOLERANCE_FLOOR_BPM,
+               max(abs(high - declared_bpm), abs(declared_bpm - low)))
 
 
 # ------------------------------------------------------------- F.1 meter
@@ -229,7 +262,9 @@ def metadata_findings(analysis, *, intent=None):
     if analysis.declared_tempo is not None \
             and analysis.realised_tempo is not None:
         drift = abs(analysis.realised_tempo - analysis.declared_tempo)
-        if drift > TEMPO_TOLERANCE_BPM:
+        tolerance = frame_grid_tolerance(analysis.declared_tempo,
+                                         analysis.ticks_per_quarter)
+        if drift > tolerance:
             out.append(F.Finding(
                 "METADATA-TEMPO-001", F.WARNING,
                 "#TEMPO declares %g BPM and the realised tempo is %.2f"
@@ -239,17 +274,18 @@ def metadata_findings(analysis, *, intent=None):
                 expected="%g BPM" % analysis.declared_tempo,
                 evidence=[
                     "a drift of %.2f BPM" % drift,
-                    "#FRAME_GRID quantises the beat onto whole NTSC frames, "
-                    "which moves the realised tempo by a fraction of a BPM; a "
-                    "drift larger than %g suggests something else"
-                    % TEMPO_TOLERANCE_BPM,
+                    "#FRAME_GRID can move the realised tempo by up to %.2f "
+                    "BPM at %g BPM, which is what half a frame per beat is "
+                    "worth there; this drift is larger than that"
+                    % (tolerance, analysis.declared_tempo),
                 ]))
         else:
             out.append(F.Finding(
                 "METADATA-TEMPO-001", F.PASS,
-                "#TEMPO %g BPM is realised as %.2f, within %g"
+                "#TEMPO %g BPM is realised as %.2f, within the %.2f BPM the "
+                "frame grid can account for at this tempo"
                 % (analysis.declared_tempo, analysis.realised_tempo,
-                   TEMPO_TOLERANCE_BPM),
+                   tolerance),
                 category="metadata",
                 evidence=["the difference is frame quantisation, which is the "
                           "frame grid working as designed"]))

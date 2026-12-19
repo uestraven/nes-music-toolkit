@@ -72,6 +72,17 @@ def melodic_findings(analysis, channel, *, intent=None):
         if i == 0:
             continue
         previous = notes[i - 1]
+        # A LEAP IS ONLY A LEAP BETWEEN CONSECUTIVE SOUNDS. Across a rest the
+        # ear re-places the line and there is no leap to hear.
+        #
+        # MEASURED: without this guard, MUS-001-02 was reported as having an
+        # unprepared 14-semitone leap in its counter-voice at bar 13. The
+        # source there reads `r4 o4 a2 o5 e4` followed by a pattern opening
+        # `r4 o4 d2 a4` -- E5 and D4 with a quarter rest between them, which is
+        # two phrases and not a leap. That was an approved arrangement being
+        # told it had a voice-leading defect.
+        if previous.end_tick < note.tick:
+            continue
         step = _interval(previous.midi, note.midi)
         if abs(step) <= LARGE_LEAP_SEMITONES:
             continue
@@ -124,6 +135,8 @@ def _compound_leaps(notes, channel):
     out = []
     for i in range(2, len(notes)):
         a, b, c = notes[i - 2], notes[i - 1], notes[i]
+        if a.end_tick < b.tick or b.end_tick < c.tick:
+            continue                     # a rest breaks the gesture
         first, second = _interval(a.midi, b.midi), _interval(b.midi, c.midi)
         if abs(first) < 3 or abs(second) < 3:
             continue

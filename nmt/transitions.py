@@ -193,15 +193,34 @@ def _silence_and_overlap(analysis, chan, seam, per_beat):
     if last is None or first is None:
         return out
 
-    # Unexpected silence: a gap at the seam where the channel is otherwise busy.
-    gap = first.tick - last.end_tick if seam.kind == "loop" else \
-        first.tick - last.end_tick
+    # UNEXPECTED SILENCE, measured against the channel's OWN rests.
+    #
+    # The first version compared the gap with the channel's MEDIAN gap, which
+    # is zero for any legato part, so `median * 3` was zero and every rest
+    # longer than a beat was reported. On MUS-001-01 that accused bars 29 to 32
+    # of unexpected silence in the melody -- where the arrangement's own header
+    # says "THE TRANSITION INTO THE LOOP. The melody stops." The check was
+    # reporting the composition's stated intention.
+    #
+    # A rest is only unexpected if it is long compared with the rests the
+    # channel ACTUALLY TAKES. So the threshold comes from the distribution of
+    # its non-zero gaps, and a channel that never rests elsewhere gives no
+    # basis for calling one rest unexpected -- a part that stops once is
+    # phrasing, not a defect.
+    gap = first.tick - last.end_tick
     typical = _typical_gap(chan)
-    if gap > 0 and typical is not None and gap > max(per_beat, typical * 3):
+    threshold = None
+    if typical is not None:
+        threshold = max(analysis.bar_ticks, typical * 2)
+    if gap > 0 and threshold is not None and gap > threshold:
+        # A texture change is the POINT of a section boundary, so silence
+        # there is informational; at a loop seam continuity is the whole
+        # question, so it is a warning.
+        severity = F.WARNING if seam.kind == "loop" else F.ADVISORY
         out.append(F.from_moment(
-            first, "TRANSITION-SILENCE-001", F.WARNING,
-            "%s is silent for %.2g beats across the %s, where its typical gap "
-            "is %.2g beats"
+            first, "TRANSITION-SILENCE-001", severity,
+            "%s is silent for %.2g beats across the %s, where its longer rests "
+            "elsewhere run to %.2g beats"
             % (chan.channel, gap / per_beat, seam.name, typical / per_beat),
             category="transitions", confidence="medium",
             evidence=[
@@ -209,8 +228,13 @@ def _silence_and_overlap(analysis, chan, seam, per_beat):
                 "the first note after it attacks at tick %d (%s)"
                 % (first.tick, first.where()),
                 "a gap of %d ticks, %.2g beats" % (gap, gap / per_beat),
-                "the channel's median gap elsewhere is %.2g beats"
-                % (typical / per_beat),
+                "the channel's longer rests elsewhere reach %.2g beats, and "
+                "the threshold is %.2g" % (typical / per_beat,
+                                           threshold / per_beat),
+                ("a texture change is often the point of a section boundary, "
+                 "so this is reported for inspection")
+                if seam.kind != "loop" else
+                "at a loop seam the continuity of the music is the question",
             ],
             observed="%.2g beats of silence" % (gap / per_beat),
             remedy="if the breath is intended, nothing need change; if not, "
@@ -243,12 +267,19 @@ def _silence_and_overlap(analysis, chan, seam, per_beat):
 
 
 def _typical_gap(chan):
-    gaps = []
-    for a, b in zip(chan.voices, chan.voices[1:]):
-        gap = b.tick - a.end_tick
-        if gap >= 0:
-            gaps.append(gap)
-    return statistics.median(gaps) if gaps else None
+    """How long this channel's LONGER rests run, or None if it never rests.
+
+    The ninetieth percentile of its non-zero gaps. Zero-length gaps are
+    excluded because a legato part is mostly zeroes and including them makes
+    every rest look exceptional.
+    """
+    gaps = sorted(b.tick - a.end_tick
+                  for a, b in zip(chan.voices, chan.voices[1:])
+                  if b.tick - a.end_tick > 0)
+    if not gaps:
+        return None
+    index = min(len(gaps) - 1, int(round(0.9 * (len(gaps) - 1))))
+    return gaps[index]
 
 
 def _pickup(analysis, chan, seam, per_beat):

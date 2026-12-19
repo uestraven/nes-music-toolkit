@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "asset_id": "mus-001-03",
+  "title": "The Watermill Village -- Period III",
+  "key": {
+    "tonic": "C",
+    "mode": "minor"
+  },
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "tempo": 56,
+  "form": {
+    "intro_bars": 0,
+    "loop_bars": 16,
+    "total_bars": 16,
+    "sections": [
+      {
+        "name": "A",
+        "from_bar": 1,
+        "to_bar": 4
+      },
+      {
+        "name": "A'",
+        "from_bar": 5,
+        "to_bar": 8
+      },
+      {
+        "name": "B",
+        "from_bar": 9,
+        "to_bar": 12
+      },
+      {
+        "name": "A''",
+        "from_bar": 13,
+        "to_bar": 16
+      }
+    ]
+  },
+  "channels": {
+    "pulse1": "melody",
+    "pulse2": "harmony",
+    "triangle": "bass",
+    "noise": "unused"
+  },
+  "progressions": [
+    {
+      "name": "Royal Road",
+      "degrees": [
+        "IV",
+        "V",
+        "iii",
+        "vi"
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "id": "WATERMILL_MAIN",
+      "degrees": [
+        3,
+        2,
+        1,
+        6
+      ],
+      "intervals": [
+        -2,
+        -2,
+        -3
+      ],
+      "rhythm": [
+        72,
+        24,
+        48,
+        48
+      ],
+      "contour": "descending",
+      "notes": 4,
+      "reference_composition": "mus-001-01",
+      "transformations": [
+        "exact repetition",
+        "modal alteration",
+        "rhythmic augmentation",
+        "octave displacement",
+        "transposition",
+        "rhythmic diminution"
+      ]
+    }
+  ],
+  "notes": [
+    "PROPOSED, NOT APPROVED. This specification was derived by the engineering",
+    "agent from the arrangement's own header comments during HMP-5.5 WP L. It",
+    "is a reading of documented intent, offered so the Executive and the Music",
+    "Composition Agent can confirm, correct or replace it.",
+    "Section A.2 forbids silently converting prose into mandatory rules, so",
+    "nothing here was inferred from ambiguous language: every field below",
+    "restates something the header states explicitly, or is omitted.",
+    "Section 2.7 preserves the original sources; this file adds to them and",
+    "changes nothing.",
+    "noise is declared UNUSED because the header states Period III has no",
+    "noise channel. Declaring it unused is what makes its silence an",
+    "intentional property rather than an unanswered question.",
+    "The header documents a fragmentation of the motif across silence at bars",
+    "13-14. This analyzer treats a motif as one continuous gesture and does",
+    "not claim fragmented statements, so that one is not expected to appear."
+  ]
+}

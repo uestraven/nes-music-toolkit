@@ -28,6 +28,69 @@ def _load(path):
     return mml.parse_file(p)
 
 
+def _analyze(args):
+    """`nmt analyze` -- musical analysis, independent of runtime qualification.
+
+    Exits non-zero only on an ERROR or an INTENT VIOLATION. A WARNING is a
+    recommendation to review and an ADVISORY is informational, so neither
+    fails a build: section 4 keeps musical-intent acceptance separate from the
+    production runtime verdict, and a composer should not have a pipeline
+    broken by an opinion about voice leading.
+    """
+    from . import analysis, intent as intent_mod
+    try:
+        report, details = analysis.analyse(args.source,
+                                           intent_path=args.intent,
+                                           per_bar=args.per_bar)
+    except intent_mod.IntentError as exc:
+        sys.stderr.write("%s\n" % exc)
+        return 2
+    if args.json_out:
+        out = pathlib.Path(args.json_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(analysis.to_json(report, details))
+        print("wrote %s" % out)
+    if args.quiet:
+        print("%s  %s" % (report.verdict, args.source))
+    else:
+        print(report.to_text())
+        if not details["intent"]["present"]:
+            print("\nNo analysis specification was found beside this "
+                  "composition.\nIntent-dependent checks did not run and are "
+                  "listed above by name.")
+    totals = report.totals()["by_severity"]
+    return 1 if (totals["ERROR"] or totals["INTENT VIOLATION"]) else 0
+
+
+def _analyze_series(args):
+    """`nmt analyze-series` -- several compositions, and what they share."""
+    from . import analysis
+    reports, comparison = analysis.analyse_series(args.sources)
+    for source, entry in reports.items():
+        print("%-46s %s" % (source, entry["report"].verdict))
+    print("")
+    for row in comparison["arrangements"]:
+        print("  %-22s key=%-10s bars=%-4s tempo=%-6s channels=%s"
+              % (row["asset_id"] or row["source"], row["key"] or "-",
+                 row["bars"], row["declared_tempo"] or "-",
+                 ",".join(row["channels_used"])))
+    if args.json_out:
+        out = pathlib.Path(args.json_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "comparison": comparison,
+            "analyses": {s: json.loads(analysis.to_json(e["report"],
+                                                        e["details"]))
+                         for s, e in reports.items()},
+        }
+        out.write_text(json.dumps(payload, indent=2, default=str) + "\n")
+        print("\nwrote %s" % out)
+    failed = any(e["report"].totals()["by_severity"]["ERROR"]
+                 or e["report"].totals()["by_severity"]["INTENT VIOLATION"]
+                 for e in reports.values())
+    return 1 if failed else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="nmt")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -115,8 +178,30 @@ def main(argv=None):
     d.add_argument("--frame-tolerance", type=int, default=0)
     d.add_argument("--json-out")
 
+    an = sub.add_parser("analyze",
+                        help="musical structure analysis of a composition")
+    an.add_argument("source")
+    an.add_argument("--intent",
+                    help="an analysis specification; the companion "
+                         ".nmtanalysis.json beside the composition is used "
+                         "automatically when present")
+    an.add_argument("--json-out")
+    an.add_argument("--per-bar", type=int, default=1,
+                    help="harmonic readings per bar (default one)")
+    an.add_argument("--quiet", action="store_true",
+                    help="print only the verdict line")
+
+    ans = sub.add_parser("analyze-series",
+                         help="analyse several compositions and compare them")
+    ans.add_argument("sources", nargs="+")
+    ans.add_argument("--json-out")
+
     args = ap.parse_args(argv)
 
+    if args.cmd == "analyze":
+        return _analyze(args)
+    if args.cmd == "analyze-series":
+        return _analyze_series(args)
     if args.cmd == "import-fstext":
         return _import_fstext(args)
     if args.cmd == "compare":

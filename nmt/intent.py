@@ -216,8 +216,14 @@ class Intent:
             if exc.get("rule") not in (rule, "*"):
                 continue
             scope = exc.get("scope") or {}
-            if channel and scope.get("channel") not in (None, channel):
-                continue
+            scoped = scope.get("channel")
+            if channel and scoped is not None and scoped != channel:
+                # A scope naming one voice covers a finding about a pair that
+                # voice belongs to; a scope naming the pair covers only it.
+                members = set(str(channel).split("+"))
+                if not (len(str(scoped).split("+")) == 1
+                        and scoped in members):
+                    continue
             if bar is not None:
                 lo, hi = scope.get("from_bar"), scope.get("to_bar")
                 if lo is not None and bar < lo:
@@ -525,8 +531,18 @@ def _validate_exceptions(data, path):
                           'Use {"from_bar": 1, "to_bar": 8, '
                           '"channel": "pulse2"}.')
             if scope.get("channel") is not None:
-                _require_in(path, "%s.scope.channel" % where,
-                            scope["channel"], CHANNELS)
+                # A finding about two voices carries a PAIR as its channel --
+                # "pulse1+pulse2" -- because that is what it is about, so an
+                # exception must be able to name one. Validated by members so a
+                # typo in either half is still caught.
+                parts = str(scope["channel"]).split("+")
+                for part in parts:
+                    _require_in(path, "%s.scope.channel" % where, part,
+                                CHANNELS,
+                                "Use a channel, or a pair joined with + such "
+                                "as pulse1+pulse2 for a finding about two "
+                                "voices. Permitted: %s."
+                                % ", ".join(CHANNELS))
 
 
 def _contradictions(intent):

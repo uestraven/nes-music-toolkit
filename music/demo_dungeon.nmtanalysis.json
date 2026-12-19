@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "asset_id": "demo-006-dungeon",
+  "title": "Beneath the Vaults",
+  "meter": { "numerator": 4, "denominator": 4 },
+  "channels": {
+    "pulse1": "harmony",
+    "pulse2": "harmony",
+    "triangle": "bass",
+    "noise": "percussion"
+  },
+  "harmony": {
+    "triadic_style": false,
+    "allow_passing_tones": true
+  },
+  "exceptions": [
+    {
+      "rule": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+      "scope": { "channel": "pulse1+pulse2" },
+      "reason": "The sustained tritone between the two pulse voices is the subject of this arrangement, not an oversight. The composition's own header states that the voices are held 'tritone apart, so neither can be heard as the root'. It is intended to remain unresolved for the whole piece, which is what makes the vault feel unplaceable."
+    }
+  ],
+  "notes": [
+    "NO KEY IS DECLARED HERE ON PURPOSE. The composition declares #KEY \"none (octatonic)\": it has no tonal centre by design. An earlier draft of this specification declared C minor and the analyzer reported the contradiction, which is section A.3 working as intended -- the composition is authoritative for what is performed, and the specification was corrected rather than the music.",
+    "With no key declared, degree-based checks do not run and say so by name. That is the correct outcome for an atonal arrangement, not a gap."
+  ]
+}

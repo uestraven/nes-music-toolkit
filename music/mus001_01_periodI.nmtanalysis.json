@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "asset_id": "mus-001-01",
+  "title": "The Watermill Village -- Period I: New Beginnings",
+  "key": {
+    "tonic": "C",
+    "mode": "major"
+  },
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "tempo": 100,
+  "form": {
+    "intro_bars": 0,
+    "loop_bars": 32,
+    "total_bars": 32,
+    "sections": [
+      {
+        "name": "A",
+        "from_bar": 1,
+        "to_bar": 8
+      },
+      {
+        "name": "A'",
+        "from_bar": 9,
+        "to_bar": 16
+      },
+      {
+        "name": "B",
+        "from_bar": 17,
+        "to_bar": 24
+      },
+      {
+        "name": "A''",
+        "from_bar": 25,
+        "to_bar": 28
+      },
+      {
+        "name": "transition",
+        "from_bar": 29,
+        "to_bar": 32
+      }
+    ]
+  },
+  "channels": {
+    "pulse1": "melody",
+    "pulse2": "countermelody",
+    "triangle": "bass",
+    "noise": "percussion"
+  },
+  "harmony": {
+    "triadic_style": true,
+    "allow_seventh_chords": false,
+    "allow_secondary_dominants": false,
+    "allow_borrowed_chords": false,
+    "allow_passing_tones": true
+  },
+  "progressions": [
+    {
+      "name": "Royal Road",
+      "degrees": [
+        "IV",
+        "V",
+        "iii",
+        "vi"
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "id": "WATERMILL_MAIN",
+      "degrees": [
+        3,
+        2,
+        1,
+        6
+      ],
+      "intervals": [
+        -2,
+        -2,
+        -3
+      ],
+      "rhythm": [
+        72,
+        24,
+        48,
+        48
+      ],
+      "contour": "descending",
+      "notes": 4,
+      "reference_composition": "mus-001-01",
+      "transformations": [
+        "exact repetition",
+        "transposition",
+        "octave displacement",
+        "rhythmic augmentation",
+        "rhythmic diminution",
+        "modal alteration"
+      ]
+    }
+  ],
+  "notes": [
+    "PROPOSED, NOT APPROVED. This specification was derived by the engineering",
+    "agent from the arrangement's own header comments during HMP-5.5 WP L. It",
+    "is a reading of documented intent, offered so the Executive and the Music",
+    "Composition Agent can confirm, correct or replace it.",
+    "Section A.2 forbids silently converting prose into mandatory rules, so",
+    "nothing here was inferred from ambiguous language: every field below",
+    "restates something the header states explicitly, or is omitted.",
+    "Section 2.7 preserves the original sources; this file adds to them and",
+    "changes nothing.",
+    "The header states the harmony bar by bar; it is NOT restated here as a",
+    "chord chart, because the analyzer would then be checking a transcription",
+    "made by engineering rather than a chart written by the composer.",
+    "harmony.triadic_style restates 'triads, no sevenths, no secondary",
+    "dominants, no borrowed chords' from the header verbatim."
+  ]
+}

@@ -1131,3 +1131,180 @@ class DataArrangementBalance(unittest.TestCase):
         _a, metrics = self.metrics("mus001_01_periodI")
         self.assertIn("measurement_note", metrics)
         self.assertIn("AUDIBLE", metrics["measurement_note"])
+
+
+class DataOrchestration(unittest.TestCase):
+    """WP J and §5: one analysis, reached from the CLI and the Studio."""
+
+    def test_a_composition_without_a_specification_is_still_analysed(self):
+        """§5: useful without an intent file, with the gaps named."""
+        from nmt import analysis
+        report, details = analysis.analyse(ROOT / "music/demo_village.nmt")
+        self.assertFalse(details["intent"]["present"])
+        self.assertTrue(report.findings, "music-only checks must still run")
+        self.assertTrue(any("no analysis specification" in n["because"]
+                            for n in report.not_applicable),
+                        "and the absent checks must be named")
+
+    def test_every_skipped_check_names_itself_and_a_reason(self):
+        from nmt import analysis
+        report, _details = analysis.analyse(ROOT / "music/demo_village.nmt")
+        for item in report.not_applicable:
+            self.assertTrue(item["check"])
+            self.assertTrue(item["because"])
+
+    def test_the_cache_key_covers_the_analyzer_itself(self):
+        """§6: invalidation must include every relevant dependency.
+
+        Editing a RULE must invalidate cached analysis. That is the dependency
+        everyone forgets.
+        """
+        from nmt import analysis
+        source = ROOT / "music/demo_village.nmt"
+        before = analysis.cache_key(source)
+        module = ROOT / "nmt/voice_leading.py"
+        original = module.read_bytes()
+        self.addCleanup(module.write_bytes, original)
+        module.write_bytes(original + b"\n# cache probe\n")
+        self.assertNotEqual(analysis.cache_key(source), before,
+                            "editing an analyzer module must change the key")
+
+    def test_the_cache_key_covers_the_specification(self):
+        from nmt import analysis
+        source = ROOT / "music/mus001_01_periodI.nmt"
+        spec = ROOT / "music/mus001_01_periodI.nmtanalysis.json"
+        self.assertNotEqual(analysis.cache_key(source),
+                            analysis.cache_key(source, intent_path=spec))
+
+    def test_host_performance_is_inside_the_target(self):
+        """§6: ordinary score-only analysis within one second where practical."""
+        import time
+        from nmt import analysis
+        started = time.time()
+        analysis.analyse(ROOT / "music/mus001_01_periodI.nmt")
+        self.assertLess(time.time() - started, 1.0)
+
+    def test_the_studio_endpoint_is_read_only(self):
+        """§J.4 and §2.3: no automatic correction, nothing written."""
+        from nmt import studio
+        import hashlib
+        source = ROOT / "music/mus001_01_periodI.nmt"
+        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        payload = studio.musical_analysis("music/mus001_01_periodI.nmt")
+        self.assertTrue(payload["read_only"])
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),
+                         before, "analysis must not touch the composition")
+
+    def test_the_interface_offers_no_correction_button(self):
+        from nmt import studio
+        page = studio.PAGE.lower()
+        for forbidden in ("autofix", "auto-fix", "apply fix", "correct it",
+                          "fix all"):
+            self.assertNotIn(forbidden, page,
+                             "§J.4 authorises no automatic correction button")
+        self.assertIn("analysis", page)
+
+    def test_the_analysis_tab_exists_beside_the_others(self):
+        from nmt import studio
+        self.assertIn("'arrange','instruments','analysis','qualification'",
+                      studio.PAGE.replace(" ", ""))
+
+    def test_the_studio_separates_suggestions_from_findings(self):
+        from nmt import studio
+        self.assertIn("SUGGESTION, not a finding", studio.PAGE)
+
+    def test_revision_comparison_carries_the_analysis_delta(self):
+        """§J.3."""
+        from nmt import studio
+        payload = studio.compare_revisions("music/mus001_01_periodI.nmt",
+                                           "music/mus001_01_periodI_"
+                                           "intro_candidate.nmt")
+        self.assertIn("analysis", payload)
+        delta = payload["analysis"]
+        self.assertIn("resolved", delta)
+        self.assertIn("introduced", delta)
+        self.assertIn("not a better score", delta["note"])
+
+
+class DataWatermillCaseStudy(unittest.TestCase):
+    """WP L: the three arrangements, against their own documentation."""
+
+    SERIES = ("mus001_01_periodI", "mus001_02_periodII", "mus001_03_periodIII")
+
+    def test_each_arrangement_has_a_specification(self):
+        from nmt import intent as intent_mod
+        for name in self.SERIES:
+            with self.subTest(composition=name):
+                spec, how = intent_mod.load_for(
+                    ROOT / ("music/%s.nmt" % name))
+                self.assertIsNotNone(spec)
+                self.assertEqual(how, "companion")
+                self.assertEqual(spec.contradictions, [])
+
+    def test_the_specifications_are_marked_as_proposed(self):
+        """§2.8 and §L.4: engineering does not approve artistic material."""
+        from nmt import intent as intent_mod
+        for name in self.SERIES:
+            spec, _how = intent_mod.load_for(ROOT / ("music/%s.nmt" % name))
+            notes = " ".join(spec.get("notes") or [])
+            self.assertIn("PROPOSED, NOT APPROVED", notes)
+
+    def test_no_arrangement_reports_an_error_or_violation(self):
+        from nmt import analysis
+        for name in self.SERIES:
+            with self.subTest(composition=name):
+                report, _details = analysis.analyse(
+                    ROOT / ("music/%s.nmt" % name))
+                counts = report.totals()["by_severity"]
+                self.assertEqual(counts["ERROR"], 0)
+                self.assertEqual(counts["INTENT VIOLATION"], 0)
+
+    def test_the_sources_are_unchanged(self):
+        """§L.4: preserve the originals."""
+        import hashlib
+        delivered = ROOT.parent / "_mus001b/source"
+        if not delivered.exists():
+            self.skipTest("the delivered package is not present")
+        for name in self.SERIES:
+            with self.subTest(composition=name):
+                mine = (ROOT / ("music/%s.nmt" % name)).read_bytes()
+                theirs = (delivered / ("%s.nmt" % name)).read_bytes()
+                self.assertEqual(hashlib.sha256(mine).hexdigest(),
+                                 hashlib.sha256(theirs).hexdigest())
+
+    def test_the_motif_survives_all_three_periods(self):
+        from nmt import analysis
+        transformations = {}
+        for name in self.SERIES:
+            _report, details = analysis.analyse(ROOT / ("music/%s.nmt" % name))
+            hits = (details.get("motifs") or {}).get("WATERMILL_MAIN") or []
+            transformations[name] = [h["transformation"] for h in hits]
+        self.assertEqual(len(transformations["mus001_01_periodI"]), 6)
+        self.assertEqual(len(transformations["mus001_02_periodII"]), 4)
+        self.assertIn(MO.AUGMENTED, transformations["mus001_03_periodIII"])
+        self.assertIn(MO.MODAL, transformations["mus001_03_periodIII"])
+
+    def test_the_retrograde_is_reported_as_interrupted_not_absent(self):
+        """Period II's header puts it at bars 17-20; bar 17 cannot be read."""
+        from nmt import analysis
+        _report, details = analysis.analyse(
+            ROOT / "music/mus001_02_periodII.nmt")
+        progressions = (details["harmony"].get("progressions") or [])
+        retrograde = [p for p in progressions
+                      if "retrograde" in p["name"].lower()]
+        self.assertTrue(retrograde)
+        self.assertEqual(retrograde[0]["classification"], "interrupted")
+        self.assertEqual(retrograde[0]["unreadable_positions"], [17])
+
+    def test_the_restoration_candidate_shifts_the_royal_road(self):
+        """A four-bar introduction moves everything after it by four bars."""
+        from nmt import analysis
+        _r1, approved = analysis.analyse(ROOT / "music/mus001_01_periodI.nmt")
+        _r2, candidate = analysis.analyse(
+            ROOT / "music/mus001_01_periodI_intro_candidate.nmt")
+        first = [p for p in approved["harmony"]["progressions"]
+                 if p["classification"] == "exact"][0]
+        second = [p for p in candidate["harmony"]["progressions"]
+                  if p["classification"] == "exact"][0]
+        self.assertEqual(first["from_bar"], 17)
+        self.assertEqual(second["from_bar"], 21)

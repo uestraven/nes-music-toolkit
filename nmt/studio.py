@@ -299,6 +299,39 @@ def qualification(source):
     return out
 
 
+def musical_analysis(source):
+    """HMP-5.5 WP J: the musical analysis of one composition.
+
+    READ-ONLY with respect to musical content (§J.4). This endpoint parses and
+    measures; it writes nothing and offers no correction. There is no automatic
+    correction button anywhere in the interface, and none is authorized.
+    """
+    from . import analysis as analysis_mod
+    from . import intent as intent_mod
+    path = resolve(source)
+    try:
+        report, details = analysis_mod.analyse(path)
+    except intent_mod.IntentError as exc:
+        return {"source": source, "specification_error": readable(str(exc)),
+                "note": ("the analysis specification beside this composition "
+                         "could not be read, so no analysis was attempted")}
+    payload = report.to_dict()
+    payload["intent"] = details["intent"]
+    payload["seams"] = details.get("seams", [])
+    payload["harmony_summary"] = {
+        k: v for k, v in (details.get("harmony") or {}).items()
+        if k not in ("readings",)}
+    payload["register_profiles"] = details.get("register_profiles", {})
+    payload["arrangement"] = (details.get("arrangement") or {}).get(
+        "score_metrics", {})
+    payload["motifs"] = details.get("motifs", {})
+    payload["exceptions_applied"] = details.get("exceptions_applied", 0)
+    payload["seconds"] = details.get("seconds")
+    payload["scope"] = details.get("scope")
+    payload["read_only"] = True
+    return payload
+
+
 def compare_revisions(a, b):
     left = produce.load_score(resolve(a))
     right = produce.load_score(resolve(b))
@@ -324,7 +357,27 @@ def compare_revisions(a, b):
         "note": "Structural and semantic comparison of the canonical "
                 "representation. PLAYBACK equivalence needs two built ROMs "
                 "and is not claimed here.",
+        "analysis": _analysis_delta(a, b),
     }
+
+
+def _analysis_delta(a, b):
+    """§J.3: which findings a revision resolved, introduced and kept.
+
+    Matched by identity, never counted. A revision that resolves two findings
+    and introduces an ERROR is a different composition, not a better score.
+    """
+    from . import analysis as analysis_mod
+    from . import findings as findings_mod
+    from . import intent as intent_mod
+    try:
+        before, _da = analysis_mod.analyse(resolve(a))
+        after, _db = analysis_mod.analyse(resolve(b))
+    except (intent_mod.IntentError, Exception) as exc:
+        return {"unavailable": readable(str(exc))}
+    delta = findings_mod.compare(before, after)
+    delta["verdicts"] = {"a": before.verdict, "b": after.verdict}
+    return delta
 
 
 # ------------------------------------------------------------------ import
@@ -861,6 +914,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, inspect(query["src"][0]))
             if route == "/api/qualify":
                 return self._send(200, qualification(query["src"][0]))
+            if route == "/api/analysis":
+                return self._send(200, musical_analysis(query["src"][0]))
             if route == "/api/compare":
                 return self._send(200, compare_revisions(query["a"][0],
                                                          query["b"][0]))
@@ -1155,9 +1210,10 @@ function draw(){
   const w=$('#work'); const t=info;
   w.innerHTML = `
    <div class="tabs">
-     ${['arrange','instruments','qualification','compare'].map(k=>
+     ${['arrange','instruments','analysis','qualification','compare'].map(k=>
        `<button class="${k===tab?'on':''}" data-tab="${k}">${
         k==='arrange'?'Arrangement':k==='instruments'?'Instruments':
+        k==='analysis'?'Analysis':
         k==='qualification'?'Qualification':'Compare'}</button>`).join('')}
    </div>
    <div class="row">
@@ -1214,6 +1270,7 @@ function draw(){
   });
   if(tab==='arrange') drawArrange();
   if(tab==='instruments') drawInstruments();
+  if(tab==='analysis') drawAnalysis();
   if(tab==='qualification') drawQualification();
   if(tab==='compare') drawCompare();
 }
@@ -1325,6 +1382,140 @@ async function drawQualification(){
         }">${esc(q.verdict)}</div></div>
     </div>
     <p class="tag">${esc(q.why||'')}</p>`;
+}
+
+let analysisFilter = {severity:'', channel:'', category:''};
+
+async function drawAnalysis(){
+  const body = $('#body');
+  body.innerHTML = '<p class="muted">analysing\u2026</p>';
+  let a; try{ a=await api('/api/analysis?src='+encodeURIComponent(current)); }
+  catch(e){ body.innerHTML='<p class="bad">'+esc(e.message)+'</p>'; return; }
+  if(a.specification_error){
+    body.innerHTML='<div class="card"><div class="k">Analysis specification</div>'+
+      '<div class="v bad">could not be read</div></div>'+
+      '<p class="tag">'+esc(a.specification_error)+'</p>'+
+      '<p class="tag">'+esc(a.note||'')+'</p>';
+    return;
+  }
+  const sev = ['ERROR','INTENT VIOLATION','WARNING','ADVISORY','INCONCLUSIVE',
+               'PASS','NOT APPLICABLE'];
+  const counts = a.totals.by_severity||{};
+  const channels = Array.from(new Set((a.findings||[]).map(f=>f.channel)
+                                     .filter(Boolean))).sort();
+  const categories = Array.from(new Set((a.findings||[]).map(f=>f.category)
+                                       .filter(Boolean))).sort();
+  const cls = s => s==='ERROR'||s==='INTENT VIOLATION' ? 'bad'
+                 : s==='WARNING' ? 'warn' : s==='PASS' ? 'ok' : 'muted';
+  body.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">Verdict</div>
+        <div class="v ${counts['ERROR']||counts['INTENT VIOLATION']?'bad':
+          (counts['WARNING']?'warn':'ok')}">${esc(a.verdict)}</div>
+        <div class="tag">not artistic approval</div></div>
+      <div class="card"><div class="k">Specification</div>
+        <div class="v">${a.intent&&a.intent.present?'loaded':'none'}</div>
+        <div class="tag">${esc((a.intent&&a.intent.source)||'')}</div></div>
+      <div class="card"><div class="k">Documented exceptions</div>
+        <div class="v">${a.exceptions_applied||0}</div>
+        <div class="tag">still shown below</div></div>
+      <div class="card"><div class="k">Analysed in</div>
+        <div class="v">${a.seconds!=null?a.seconds+' s':'\u2014'}</div></div>
+    </div>
+    <div class="row">
+      <span class="tag">filter</span>
+      <select id="fsev"><option value="">any severity</option>${
+        sev.filter(s=>counts[s]).map(s=>'<option'+
+          (analysisFilter.severity===s?' selected':'')+'>'+s+'</option>'
+        ).join('')}</select>
+      <select id="fchan"><option value="">any channel</option>${
+        channels.map(c=>'<option'+(analysisFilter.channel===c?' selected':'')+
+          '>'+esc(c)+'</option>').join('')}</select>
+      <select id="fcat"><option value="">any section</option>${
+        categories.map(c=>'<option'+(analysisFilter.category===c?' selected':'')
+          +'>'+esc(c)+'</option>').join('')}</select>
+      <button class="act" id="areport">Export report</button>
+      <button class="act" id="ajson">Export JSON</button>
+    </div>
+    <div id="alist"></div>
+    <div id="aextra"></div>`;
+
+  const render = () => {
+    const rows = (a.findings||[]).filter(f=>
+      (!analysisFilter.severity || f.severity===analysisFilter.severity) &&
+      (!analysisFilter.channel  || f.channel===analysisFilter.channel) &&
+      (!analysisFilter.category || f.category===analysisFilter.category));
+    $('#alist').innerHTML = rows.length ? rows.map(f=>`
+      <div class="finding">
+        <div class="row">
+          <span class="pill ${cls(f.severity)}">${esc(f.severity)}</span>
+          <span class="tag">${esc(f.where||'')}</span>
+          <span class="tag">${esc(f.category||'')}</span>
+          <span class="tag">${esc(f.confidence||'')} confidence</span>
+          <span class="tag">${esc(f.finding_id)}</span>
+        </div>
+        <div class="v">${esc(f.reason)}</div>
+        ${(f.evidence||[]).map(e=>'<div class="tag">\u2013 '+esc(e)+
+          '</div>').join('')}
+        ${f.source_location&&f.source_location.line
+          ? '<div class="tag">written at line '+esc(f.source_location.line)+
+            (f.source_location.pattern?' in pattern '+
+              esc(f.source_location.pattern):'')+'</div>' : ''}
+        ${f.remedy ? '<div class="tag">SUGGESTION, not a finding: '+
+          esc(f.remedy)+'</div>' : ''}
+        ${f.exception ? '<div class="tag">documented exception: '+
+          esc(f.exception.reason||'')+'</div>' : ''}
+        ${f.bar ? '<div class="row"><button class="act" data-bar="'+f.bar+
+          '">Inspect location</button></div>' : ''}
+      </div>`).join('') : '<p class="muted">nothing matches this filter.</p>';
+    $('#alist').querySelectorAll('button[data-bar]').forEach(b=>{
+      b.onclick = () => { tab='arrange'; draw(); };
+    });
+  };
+  render();
+  $('#fsev').onchange = e => { analysisFilter.severity=e.target.value;
+                               render(); };
+  $('#fchan').onchange = e => { analysisFilter.channel=e.target.value;
+                                render(); };
+  $('#fcat').onchange = e => { analysisFilter.category=e.target.value;
+                               render(); };
+  $('#areport').onclick = () => downloadText(current+'.analysis.txt',
+                                             analysisText(a));
+  $('#ajson').onclick = () => downloadText(current+'.analysis.json',
+                                           JSON.stringify(a,null,2));
+
+  const skipped = a.checks_not_applicable||[];
+  const lims = a.limitations||[];
+  $('#aextra').innerHTML =
+    (skipped.length ? '<h3>Checks that did not run</h3>'+skipped.map(s=>
+      '<div class="tag">'+esc(s.check)+' \u2014 '+esc(s.because)+'</div>'
+      ).join('') : '') +
+    (lims.length ? '<h3>Limitations</h3>'+lims.map(l=>
+      '<div class="tag">'+esc(l)+'</div>').join('') : '') +
+    '<p class="tag">'+esc(a.scope||'')+'</p>';
+}
+
+function analysisText(a){
+  const lines = ['MUSICAL ANALYSIS - '+(a.asset_id||a.source),
+                 'Verdict: '+a.verdict, 'This is not artistic approval.', ''];
+  (a.findings||[]).forEach(f=>{
+    lines.push(f.severity+'  '+(f.where||'')+'  '+f.finding_id);
+    lines.push('    '+f.reason);
+    (f.evidence||[]).forEach(e=>lines.push('      - '+e));
+    if(f.remedy) lines.push('    SUGGESTION, not a finding: '+f.remedy);
+  });
+  (a.checks_not_applicable||[]).forEach(s=>
+    lines.push('NOT RUN  '+s.check+' - '+s.because));
+  (a.limitations||[]).forEach(l=>lines.push('LIMITATION  '+l));
+  return lines.join(String.fromCharCode(10));
+}
+
+function downloadText(name, text){
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = name; link.click();
+  URL.revokeObjectURL(url);
 }
 
 async function drawCompare(){

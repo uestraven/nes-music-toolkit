@@ -446,18 +446,41 @@ class Score:
         return out
 
     def flat_score(self):
-        """A copy of this score with every channel reduced to one events item.
+        """A copy of this score with every channel reduced to inline events.
 
         Used by consumers that want a Score but not the structure, and by the
         FamiStudio text exporter, whose own format has no equivalent of a
         phrase reference.
+
+        THE ITEM IS SPLIT AT THE LOOP POINT. One item per channel leaves only
+        two boundaries, 0 and the end, so `_validate_loop` rejects any score
+        whose loop point falls anywhere else -- and a flattened score is still
+        a Score, so it is still validated. Collapsing the structure must not
+        destroy the one boundary the loop depends on.
+
+        Found by HMP-5.5: the MUS-001-01 introduction restoration candidate
+        loops at frame 576 and is the first composition in this repertoire with
+        a non-zero loop point, so nothing had exercised this path. Comparing it
+        with the approved arrangement raised "the loop point is at frame 576,
+        which is not an item boundary on channel noise". The same split is
+        already applied by the v1 loader below, for the same reason.
         """
         clone = dataclasses.replace(self, phrases={}, channels={})
+        loop = self.loop_frame
         for chan, events in self.flatten().items():
-            clone.channels[chan] = [Item(
-                kind="events",
-                length_frames=self.channel_length(chan),
-                events=list(events))]
+            length = self.channel_length(chan)
+            if not loop or loop >= length:
+                clone.channels[chan] = [Item(
+                    kind="events", length_frames=length,
+                    events=list(events))]
+                continue
+            before = [e for e in events if e.frame < loop]
+            after = [e.shifted(-loop) for e in events if e.frame >= loop]
+            clone.channels[chan] = [
+                Item(kind="events", length_frames=loop, events=before),
+                Item(kind="events", length_frames=max(0, length - loop),
+                     events=after),
+            ]
         return clone
 
     # --------------------------------------------------------------- codecs

@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "asset_id": "mus-001-02",
+  "title": "The Watermill Village -- Period II",
+  "key": {
+    "tonic": "C",
+    "mode": "major"
+  },
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "tempo": 82,
+  "form": {
+    "intro_bars": 0,
+    "loop_bars": 28,
+    "total_bars": 28,
+    "sections": [
+      {
+        "name": "A",
+        "from_bar": 1,
+        "to_bar": 8
+      },
+      {
+        "name": "A'",
+        "from_bar": 9,
+        "to_bar": 16
+      },
+      {
+        "name": "B",
+        "from_bar": 17,
+        "to_bar": 24
+      },
+      {
+        "name": "A''",
+        "from_bar": 25,
+        "to_bar": 28
+      }
+    ]
+  },
+  "channels": {
+    "pulse1": "melody",
+    "pulse2": "countermelody",
+    "triangle": "bass",
+    "noise": "percussion"
+  },
+  "progressions": [
+    {
+      "name": "Royal Road",
+      "degrees": [
+        "IV",
+        "V",
+        "iii",
+        "vi"
+      ]
+    },
+    {
+      "name": "Royal Road retrograde",
+      "degrees": [
+        "vi",
+        "iii",
+        "IV",
+        "V"
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "id": "WATERMILL_MAIN",
+      "degrees": [
+        3,
+        2,
+        1,
+        6
+      ],
+      "intervals": [
+        -2,
+        -2,
+        -3
+      ],
+      "rhythm": [
+        72,
+        24,
+        48,
+        48
+      ],
+      "contour": "descending",
+      "notes": 4,
+      "reference_composition": "mus-001-01"
+    }
+  ],
+  "notes": [
+    "PROPOSED, NOT APPROVED. This specification was derived by the engineering",
+    "agent from the arrangement's own header comments during HMP-5.5 WP L. It",
+    "is a reading of documented intent, offered so the Executive and the Music",
+    "Composition Agent can confirm, correct or replace it.",
+    "Section A.2 forbids silently converting prose into mandatory rules, so",
+    "nothing here was inferred from ambiguous language: every field below",
+    "restates something the header states explicitly, or is omitted.",
+    "Section 2.7 preserves the original sources; this file adds to them and",
+    "changes nothing.",
+    "The header records the motif as 'stated at bars 1, 5, 9, 25' with its",
+    "CONTOUR returning at 7 and 23. That distinction is the composer's and is",
+    "why no motif is declared for those two bars.",
+    "Section B is described as the Royal Road in RETROGRADE, which is declared",
+    "as a separate named progression rather than as a variant of the first."
+  ]
+}
