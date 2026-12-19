@@ -1,0 +1,24 @@
+; HMP-5.5 control MA-05 -- a declared suspension that NEVER resolves.
+; NOT a production composition. The suspended C5 is followed by E5, not the
+; declared B4.
+#FORMAT 3
+#TITLE "MA-05 missing declared resolution"
+#ASSET_ID "ma-05"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+PULSE1:
+  @lead.flute
+  $
+  o5 g2 g2 | o5 g1 |
+PULSE2:
+  @harmony.warm
+  $
+  o5 c1 | o5 e1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 g1 | o3 c1 |

@@ -20,6 +20,10 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from nmt import analysis_model, emit_famistudio, harmony, intent, mml  # noqa: E402
+from nmt import findings as F                                       # noqa: E402
+from nmt import voice_leading as VL                                 # noqa: E402
+
+FIXTURES = ROOT / "tests/fixtures/hmp55"
 
 REPERTOIRE = sorted((ROOT / "music").glob("*.nmt"))
 
@@ -347,3 +351,201 @@ class DataChordToneClassification(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class DataFindingStructure(unittest.TestCase):
+    """§4.1 and §4.2: the shape every analyzer reports through."""
+
+    def test_an_actionable_finding_must_carry_evidence(self):
+        """§2.5. An accusation without evidence is not a finding."""
+        with self.assertRaises(F.FindingError) as caught:
+            F.Finding("X-1", F.WARNING, "something is wrong")
+        self.assertIn("evidence", str(caught.exception))
+        F.Finding("X-1", F.ADVISORY, "a remark")          # no evidence needed
+
+    def test_a_remedy_is_not_a_finding(self):
+        """§J.2 keeps suggestions separate from observations."""
+        finding = F.Finding("X-2", F.WARNING, "r", evidence=["e"],
+                            remedy="try this")
+        self.assertEqual(finding.to_dict()["remedy"], "try this")
+        self.assertNotIn("try this", finding.reason)
+
+    def test_an_excepted_finding_stays_visible(self):
+        """§4.2 forbids silent suppression."""
+        report = F.Report(asset_id="x")
+        report.add(F.Finding("RULE-1", F.WARNING, "r", bar=18,
+                             channel="pulse2", evidence=["e"]))
+        spec = intent.validate({
+            "schema_version": 1,
+            "exceptions": [{"rule": "RULE-1",
+                            "scope": {"from_bar": 17, "to_bar": 20},
+                            "reason": "intended here"}]})
+        self.assertEqual(report.apply_exceptions(spec), 1)
+        only = report.findings[0]
+        self.assertEqual(only.severity, F.NOT_APPLICABLE)
+        self.assertIsNotNone(only.exception)
+        self.assertTrue(any("documented exception" in e
+                            for e in only.evidence),
+                        "the report must still show it was excepted")
+
+    def test_totals_exclude_not_applicable_and_are_never_a_score(self):
+        report = F.Report()
+        report.add(F.Finding("A", F.WARNING, "r", evidence=["e"]))
+        report.add(F.Finding("B", F.NOT_APPLICABLE, "r"))
+        totals = report.totals()
+        self.assertEqual(totals["applicable"], 1)
+        self.assertEqual(totals["actionable"], 1)
+        self.assertNotIn("score", totals)
+
+    def test_a_clean_verdict_is_not_approval(self):
+        """§2.10."""
+        report = F.Report()
+        self.assertEqual(report.verdict, "NO PROBLEMS DETECTED")
+        self.assertIn("not artistic approval", report.to_text())
+        self.assertIn("not artistic approval",
+                      report.to_dict()["verdict_meaning"])
+
+    def test_revision_comparison_does_not_reward_fewer_warnings(self):
+        """§J.3."""
+        before, after = F.Report(), F.Report()
+        before.add(F.Finding("A", F.WARNING, "r", bar=1, evidence=["e"]))
+        before.add(F.Finding("B", F.WARNING, "r", bar=2, evidence=["e"]))
+        after.add(F.Finding("C", F.ERROR, "r", bar=3, evidence=["e"]))
+        diff = F.compare(before, after)
+        self.assertEqual(len(diff["resolved"]), 2)
+        self.assertEqual(len(diff["introduced"]), 1)
+        # The property that matters: the comparison yields no aggregate at all.
+        # A revision resolving two findings and introducing an ERROR must not
+        # come out ahead on arithmetic, so there is no arithmetic.
+        self.assertEqual(set(diff) - {"note"},
+                         {"resolved", "introduced", "unchanged"})
+        for value in diff.values():
+            self.assertNotIsInstance(value, (int, float),
+                                     "a score would invite ranking")
+        self.assertIn("not a better score", diff["note"])
+
+
+class DataVoiceLeading(unittest.TestCase):
+    """WP C: how the voices move, and what must not be reported."""
+
+    def test_the_approved_melody_produces_no_leap_findings(self):
+        """False-positive behaviour on real approved material (§K.2)."""
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        for channel in a.pitched_channels:
+            with self.subTest(channel=channel):
+                actionable = [f for f in VL.melodic_findings(a, channel)
+                              if f.actionable]
+                self.assertEqual(
+                    actionable, [],
+                    "the approved arrangement must not be reported as having "
+                    "voice-leading defects")
+
+    def test_parallel_perfects_are_not_reported_by_default(self):
+        """§C.1: they are a thickening device in this idiom, not an error."""
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_02_periodII.nmt")
+        out, unavailable = VL.motion_between(a, "pulse1", "pulse2")
+        self.assertEqual(out, [])
+        self.assertEqual(len(unavailable), 1)
+        self.assertIn("thickening device", unavailable[0]["because"],
+                      "the check must say WHY it did not run, by name")
+
+    def test_parallel_perfects_are_reported_when_declared_forbidden(self):
+        """And the check is not vacuous: it has material to work on."""
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_02_periodII.nmt")
+        self.assertGreater(len(VL._simultaneous_pairs(a, "pulse1", "pulse2")),
+                           0, "no simultaneous attacks would make the check "
+                              "pass for the wrong reason")
+        spec = intent.validate({"schema_version": 1,
+                                "harmony": {"allow_parallel_octaves": False}})
+        out, unavailable = VL.motion_between(a, "pulse1", "pulse2",
+                                             intent=spec)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0].severity, F.INTENT_VIOLATION)
+        self.assertEqual(out[0].bar, 11)
+        self.assertIn("an octave apart", out[0].evidence[0],
+                      "the evidence must name both positions")
+        self.assertIsNotNone(out[0].edited_at())
+
+    def test_a_triangle_crossing_is_advisory_not_a_warning(self):
+        """The triangle shares register with the pulses by design."""
+        _s, a = mml.parse_file_with_analysis(
+            ROOT / "music/mus001_01_periodI.nmt")
+        for f in VL.crossings(a, "pulse1", "triangle"):
+            self.assertEqual(f.severity, F.ADVISORY)
+
+
+class DataSuspensionVerification(unittest.TestCase):
+    """WP C.2: seven checks, reported individually."""
+
+    DECLARED = {"bar": 1, "channel": "pulse2", "suspended": "C5",
+                "resolves_to": "B4", "resolution_bar": 2,
+                "resolution_beat": 1}
+
+    def verify(self, fixture, declared=None):
+        _s, a = mml.parse_file_with_analysis(FIXTURES / (fixture + ".nmt"))
+        return VL.verify_suspension(a, declared or self.DECLARED)
+
+    def test_ma04_premature_resolution_is_caught(self):
+        out = self.verify("ma04_premature_resolution")
+        violations = [f for f in out if f.severity == F.INTENT_VIOLATION]
+        self.assertEqual([f.finding_id for f in violations],
+                         ["SUSPENSION-PREMATURE-001"])
+        self.assertIn("before the declared", violations[0].reason)
+
+    def test_ma05_missing_resolution_is_caught(self):
+        out = self.verify("ma05_missing_resolution")
+        violations = [f for f in out if f.severity == F.INTENT_VIOLATION]
+        self.assertEqual([f.finding_id for f in violations],
+                         ["SUSPENSION-RESOLUTION-001"])
+        self.assertEqual(violations[0].expected, "B4")
+
+    def test_a_correct_suspension_produces_no_violation(self):
+        """The positive control. A valid treatment rejected is worse than one
+        missed."""
+        out = self.verify("ma_positive_suspension",
+                          {"bar": 2, "channel": "pulse2", "suspended": "C5",
+                           "resolves_to": "B4", "resolution_bar": 3,
+                           "resolution_beat": 1})
+        self.assertEqual([f for f in out if f.actionable], [])
+        self.assertEqual({f.severity for f in out}, {F.PASS})
+
+    def test_each_step_is_reported_separately(self):
+        """§C.2 asks for seven checks, not one verdict."""
+        out = self.verify("ma04_premature_resolution")
+        ids = {f.finding_id for f in out}
+        self.assertIn("SUSPENSION-PRESENCE-001", ids)
+        self.assertIn("SUSPENSION-PREPARATION-001", ids)
+        self.assertGreaterEqual(len(ids), 3,
+                                "a composer must be told WHICH part is wrong")
+
+    def test_an_absent_suspension_is_an_intent_violation(self):
+        out = self.verify("ma_positive_suspension",
+                          {"bar": 1, "channel": "pulse1", "suspended": "F#5",
+                           "resolves_to": "E5", "resolution_bar": 2})
+        self.assertEqual(out[0].finding_id, "SUSPENSION-PRESENCE-001")
+        self.assertEqual(out[0].severity, F.INTENT_VIOLATION)
+
+
+class DataCadences(unittest.TestCase):
+    """WP C.3."""
+
+    def test_the_named_cadences_are_identified(self):
+        for pen, fin, expected in (("G", "C", "authentic"),
+                                   ("F", "C", "plagal"),
+                                   ("G", "Am", "deceptive"),
+                                   ("C", "G", "half")):
+            with self.subTest(cadence=expected):
+                name, evidence = VL.classify_cadence(
+                    harmony.parse_chord(pen), harmony.parse_chord(fin),
+                    "C", "major")
+                self.assertEqual(name, expected)
+                self.assertTrue(evidence)
+
+    def test_an_unnamed_pair_is_not_forced_into_a_category(self):
+        name, evidence = VL.classify_cadence(
+            harmony.parse_chord("Dm"), harmony.parse_chord("C"), "C", "major")
+        self.assertIsNone(name)
+        self.assertIn("not one of the named cadences", evidence[-1])

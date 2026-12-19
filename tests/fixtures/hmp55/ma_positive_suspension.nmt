@@ -1,0 +1,26 @@
+; HMP-5.5 POSITIVE control -- a correctly prepared and resolved suspension.
+; NOT a production composition. C5 is prepared in bar 1, held across the bar
+; line over G7, and resolves down by step to B4 at bar 3 beat 1 as declared.
+; This fixture must produce NO intent violation: a valid artistic treatment
+; that the analyzer rejects is worse than one it misses.
+#FORMAT 3
+#TITLE "POSITIVE prepared and resolved suspension"
+#ASSET_ID "ma-positive-susp"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e1 | o5 d1 | o5 d1 |
+PULSE2:
+  @harmony.warm
+  $
+  o5 c1 | o5 c1 | o4 b1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 g1 | o3 g1 |
