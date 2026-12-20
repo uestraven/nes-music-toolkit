@@ -11,6 +11,7 @@
     nmt render    SOURCE.nmt -o OUT.wav         compile and render to audio
     nmt inspect   SOURCE.nmt                    structure, instruments, status
     nmt studio                                  open NMT Studio in a browser
+    nmt compare-revisions A.nmt B.nmt           musical comparison, as text
     nmt review A.nmt B.nmt -o review.html       portable HTML review package
 """
 import argparse
@@ -206,6 +207,19 @@ def main(argv=None):
     ins.add_argument("source")
     ins.add_argument("--json-out")
 
+    cv = sub.add_parser("compare-revisions",
+                        help="musical comparison of two candidates")
+    cv.add_argument("a")
+    cv.add_argument("b")
+    cv.add_argument("--mode", default="musical position",
+                    choices=("musical position", "absolute time",
+                             "loop-relative", "section-relative"))
+    cv.add_argument("--anchor", action="append", dest="anchors",
+                    help="a manual anchor as BAR_IN_A:BAR_IN_B; repeatable")
+    cv.add_argument("--grid", action="store_true",
+                    help="also print both harmonic bar grids")
+    cv.add_argument("--json-out")
+
     rv = sub.add_parser("review",
                         help="build a portable HTML review package")
     rv.add_argument("sources", nargs="+",
@@ -261,6 +275,8 @@ def main(argv=None):
         return _import_fstext(args)
     if args.cmd == "compare":
         return _compare(args)
+    if args.cmd == "compare-revisions":
+        return _compare_revisions(args)
     if args.cmd == "review":
         return _review(args)
     if args.cmd == "studio":
@@ -308,6 +324,92 @@ def main(argv=None):
         print("%s written" % args.out)
     elif args.cmd == "report":
         _report(score)
+    return 0
+
+
+def _compare_revisions(args):
+    """`nmt compare-revisions` -- the musical comparison, as text.
+
+    The same alignment, differences and grids the Studio and the portable
+    package show, without either. Exits 0 whatever it finds: a difference is
+    not a defect, and artistic selection belongs to the Executive.
+    """
+    from . import revisions as revisions_mod
+    anchors = []
+    for item in (args.anchors or []):
+        left, _, right = item.partition(":")
+        if not right:
+            sys.stderr.write("an anchor is BAR_IN_A:BAR_IN_B, for example "
+                             "5:9\n")
+            return 2
+        anchors.append((int(left), int(right)))
+    try:
+        a = revisions_mod.Revision.load(args.a, label="A")
+        b = revisions_mod.Revision.load(args.b, label="B")
+        payload = revisions_mod.compare_pair(
+            a, b, mode=args.mode, anchors=anchors or None, grids=args.grid)
+    except revisions_mod.RevisionError as exc:
+        sys.stderr.write("%s\n" % exc)
+        return 2
+
+    alignment = payload["alignment"]
+    print("A  %-52s %s" % (args.a, payload["a"]["asset_id"] or ""))
+    print("B  %-52s %s" % (args.b, payload["b"]["asset_id"] or ""))
+    print("")
+    print("ALIGNMENT  %s %+d bar(s), confidence %s"
+          % (alignment["mode"], alignment["shift_bars"],
+             alignment["confidence"]))
+    for line in alignment["evidence"]:
+        print("    - %s" % line)
+    print("    %d of %d paired bar(s) identical; %d only in A, %d only in B"
+          % (alignment["identical_bars"], len(alignment["pairs"]),
+             len(alignment["only_in_a"]), len(alignment["only_in_b"])))
+    print("")
+    audible = [d for d in payload["differences"] if d["audible"]]
+    print("MUSICAL DIFFERENCES  %d audible of %d"
+          % (len(audible), payload["totals"]["differences"]))
+    if audible:
+        print("  %-16s %-10s %-30s %-22s %s"
+              % ("WHERE", "CHANNEL", "CATEGORY", "A", "B"))
+        for difference in audible:
+            print("  %-16s %-10s %-30s %-22s %s"
+                  % (difference["where"], difference["channel"] or "-",
+                     difference["category"][:30], difference["left"][:22],
+                     difference["right"][:30]))
+    edits = [e for e in payload["source_modifications"]
+             if e["heard_in_bars"] > 1]
+    if edits:
+        print("")
+        print("ONE EDIT, SEVERAL BARS")
+        for edit in edits:
+            print("  %s line %-4s in %-14s heard in bars %s"
+                  % (edit["side"].upper(), edit["line"], edit["pattern"],
+                     ", ".join(str(b) for b in edit["occurrences"])))
+    if args.grid:
+        for side in ("a", "b"):
+            grid = payload.get("grid_" + side)
+            if not grid:
+                continue
+            print("")
+            print("GRID %s  %s" % (side.upper(), grid["label"]))
+            for cell in grid["cells"]:
+                print("  bar %2d  %-8s %-12s %-13s %s"
+                      % (cell["bar"], cell["chord"] or "--",
+                         cell["authority"], cell["membership"],
+                         ("difference: " + ", ".join(
+                             cell["difference_categories"]))
+                         if cell["difference"] else ""))
+            coverage = grid["coverage"]
+            print("  %s of %s harmonic unit(s) classified"
+                  % (coverage.get("classified"), coverage.get("units")))
+    print("")
+    print(payload["note"])
+    print(payload["preservation"])
+    if args.json_out:
+        out = pathlib.Path(args.json_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, indent=2, default=str) + "\n")
+        print("wrote %s" % out)
     return 0
 
 

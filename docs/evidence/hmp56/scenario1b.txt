@@ -1,0 +1,38 @@
+A  music/mus001_01_periodI.nmt                          mus-001-01
+B  music/the_watermill_village_period_1_intro_fixed.nmt mus-001-01-intro-fixed
+
+ALIGNMENT  musical position +4 bar(s), confidence medium
+    - 24 of 32 bar(s) of A match exactly at a shift of +4
+    - the next best shift is +0, explaining 6 bar(s)
+    - a bar matches when every pitched voice carries the same notes at the same offsets within the bar for the same durations
+    - a shift of +4 bar(s) is what an inserted or removed passage of that length looks like; the bars it leaves unpaired are listed rather than called rewritten
+    24 of 28 paired bar(s) identical; 4 only in A, 4 only in B
+
+MUSICAL DIFFERENCES  18 audible of 19
+  WHERE            CHANNEL    CATEGORY                       A                      B
+  bar 1 / 5        -          changed loop position          returns to bar 1       returns to bar 5
+  bar 4 / 8 beat 2.5 pulse1     changed pitch                  B4                     G4
+  bar 12 / 16 beat 2.5 pulse1     changed pitch                  B4                     G4
+  bar 19 / 23 beat 3 triangle   octave change                  E3                     E2
+  bar 19 / 23 beat 3 triangle   changed bass movement          E3                     E2
+  bar 28 / 32 beat 3 pulse1     changed duration               C5 for 2 quarters      C5 for 1 quarter
+  bar 28 / 32 beat 4 pulse1     added note                     rest                   D5
+  bar 28 / 32 beat 3 triangle   changed duration               C3 for 2 quarters      C3 for 1 quarter
+  bar 28 / 32      triangle   changed rhythmic structure     1 quarter, 1 quarter,  1 quarter, 1 quarter, 1 quarte
+  bar 29           -          added, removed or relocated se bar 29, 8 note(s)      -
+  bar 30           -          added, removed or relocated se bar 30, 6 note(s)      -
+  bar 31           -          added, removed or relocated se bar 31, 6 note(s)      -
+  bar 32           -          added, removed or relocated se bar 32, 8 note(s)      -
+  bar 1            -          added, removed or relocated se -                      bar 1, 8 note(s)
+  bar 2            -          added, removed or relocated se -                      bar 2, 6 note(s)
+  bar 3            -          added, removed or relocated se -                      bar 3, 6 note(s)
+  bar 4            -          added, removed or relocated se -                      bar 4, 8 note(s)
+  bar 28 / 32      -          altered harmony                C                      no reading
+
+ONE EDIT, SEVERAL BARS
+  A line 98   in mel_a1         heard in bars 4, 12
+  B line 35   in mel_a1         heard in bars 8, 16
+
+Differences are stated at the alignment above. A count is not a verdict: one edit inside a reused pattern is heard in every bar that pattern plays, and the source modifications below say which edits produced these occurrences. Artistic selection belongs to the Executive.
+Nothing was written, promoted or combined. Both sources remain exactly as they were (§A.4).
+wrote build/review/scenario1b.json

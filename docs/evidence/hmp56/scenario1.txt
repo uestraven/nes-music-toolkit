@@ -1,0 +1,25 @@
+A  music/mus001_01_periodI.nmt                          mus-001-01
+B  music/mus001_01_periodI_intro_candidate.nmt          mus-001-01-intro
+
+ALIGNMENT  musical position +4 bar(s), confidence high
+    - 28 of 32 bar(s) of A match exactly at a shift of +4
+    - the next best shift is +0, explaining 6 bar(s)
+    - a bar matches when every pitched voice carries the same notes at the same offsets within the bar for the same durations
+    - a shift of +4 bar(s) is what an inserted or removed passage of that length looks like; the bars it leaves unpaired are listed rather than called rewritten
+    28 of 28 paired bar(s) identical; 4 only in A, 4 only in B
+
+MUSICAL DIFFERENCES  9 audible of 10
+  WHERE            CHANNEL    CATEGORY                       A                      B
+  bar 1 / 5        -          changed loop position          returns to bar 1       returns to bar 5
+  bar 29           -          added, removed or relocated se bar 29, 8 note(s)      -
+  bar 30           -          added, removed or relocated se bar 30, 6 note(s)      -
+  bar 31           -          added, removed or relocated se bar 31, 6 note(s)      -
+  bar 32           -          added, removed or relocated se bar 32, 8 note(s)      -
+  bar 1            -          added, removed or relocated se -                      bar 1, 8 note(s)
+  bar 2            -          added, removed or relocated se -                      bar 2, 6 note(s)
+  bar 3            -          added, removed or relocated se -                      bar 3, 6 note(s)
+  bar 4            -          added, removed or relocated se -                      bar 4, 8 note(s)
+
+Differences are stated at the alignment above. A count is not a verdict: one edit inside a reused pattern is heard in every bar that pattern plays, and the source modifications below say which edits produced these occurrences. Artistic selection belongs to the Executive.
+Nothing was written, promoted or combined. Both sources remain exactly as they were (§A.4).
+wrote build/review/scenario1.json
