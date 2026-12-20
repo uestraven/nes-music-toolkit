@@ -1,0 +1,23 @@
+; HMP-5.5-R1 control fixture -- NOT a production composition.
+; MA-35 the Watermill motif's four pitches with a LEAP inserted among them:
+; E5 D5 C5 (G5) A4. The G5 is a fifth from the C5 before it, so it is not a
+; passing or neighbouring note and this is not an ornamented statement.
+#FORMAT 3
+#TITLE "MA-35 four motif pitches with a leap inserted is NOT an ornamented statement"
+#ASSET_ID "ma-35"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e4. d8 c4 o5 g8 o4 a8 |
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 |

@@ -566,6 +566,12 @@ class Parser:
                 loop_tick = lt
 
         clock = self._build_clock(raw)
+        if self.analysis is not None:
+            # HMP-5.5-R1 WP B: navigation needs a FRAME for a musical position.
+            # Only the clock can convert, and it is only built here, so the
+            # collector is handed it rather than the analysis layer guessing a
+            # linear map that a tempo change would break.
+            self.analysis.set_clock(clock)
         self._build_timelines(raw, clock, loop_tick)
 
         try:

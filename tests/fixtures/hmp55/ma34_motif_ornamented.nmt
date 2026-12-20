@@ -1,0 +1,23 @@
+; HMP-5.5-R1 control fixture -- NOT a production composition.
+; MA-34 the Watermill motif with ONE passing note inserted: E5 D5 C5 (B4) A4.
+; The B4 is a step from the C5 before it, which is what makes it a passing note
+; decorating the theme rather than a melody of its own.
+#FORMAT 3
+#TITLE "MA-34 an ornamented statement of the Watermill motif"
+#ASSET_ID "ma-34"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e4. d8 c4 o4 b8 a8 |
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 |

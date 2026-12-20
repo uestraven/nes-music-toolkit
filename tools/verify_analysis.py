@@ -395,6 +395,131 @@ def ma30():
             "changed: %s" % differences)
 
 
+# ------------------------------------- HMP-5.5-R1 WP A: relaxed statements
+# Every one of these relaxations widens the matcher, and §G.3 forbids exactly
+# that kind of widening unless it is bounded. So each positive control is
+# paired with a negative: the SAME relaxation, with the declaration withheld or
+# the bound tightened, must find nothing.
+def _relaxed(fixture, extra, **limits):
+    _s, model = mml.parse_file_with_analysis(FIXTURES / (fixture + ".nmt"))
+    spec = dict(WATERMILL,
+                transformations=list(MO.PERMITTED_BY_DEFAULT) + list(extra))
+    if limits:
+        spec["constraints"] = limits
+    motif = MO.Motif.from_spec(spec, "C", "major")
+    return MO.find_all(model, motif)
+
+
+def _described(matches):
+    return ", ".join("%s at bar %d (confidence %s)"
+                     % (m.transformation, m.bar, m.confidence)
+                     for m in matches) or "nothing"
+
+
+def ma31():
+    found = _relaxed("ma31_motif_interrupted", [MO.INTERRUPTED],
+                     max_rest_beats=4.0)
+    hit = [m for m in found if m.transformation == MO.INTERRUPTED]
+    if not hit:
+        return False, "the documented statement was not identified"
+    return (hit[0].confidence == "medium",
+            "identified at bar %d, confidence %s, largest gap inside the "
+            "declared four beats" % (hit[0].bar, hit[0].confidence))
+
+
+def ma32():
+    found = _relaxed("ma31_motif_interrupted", [])
+    return not found, ("rejected: the motif does not declare "
+                       "rest-interruption, so the relaxed search never ran"
+                       if not found else "FALSELY matched %s"
+                       % _described(found))
+
+
+def ma33():
+    found = _relaxed("ma31_motif_interrupted", [MO.INTERRUPTED])
+    return not found, ("rejected: the silence is four beats and the declared "
+                       "bound is one, so the bound decided it"
+                       if not found else "FALSELY matched %s"
+                       % _described(found))
+
+
+def ma34():
+    found = _relaxed("ma34_motif_ornamented", [MO.ORNAMENTED])
+    hit = [m for m in found if m.transformation == MO.ORNAMENTED]
+    if not hit:
+        return False, "the ornamented statement was not identified"
+    return (hit[0].confidence == "medium",
+            "identified at bar %d, confidence %s, one stepwise insertion"
+            % (hit[0].bar, hit[0].confidence))
+
+
+def ma35():
+    found = _relaxed("ma35_motif_leaping_insertion", [MO.ORNAMENTED])
+    return not found, ("rejected: the inserted note leaps a fifth from its "
+                       "neighbour, so it is not a passing or neighbouring "
+                       "note" if not found else
+                       "FALSELY matched %s" % _described(found))
+
+
+def ma36():
+    found = _relaxed("ma36_motif_partial_quotation", [MO.FRAGMENT])
+    hit = [m for m in found if m.transformation == MO.FRAGMENT]
+    if not hit:
+        return False, "the declared partial quotation was not identified"
+    return (hit[0].confidence == "low",
+            "identified at bar %d as a partial quotation, confidence %s"
+            % (hit[0].bar, hit[0].confidence))
+
+
+def ma37():
+    found = _relaxed("ma21_unrelated_contour",
+                     [MO.INTERRUPTED, MO.ORNAMENTED, MO.FRAGMENT],
+                     max_rest_beats=4.0)
+    return not found, ("rejected: with every relaxation declared and a "
+                       "four-beat rest bound, an unrelated descending figure "
+                       "yields no fragment and no statement"
+                       if not found else "FALSELY matched %s"
+                       % _described(found))
+
+
+def ma38():
+    found = _relaxed("ma17_motif_exact",
+                     [MO.INTERRUPTED, MO.ORNAMENTED, MO.FRAGMENT],
+                     max_rest_beats=4.0)
+    one = len(found) == 1 and found[0].transformation == MO.EXACT
+    return one, ("one statement, %s -- the fragments inside it are not "
+                 "reported as further sightings of the same four notes"
+                 % _described(found))
+
+
+def ma39():
+    seen = []
+    for fixture in ("ma39_bad_transformation", "ma39_bad_constraint"):
+        path = FIXTURES / (fixture + ".nmtanalysis.json")
+        try:
+            intent_mod.load(path)
+        except intent_mod.IntentError as exc:
+            seen.append(str(exc).split(": ", 1)[-1])
+        else:
+            return False, "%s was ACCEPTED, with no diagnostic" % fixture
+    return True, "both refused by name: %s" % "; ".join(
+        text.split(". ")[0] for text in seen)
+
+
+def ma40():
+    found = _relaxed("ma34_motif_ornamented", [MO.ORNAMENTED])
+    motif = MO.Motif.from_spec(dict(WATERMILL), "C", "major")
+    report = MO.findings_for(None, motif, found)
+    codes = [f.finding_id for f in report]
+    caveat = [f for f in report
+              if any("RELAXED MATCH" in line for line in f.evidence)]
+    return (codes == ["MOTIF-MATCH-002"] and bool(caveat)
+            and all(m.confidence != "high" for m in found),
+            "reported as %s at %s confidence, carrying the relaxed-match "
+            "caveat" % (", ".join(codes),
+                        ", ".join(m.confidence for m in found)))
+
+
 CONTROLS = [
     ("MA-01", "incorrect harmony declaration", "detect", ma01),
     ("MA-02", "a legitimate passing tone is NOT a chord error", "accept", ma02),
@@ -429,6 +554,23 @@ CONTROLS = [
     ("MA-29", "intentional unresolved loop cadence", "accept", ma29),
     ("MA-30", "analysis changes no production compiler output", "accept",
      ma30),
+    ("MA-31", "a declared statement interrupted by rests", "detect", ma31),
+    ("MA-32", "an undeclared relaxation finds nothing", "accept", ma32),
+    ("MA-33", "a rest longer than the declared bound finds nothing", "accept",
+     ma33),
+    ("MA-34", "a declared ornamented statement", "detect", ma34),
+    ("MA-35", "a leaping insertion is NOT an ornamented statement", "accept",
+     ma35),
+    ("MA-36", "a declared partial quotation, at low confidence", "detect",
+     ma36),
+    ("MA-37", "an unrelated figure is not promoted by any relaxation",
+     "accept", ma37),
+    ("MA-38", "a statement is not multiplied into fragments of itself",
+     "accept", ma38),
+    ("MA-39", "a misspelled transformation or constraint is refused",
+     "detect", ma39),
+    ("MA-40", "a relaxed match is reported as relaxed and never as high",
+     "accept", ma40),
 ]
 
 

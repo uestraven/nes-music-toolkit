@@ -44,15 +44,70 @@ MODAL = "modal alteration"
 FRAGMENT = "fragmentation"
 ORNAMENTED = "ornamentation"
 INVERTED = "inversion"
+INTERRUPTED = "statement interrupted by rests"
 
 TRANSFORMATIONS = (EXACT, TRANSPOSED, OCTAVE, AUGMENTED, DIMINISHED, MODAL,
-                   FRAGMENT, ORNAMENTED, INVERTED)
+                   FRAGMENT, ORNAMENTED, INVERTED, INTERRUPTED)
+
+# The three forms recognised only under a relaxed search (§WP A). They are
+# named here so a reader of a finding can tell at a glance that the claim
+# rests on something weaker than a contiguous statement.
+RELAXED = (FRAGMENT, ORNAMENTED, INTERRUPTED)
+
+# HMP-5.5-R1 WP A. Fragmentation, rest-interruption, partial quotation and
+# ornamentation are all forms of "the theme, but not all of it in a row", and
+# they share one danger: each relaxation makes the matcher more permissive, and
+# permissiveness is exactly what §G.3 forbids. A four-note descending contour
+# is insufficient; a THREE-note fragment of it, or a statement with notes
+# inserted between its own, is weaker evidence still.
+#
+# So every relaxation here is:
+#   * OFF unless the motif declares it,
+#   * BOUNDED by a constraint the composer can see and set,
+#   * and CAPPED in confidence -- a fragment is never "high", whatever else
+#     agrees, because a fragment is a smaller claim than a statement.
+#
+# The controls prove the bound holds: unrelated three-note runs and coincidental
+# contours are not promoted to confirmed matches.
+
+
+@dataclasses.dataclass(frozen=True)
+class Constraints:
+    """What a motif permits a candidate to differ by (§WP A)."""
+
+    # A fragment is a CONTIGUOUS run of the motif's own degrees. Three of four
+    # is the smallest that can mean anything, and even that is reported at low
+    # confidence.
+    min_fragment_notes: int = 3
+
+    # How many notes may be inserted between two consecutive motif notes. One
+    # is a passing or neighbouring note; more than two and the gesture is no
+    # longer recognisable as the theme.
+    max_inserted_per_gap: int = 1
+
+    # Inserted notes must be STEPWISE -- that is what makes them passing or
+    # neighbouring rather than a different melody sharing some pitches.
+    ornament_max_step: int = 2
+
+    # A rest between motif notes, in beats. A theme interrupted by a breath is
+    # still the theme; one interrupted by two bars is a coincidence.
+    max_rest_beats: float = 1.0
+
+    # The candidate may not sprawl: its tick span against the motif's own.
+    max_span_ratio: float = 2.5
+
+    def to_dict(self):
+        return dataclasses.asdict(self)
 
 # Inversion is recognised only when a motif explicitly permits it (§G.2), since
 # an inverted contour is a different melody to most ears and matching it by
 # default would manufacture relationships.
+#
+# Fragmentation, ornamentation and rest-interruption are NOT in this list, by
+# the same reasoning: each is a relaxation, and a relaxation a composer did not
+# ask for is a false positive waiting to happen.
 PERMITTED_BY_DEFAULT = (EXACT, TRANSPOSED, OCTAVE, AUGMENTED, DIMINISHED,
-                        MODAL, FRAGMENT)
+                        MODAL)
 
 # A motif shorter than this cannot establish identity: three notes give two
 # intervals, and two intervals coincide by accident constantly.
@@ -95,6 +150,7 @@ class Motif:
     notes: int | None = None
     reference: str | None = None
     transformations: tuple = PERMITTED_BY_DEFAULT
+    constraints: Constraints = dataclasses.field(default_factory=Constraints)
 
     @classmethod
     def from_spec(cls, data, tonic=None, mode="major"):
@@ -108,7 +164,16 @@ class Motif:
             if all(d is not None for d in found):
                 degrees = tuple(found)
         permitted = data.get("transformations")
+        limits = data.get("constraints") or {}
+        known = {f.name for f in dataclasses.fields(Constraints)}
+        unknown = sorted(set(limits) - known)
+        if unknown:
+            raise MotifError(
+                "motif %r declares unknown constraint(s): %s. Known: %s"
+                % (data.get("id"), ", ".join(unknown), ", ".join(sorted(known))))
         return cls(
+            constraints=Constraints(**{k: v for k, v in limits.items()
+                                       if k in known}),
             id=data["id"], degrees=degrees, intervals=intervals,
             rhythm=tuple(data.get("rhythm") or ()),
             contour=data.get("contour"),
@@ -135,6 +200,7 @@ class Motif:
 
     def to_dict(self):
         return {"id": self.id, "degrees": list(self.degrees),
+                "constraints": self.constraints.to_dict(),
                 "intervals": list(self.intervals),
                 "rhythm": list(self.rhythm), "contour": self.contour,
                 "notes": self.length, "reference_composition": self.reference,
@@ -156,10 +222,16 @@ class Match:
     evidence: list = dataclasses.field(default_factory=list)
     transposition: int | None = None
     source_location: dict | None = None
+    # Where the candidate ENDS, in authored ticks. A statement is a region,
+    # not a point: navigation needs the region to play it back (WP B), and
+    # `find_all` needs it to know which relaxed candidates a statement already
+    # explains.
+    end_tick: int | None = None
 
     def to_dict(self):
         return {"motif_id": self.motif_id, "channel": self.channel,
                 "bar": self.bar, "beat": self.beat, "tick": self.tick,
+                "end_tick": self.end_tick,
                 "transformation": self.transformation,
                 "transposition_semitones": self.transposition,
                 "interval_similarity": round(self.interval_similarity, 3),
@@ -371,6 +443,7 @@ def find(analysis, motif, *, channels=None, tonic=None, mode=None):
             out.append(Match(
                 motif_id=motif.id, channel=channel, bar=window[0].bar,
                 beat=float(window[0].beat), tick=window[0].tick,
+                end_tick=window[-1].end_tick,
                 transformation=transformation,
                 interval_similarity=similarity,
                 rhythm_similarity=rhythm_similarity,
@@ -469,7 +542,7 @@ def _dedupe(matches):
     """One match per starting position: keep the most specific explanation."""
     order = {t: i for i, t in enumerate(
         (EXACT, TRANSPOSED, OCTAVE, AUGMENTED, DIMINISHED, MODAL, INVERTED,
-         FRAGMENT, ORNAMENTED))}
+         INTERRUPTED, ORNAMENTED, FRAGMENT))}
     best = {}
     for match in matches:
         key = (match.channel, match.tick)
@@ -479,6 +552,328 @@ def _dedupe(matches):
             best[key] = match
     return sorted(best.values(), key=lambda m: (m.channel, m.tick))
 
+
+
+# ------------------------------------------------- WP A: relaxed statements
+# The three relaxations share one shape: find the motif's own scale degrees, in
+# order, in a passage that is not a contiguous window of exactly its length,
+# and refuse the match unless every difference is inside a bound the composer
+# declared. They share one rule as well: NONE of them may reach high
+# confidence. A relaxed match is a weaker claim than a statement by
+# construction, and letting one be reported with the same force would make the
+# distinction decorative.
+#
+# All three read SCALE DEGREES and require a key. Relaxing the window while
+# matching on intervals with no key to anchor them is the exact inference §G.3
+# forbids -- a tolerance applied to a passage whose relationship to the key is
+# unknown -- so a composition with no declared key gets no relaxed matches at
+# all rather than weak ones.
+_CONFIDENCE_ORDER = ("low", "medium", "high")
+
+
+def _cap(confidence, ceiling):
+    """Lower a confidence to a ceiling. Never raises one."""
+    if _CONFIDENCE_ORDER.index(confidence) <= _CONFIDENCE_ORDER.index(ceiling):
+        return confidence
+    return ceiling
+
+
+def _degrees_of(notes, tonic, mode):
+    """The scale degrees of these notes, or None if any is chromatic."""
+    found = tuple(H.degree_of(n.midi % 12, tonic, mode) for n in notes)
+    return None if any(d is None for d in found) else found
+
+
+def _gaps_within(notes, limit_ticks):
+    """Every silence between consecutive candidate notes is short enough."""
+    return all(b.tick - a.end_tick <= limit_ticks
+               for a, b in zip(notes, notes[1:]))
+
+
+def _largest_gap(notes):
+    return max([b.tick - a.end_tick for a, b in zip(notes, notes[1:])] or [0])
+
+
+def _span_within(notes, motif, ratio):
+    """The candidate may not sprawl beyond the motif's own written span."""
+    own = sum(motif.rhythm) if motif.rhythm else 0
+    if own <= 0:
+        return True, None
+    span = notes[-1].end_tick - notes[0].tick
+    return span <= own * ratio, span
+
+
+def find_relaxed(analysis, motif, *, channels=None, tonic=None, mode=None):
+    """Statements the contiguous search cannot see, under declared bounds.
+
+    Returns matches whose transformation is one of `RELAXED`. Each form is
+    attempted only if the motif permits it by name.
+    """
+    motif.validate()
+    out = []
+    tonic = tonic or _tonic_of(analysis)
+    mode = mode or _mode_of(analysis)
+    if not motif.degrees or not tonic:
+        return out
+    _num, den = analysis.meter
+    ticks_per_beat = (4 * analysis.ticks_per_quarter) // den
+    limits = motif.constraints
+    for channel in (channels or analysis.pitched_channels):
+        chan = analysis.channels.get(channel)
+        if chan is None:
+            continue
+        notes = chan.pitched
+        context = (notes, motif, channel, tonic, mode, limits, ticks_per_beat)
+        if INTERRUPTED in motif.transformations:
+            out.extend(_find_interrupted(*context))
+        if ORNAMENTED in motif.transformations:
+            out.extend(_find_ornamented(*context))
+        if FRAGMENT in motif.transformations:
+            out.extend(_find_fragments(*context))
+    # The cap is applied HERE as well as at each site, so that no future form
+    # can reach high confidence by forgetting to cap itself.
+    for match in out:
+        match.confidence = _cap(match.confidence, "medium")
+    return sorted(out, key=lambda m: (m.channel, m.tick))
+
+
+def _find_interrupted(notes, motif, channel, tonic, mode, limits,
+                      ticks_per_beat):
+    """The WHOLE motif, in order, with silence inside it.
+
+    MUS-001-03 is the case this exists for: its header states "FRAGMENTATION
+    ACROSS SILENCE. Bars 13-14 split the four-note motif in half and put a bar
+    of nothing inside it: Eb5 D5, silence, then C5 Ab4." Every note of the
+    theme is there, in order, at its own degrees. Only the contiguity rule hid
+    it, and a rule that hides a statement the composer documented is a defect
+    in the rule.
+    """
+    out = []
+    length = motif.length
+    limit = int(limits.max_rest_beats * ticks_per_beat)
+    for start in range(0, max(0, len(notes) - length + 1)):
+        window = notes[start:start + length]
+        if _contiguous(window):
+            continue                     # `find` already reports these
+        degrees = _degrees_of(window, tonic, mode)
+        if degrees != tuple(motif.degrees):
+            continue
+        if not _gaps_within(window, limit):
+            continue
+        ok, span = _span_within(window, motif, limits.max_span_ratio)
+        if not ok:
+            continue
+        gap = _largest_gap(window)
+        intervals = tuple(b.midi - a.midi for a, b in zip(window, window[1:]))
+        similarity = _similarity(intervals, motif.intervals) \
+            if motif.intervals else 1.0
+        out.append(Match(
+            motif_id=motif.id, channel=channel, bar=window[0].bar,
+            beat=float(window[0].beat), tick=window[0].tick,
+            end_tick=window[-1].end_tick,
+            transformation=INTERRUPTED,
+            interval_similarity=similarity, rhythm_similarity=None,
+            confidence="medium", transposition=None,
+            evidence=[
+                "every one of the motif's %d scale degrees is present, in "
+                "order: %s" % (length, list(motif.degrees)),
+                "pitches %s" % ", ".join(H.midi_name(n.midi) for n in window),
+                "the statement is broken by silence: the largest gap is %.3g "
+                "beat(s), and the motif declares up to %.3g"
+                % (gap / ticks_per_beat, limits.max_rest_beats),
+                ("the candidate spans %d ticks against the motif's own %d, "
+                 "within the declared ratio of %.3g"
+                 % (span, sum(motif.rhythm), limits.max_span_ratio))
+                if span is not None else
+                "the motif declares no rhythm, so no span bound applies",
+                "a statement with silence inside it is a WEAKER claim than a "
+                "contiguous one and is capped at medium confidence",
+                "the candidate runs %s to %s" % (window[0].where(),
+                                                 window[-1].where()),
+            ],
+            source_location=window[0].site.to_dict()))
+    return out
+
+
+def _find_ornamented(notes, motif, channel, tonic, mode, limits,
+                     ticks_per_beat):
+    """The motif's degrees in order, with bounded stepwise insertions.
+
+    A window is accepted only when it BEGINS and ENDS on a motif note, carries
+    every motif degree in order, and the notes between them each move by at
+    most `ornament_max_step` semitones from the note before. That last bound is
+    the whole of the argument: a note a step away from its neighbour is a
+    passing or neighbouring note decorating the theme, while a note a fifth
+    away is a different melody that happens to contain the theme's pitches.
+    """
+    out = []
+    wanted = tuple(motif.degrees)
+    longest = len(wanted) + len(wanted) * limits.max_inserted_per_gap
+    limit = int(limits.max_rest_beats * ticks_per_beat)
+    for start in range(len(notes)):
+        for end in range(start + len(wanted) + 1,
+                         min(len(notes), start + longest) + 1):
+            window = notes[start:end]
+            degrees = _degrees_of(window, tonic, mode)
+            if degrees is None:
+                continue
+            picked = _match_with_insertions(window, degrees, wanted, limits)
+            if picked is None:
+                continue
+            if not _gaps_within(window, limit):
+                continue
+            ok, span = _span_within(window, motif, limits.max_span_ratio)
+            if not ok:
+                continue
+            added = sorted(set(range(len(window))) - set(picked))
+            out.append(Match(
+                motif_id=motif.id, channel=channel, bar=window[0].bar,
+                beat=float(window[0].beat), tick=window[0].tick,
+                end_tick=window[-1].end_tick,
+                transformation=ORNAMENTED,
+                interval_similarity=float(len(wanted)) / len(window),
+                rhythm_similarity=None,
+                confidence="medium" if len(added) <= 1 else "low",
+                transposition=None,
+                evidence=[
+                    "the motif's scale degrees %s appear in order, carried by "
+                    "%s" % (list(wanted),
+                            ", ".join(H.midi_name(window[i].midi)
+                                      for i in picked)),
+                    "with %d note(s) inserted between them: %s"
+                    % (len(added), ", ".join(H.midi_name(window[i].midi)
+                                             for i in added)),
+                    "each inserted note moves by at most %d semitone(s) from "
+                    "the note before it, which is what makes it passing or "
+                    "neighbouring rather than a melody of its own"
+                    % limits.ornament_max_step,
+                    "at most %d note(s) are inserted between two consecutive "
+                    "motif notes, as the motif declares"
+                    % limits.max_inserted_per_gap,
+                    "the candidate begins and ends on a motif note",
+                    "ORNAMENTED is a weaker claim than a plain statement and "
+                    "is capped at medium confidence, or low above one "
+                    "insertion",
+                    "the candidate runs %s to %s" % (window[0].where(),
+                                                     window[-1].where()),
+                ],
+                source_location=window[0].site.to_dict()))
+            break                        # the shortest window at this start
+    return out
+
+
+def _match_with_insertions(window, degrees, wanted, limits):
+    """Which indices of the window carry the motif, or None.
+
+    Bounded and greedy: each motif degree is taken at the next note carrying
+    it, no more than `max_inserted_per_gap` notes may fall between two motif
+    notes, every inserted note must move stepwise from the note before it, and
+    the window must begin and end on a motif note.
+    """
+    if degrees[0] != wanted[0] or degrees[-1] != wanted[-1]:
+        return None
+    picked, w, since = [], 0, 0
+    for i, degree in enumerate(degrees):
+        if w < len(wanted) and degree == wanted[w]:
+            picked.append(i)
+            w += 1
+            since = 0
+            continue
+        if not picked:
+            return None                  # an insertion before the motif began
+        since += 1
+        if since > limits.max_inserted_per_gap:
+            return None
+        step = abs(window[i].midi - window[i - 1].midi)
+        if step == 0 or step > limits.ornament_max_step:
+            return None
+    if w != len(wanted) or picked[-1] != len(window) - 1:
+        return None
+    return picked
+
+
+def _find_fragments(notes, motif, channel, tonic, mode, limits,
+                    ticks_per_beat):
+    """A declared partial quotation: part of the motif, and not the whole.
+
+    This is the most dangerous of the three and carries the most restraint. A
+    fragment is a SHORTER figure, and §G.3's warning -- that a four-note
+    descending contour is insufficient -- bites harder the shorter the figure
+    gets. So a fragment is offered only when the motif declares fragmentation,
+    only at `min_fragment_notes` or longer, only when the motif is longer than
+    that (a four-note motif cannot be "quoted in part" by four notes), only
+    from a contiguous run, and only ever at LOW confidence.
+    """
+    out = []
+    wanted = tuple(motif.degrees)
+    floor = max(2, limits.min_fragment_notes)
+    if len(wanted) <= floor:
+        return out
+    limit = int(limits.max_rest_beats * ticks_per_beat)
+    for length in range(len(wanted) - 1, floor - 1, -1):
+        pieces = [(offset, wanted[offset:offset + length])
+                  for offset in range(0, len(wanted) - length + 1)]
+        for start in range(0, max(0, len(notes) - length + 1)):
+            window = notes[start:start + length]
+            if not _contiguous(window):
+                continue
+            degrees = _degrees_of(window, tonic, mode)
+            if degrees is None:
+                continue
+            found = next((p for p in pieces if p[1] == degrees), None)
+            if found is None:
+                continue
+            offset, piece = found
+            if not _gaps_within(window, limit):
+                continue
+            out.append(Match(
+                motif_id=motif.id, channel=channel, bar=window[0].bar,
+                beat=float(window[0].beat), tick=window[0].tick,
+                end_tick=window[-1].end_tick,
+                transformation=FRAGMENT,
+                interval_similarity=float(length) / len(wanted),
+                rhythm_similarity=None, confidence="low", transposition=None,
+                evidence=[
+                    "scale degrees %s are %d of the motif's %d, taken in "
+                    "order from its position %d" % (list(piece), length,
+                                                    len(wanted), offset + 1),
+                    "pitches %s" % ", ".join(H.midi_name(n.midi)
+                                             for n in window),
+                    "the motif declares fragmentation; without that "
+                    "declaration no partial quotation is offered at all",
+                    "a PARTIAL QUOTATION is a smaller claim than a statement "
+                    "and is reported at low confidence whatever else agrees",
+                    "it is NOT evidence that the theme is stated here",
+                    "the candidate runs %s to %s" % (window[0].where(),
+                                                     window[-1].where()),
+                ],
+                source_location=window[0].site.to_dict()))
+    return _dedupe(out)
+
+
+def find_all(analysis, motif, *, channels=None, tonic=None, mode=None):
+    """Contiguous statements, then relaxed ones that do not overlap them.
+
+    A passage already explained as a statement is not also reported as a
+    fragment of itself. One occurrence becoming three findings would teach the
+    reader to stop counting, and the longer explanation is the better one.
+    """
+    whole = find(analysis, motif, channels=channels, tonic=tonic, mode=mode)
+    covered = [(m.channel, m.tick, m.end_tick or m.tick + 1) for m in whole]
+    out = list(whole)
+    for match in find_relaxed(analysis, motif, channels=channels, tonic=tonic,
+                              mode=mode):
+        if any(ch == match.channel and lo <= match.tick < hi
+               for ch, lo, hi in covered):
+            continue
+        out.append(match)
+        if match.transformation == INTERRUPTED:
+            # An interrupted statement explains its whole region, so a
+            # fragment inside it must not be reported as a second sighting of
+            # the same four notes.
+            covered.append((match.channel, match.tick,
+                            match.end_tick or match.tick + 1))
+    return sorted(out, key=lambda m: (m.channel, m.tick))
 
 # ------------------------------------------------------------- reporting
 def findings_for(analysis, motif, matches, *, intent=None):
@@ -496,18 +891,29 @@ def findings_for(analysis, motif, matches, *, intent=None):
                 "permitted transformations: %s"
                 % ", ".join(motif.transformations),
                 "absence of a match is not proof the theme is absent: a "
-                "statement broken by a rest, or ornamented beyond the "
-                "transformations permitted, would not be found",
+                "statement whose silences, insertions or extent fall outside "
+                "the bounds this motif declares would not be found, and nor "
+                "would a chromatically altered one",
             ]))
         return out
 
     for match in matches:
+        relaxed = match.transformation in RELAXED
         out.append(F.Finding(
-            "MOTIF-MATCH-001", F.PASS,
-            "motif %s appears as %s" % (motif.id, match.transformation),
+            "MOTIF-MATCH-002" if relaxed else "MOTIF-MATCH-001", F.PASS,
+            "motif %s appears as %s%s" % (
+                motif.id, match.transformation,
+                " (a relaxed match, not a contiguous statement)"
+                if relaxed else ""),
             category="motifs", channel=match.channel, bar=match.bar,
             beat=match.beat, tick=match.tick, confidence=match.confidence,
             observed=match.transformation,
-            evidence=match.evidence,
+            evidence=match.evidence + ([
+                "RELAXED MATCH. This was found by a search the motif's own "
+                "declaration permitted, under the bounds it set, and it is "
+                "reported BELOW the confidence a contiguous statement would "
+                "carry. Read it as a candidate for the composer to confirm, "
+                "not as a settled fact about the music.",
+            ] if relaxed else []),
             source_location=match.source_location))
     return out

@@ -1,0 +1,24 @@
+; HMP-5.5-R1 control fixture -- NOT a production composition.
+; MA-31 the Watermill motif split across a bar of silence: Eb-less C major form
+; E5 D5, one bar of nothing, then C5 A4. Every degree of the motif is present,
+; in order, and only the contiguity rule hides it.
+#FORMAT 3
+#TITLE "MA-31 a statement of the Watermill motif interrupted by a bar of silence"
+#ASSET_ID "ma-31"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e4. d8 r2 |
+  r2 o5 c4 o4 a4 |
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 | o3 c1 |

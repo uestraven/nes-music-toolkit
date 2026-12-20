@@ -81,6 +81,31 @@ examined. It is keyed on `HARMONY-CHART-BASS-001` specifically.
 | MA-20 | modal transformation | detect as modal | `ma20_motif_modal` |
 | MA-21 | unrelated melody, similar contour | **accept — no match** | `ma21_unrelated_contour` |
 
+### The relaxed motif forms (HMP-5.5-R1 WP A)
+
+Each relaxation widens the matcher, so each positive control is **paired with a
+negative**: the same relaxation withheld, or its bound tightened, or offered to
+an unrelated figure.
+
+| ID | Injected condition | Expectation | Fixture |
+|---|---|---|---|
+| MA-31 | a statement split by a bar of silence, declared, bound at 4 beats | detect, medium confidence | `ma31_motif_interrupted` |
+| MA-32 | the same passage, transformation **not declared** | **accept — no match** | `ma31_motif_interrupted` |
+| MA-33 | the same passage, bound at the default 1 beat | **accept — no match** | `ma31_motif_interrupted` |
+| MA-34 | one stepwise passing note inserted, declared | detect as ornamentation, medium | `ma34_motif_ornamented` |
+| MA-35 | the same shape with a **leaping** insertion | **accept — no match** | `ma35_motif_leaping_insertion` |
+| MA-36 | three of the motif's four degrees, declared | detect as a partial quotation, **low** | `ma36_motif_partial_quotation` |
+| MA-37 | an unrelated descending figure, **every** relaxation declared, 4-beat bound | **accept — no match** | `ma21_unrelated_contour` |
+| MA-38 | a plain statement with every relaxation declared | **accept — one match, not four** | `ma17_motif_exact` |
+| MA-39 | a misspelled transformation; an unknown constraint | refused by name, with the known names | `ma39_bad_transformation`, `ma39_bad_constraint` |
+| MA-40 | a relaxed match's reporting | `MOTIF-MATCH-002`, never high confidence, carrying the relaxed-match caveat | `ma34_motif_ornamented` |
+
+MA-37 is the control that matters most. With fragmentation, ornamentation and
+rest-interruption all declared and a four-beat rest bound — the most permissive
+configuration the schema allows — a descending four-note figure on other scale
+degrees still produces **nothing**. Identity is read in scale degrees, and
+widening the window does not widen what counts as the theme.
+
 ### Progressions and arrangement
 
 | ID | Injected condition | Expectation | Fixture |
@@ -96,6 +121,35 @@ examined. It is keyed on `HARMONY-CHART-BASS-001` specifically.
 | MA-26 | stale analysis after source modification | the cache key changes | property check, source restored |
 | MA-27 | stale analysis after instrument modification | the cache key changes | property check, library restored |
 | MA-30 | analysis modifying compiler output | **no byte changes** | all 26 compositions compiled both ways |
+
+### The interface, driven by a real browser (HMP-5.5-R1 WP F)
+
+`tools/browser_controls.py`. Every other control in this toolkit measures the
+server. The HMP-5 defect that cost the most time was invisible to all of them:
+the page was served correctly, every endpoint answered correctly, and the
+interface was inert because one escape sequence broke the script at parse time.
+A parse check catches the cause; it cannot tell you whether clicking a button
+does anything.
+
+These open the studio in **headless Firefox**, driven through Marionette — a
+length-prefixed JSON protocol over a loopback socket, spoken directly from the
+standard library, with **no new dependency installed** — and read the DOM after
+a real click.
+
+| ID | What it proves |
+|---|---|
+| BR-01 | the page boots: the composition list populates and the tabs are built |
+| BR-02 | the Analysis tab renders the findings the server produced |
+| BR-03 | a finding's **Go to bar** navigates, draws the region and marker, outlines the named channel, highlights the events, and names bar and beat |
+| BR-04 | the **section** filter filters by section |
+| BR-05 | coverage is on the page **with its denominator**, and the examined-categories table is present |
+| BR-06 | the analysis comparison renders resolved, introduced, unchanged and the structural, harmonic and thematic differences |
+| BR-07 | a malformed specification is diagnosed in the interface and **nothing is written** |
+| BR-08 | the region audition reaches a real render and seeks to the region |
+
+Without a browser the run reports **NOT AVAILABLE**, names what is missing and
+exits zero. An environment with no browser is an *unverified* interface, not a
+passing one, and nothing is claimed for it.
 
 ---
 

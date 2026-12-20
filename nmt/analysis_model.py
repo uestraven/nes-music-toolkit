@@ -96,6 +96,7 @@ class Moment:
     duration_ticks: int
     site: Site
     midi: int | None = None
+    frame: int | None = None
     release_ticks: int | None = None
     value: int | None = None
     instrument: str | None = None
@@ -125,6 +126,7 @@ class Moment:
 
     def to_dict(self):
         return {"channel": self.channel, "kind": self.kind, "tick": self.tick,
+                "frame": self.frame,
                 "bar": self.bar, "beat": float(self.beat),
                 "duration_ticks": self.duration_ticks, "midi": self.midi,
                 "instrument": self.instrument,
@@ -202,6 +204,7 @@ class AnalysisScore:
     channels: dict = dataclasses.field(default_factory=dict)
     directives: dict = dataclasses.field(default_factory=dict)
     notes: list = dataclasses.field(default_factory=list)
+    _frame_clock: object = None
 
     # --------------------------------------------------------------- meter
     @property
@@ -299,6 +302,36 @@ class AnalysisScore:
         return {name: c.loop_tick for name, c in self.channels.items()
                 if c.used}
 
+    def tick_of(self, bar, beat=1.0):
+        """The authored tick at a one-based bar and beat."""
+        _num, den = self.meter
+        ticks_per_beat = (4 * self.ticks_per_quarter) // den
+        return int((bar - 1) * self.bar_ticks
+                   + (float(beat) - 1.0) * ticks_per_beat)
+
+    def frame_of(self, tick):
+        """The NTSC frame an authored tick falls on, or None without a clock.
+
+        Uses the parser's own clock where one was supplied, so navigation
+        agrees with the timeline the studio draws. Falls back to the nearest
+        transcribed moment, which is exact at an event and approximate between
+        events -- and says which by returning the moment it used.
+        """
+        if self._frame_clock is not None:
+            return self._frame_clock.frame(tick)
+        best = None
+        for chan in self.channels.values():
+            for moment in chan.moments:
+                if moment.frame is None:
+                    continue
+                if best is None or abs(moment.tick - tick) < abs(best.tick
+                                                                 - tick):
+                    best = moment
+        return best.frame if best is not None else None
+
+    def frame_of_bar(self, bar, beat=1.0):
+        return self.frame_of(self.tick_of(bar, beat))
+
     def sounding_at(self, tick, channels=None):
         """Every pitched voice sounding at `tick`, across channels."""
         out = []
@@ -337,6 +370,17 @@ class Collector:
 
     def __init__(self):
         self.channels = {}
+        self._clock = None
+
+    def set_clock(self, clock):
+        """The parser's own frame clock, for tick-to-frame conversion.
+
+        Navigation needs a frame to place a musical position in a timeline the
+        rest of the studio draws in frames. A linear map from ticks would be
+        right only while the tempo is constant, so the clock the compiler
+        itself used is the one used here.
+        """
+        self._clock = clock
 
     def _channel(self, name):
         return self.channels.setdefault(name, ChannelAnalysis(channel=name))
@@ -382,7 +426,8 @@ class Collector:
             declared_tempo=declared.get("tempo"),
             realised_tempo=score.tempo_bpm,
             key=score.key, channels=self.channels,
-            directives=dict(declared), notes=list(score.notes))
+            directives=dict(declared), notes=list(score.notes),
+            _frame_clock=self._clock)
         # Place every transcribed tick in a bar and a beat, using the score's
         # own meter. Done here and nowhere else.
         for chan in self.channels.values():
@@ -394,6 +439,8 @@ class Collector:
                              else None),
                        release_ticks=event.release_ticks, value=event.value,
                        instrument=event.instrument,
+                       frame=(self._clock.frame(tick)
+                              if self._clock is not None else None),
                        offsets=tuple(event.offsets) if event.offsets else ())
                 for channel, tick, event, site in chan._raw]
 

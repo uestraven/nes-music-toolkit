@@ -54,12 +54,50 @@ def _analyze(args):
         print("%s  %s" % (report.verdict, args.source))
     else:
         print(report.to_text())
+        print(_coverage_text(details.get("coverage") or {}))
         if not details["intent"]["present"]:
             print("\nNo analysis specification was found beside this "
                   "composition.\nIntent-dependent checks did not run and are "
                   "listed above by name.")
     totals = report.totals()["by_severity"]
     return 1 if (totals["ERROR"] or totals["INTENT VIOLATION"]) else 0
+
+
+def _coverage_text(coverage):
+    """What was examined, over what total (HMP-5.5-R1 WP E).
+
+    Printed under every analysis because a verdict without a denominator
+    invites a reader to assume the whole piece was classified.
+    """
+    if not coverage:
+        return ""
+    harm = coverage.get("harmonic") or {}
+    spec = coverage.get("specification") or {}
+    lines = ["COVERAGE", "-" * 40]
+    if harm.get("units"):
+        lines.append("  harmony classified      %d of %d unit(s)%s"
+                     % (harm.get("classified", 0), harm["units"],
+                        "" if harm.get("percent_classified") is None
+                        else "  (%.1f%%)" % harm["percent_classified"]))
+        lines.append("  unclassified units      %d"
+                     % harm.get("unclassified", 0))
+    lines.append("  bars examined           %s" % coverage.get("bars", "-"))
+    lines.append("  pitched voices          %s"
+                 % ", ".join(coverage.get("pitched_channels") or ["-"]))
+    lines.append("  checks unavailable      %d"
+                 % len(coverage.get("unavailable_categories") or []))
+    lines.append("  declared intentions     %s"
+                 % spec.get("intentions", "none declared"))
+    for row in coverage.get("sections") or []:
+        lines.append("    %-14s bars %-9s %d finding(s), %d actionable"
+                     % (row["section"],
+                        "%s-%s" % (row.get("from_bar"), row.get("to_bar"))
+                        if row.get("from_bar") else "-",
+                        row["findings"], row["actionable"]))
+    lines.append("")
+    lines.append("  " + (spec.get("note") or ""))
+    lines.append("  " + (coverage.get("note") or ""))
+    return "\n".join(lines)
 
 
 def _analyze_series(args):

@@ -51,7 +51,12 @@ def main():
         durations.append(elapsed)
         (out_dir / (source.stem + ".json")).write_text(
             analysis.to_json(report, details))
-        (out_dir / (source.stem + ".txt")).write_text(report.to_text() + "\n")
+        # HMP-5.5-R1 WP E: the written report carries its coverage, so a
+        # reader of the .txt sees the denominator the verdict rests on.
+        from nmt import cli as cli_mod
+        (out_dir / (source.stem + ".txt")).write_text(
+            report.to_text() + "\n"
+            + cli_mod._coverage_text(details.get("coverage") or {}) + "\n")
 
         counts = report.totals()["by_severity"]
         for severity, count in counts.items():

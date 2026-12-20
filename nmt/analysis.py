@@ -191,7 +191,12 @@ def analyse(source, *, intent_path=None, per_bar=1, motifs=(),
     if declared_motifs:
         matches = {}
         for motif in declared_motifs:
-            found_matches = motifs_mod.find(model, motif)
+            # HMP-5.5-R1 WP A: `find_all` adds the relaxed forms -- fragments,
+            # statements broken by silence, ornamented statements -- but only
+            # the ones this motif's own declaration permits, inside the bounds
+            # it sets. A motif that declares nothing extra gets exactly what
+            # `find` returned before.
+            found_matches = motifs_mod.find_all(model, motif)
             matches[motif.id] = [m.to_dict() for m in found_matches]
             report.extend(motifs_mod.findings_for(model, motif, found_matches,
                                                   intent=spec))
@@ -210,6 +215,46 @@ def analyse(source, *, intent_path=None, per_bar=1, motifs=(),
     # --- documented exceptions (§4.2) --------------------------------------
     details["exceptions_applied"] = report.apply_exceptions(spec)
 
+    # --- HMP-5.5-R1 WP B: a finding must be navigable -----------------------
+    # A finding carries a bar and a beat because that is how a musician names a
+    # place. Playing it back needs a FRAME, and only the parser's clock can
+    # convert the two -- a tempo change makes any linear guess wrong. Most
+    # findings are built from a bar alone, so the frame is filled in here,
+    # once, from the model that knows the clock. The bar index is published
+    # alongside so the interface can resolve a REGION, not just a point.
+    # SECTION IS ONE THING OR IT IS USELESS AS A FILTER (WP E). A declared
+    # form names the sections of the piece by bar range, so a finding with a
+    # bar belongs to exactly one of them, and that is what the field carries
+    # whenever a form is declared. The seam label a transition finding carried
+    # before survives in its reason, where it describes the seam rather than
+    # pretending to be a section of the music.
+    declared_sections = spec.sections if spec is not None else []
+
+    def section_of(bar):
+        for row in declared_sections:
+            start = row.get("from_bar")
+            end = row.get("to_bar", start)
+            if start is None:
+                continue
+            if start <= bar <= (end if end is not None else start):
+                return row.get("name")
+        return None
+
+    for finding in report.findings:
+        if finding.frame is None and finding.bar:
+            finding.frame = model.frame_of_bar(finding.bar,
+                                               finding.beat or 1.0)
+        if finding.tick is None and finding.bar:
+            finding.tick = model.tick_of(finding.bar, finding.beat or 1.0)
+        if finding.bar:
+            named = section_of(finding.bar)
+            if named:
+                finding.section = named
+    details["bars"] = [{"bar": bar, "tick": model.tick_of(bar),
+                        "frame": model.frame_of_bar(bar)}
+                       for bar in range(1, model.bars + 2)]
+
+    details["coverage"] = _coverage(report, details, model, spec)
     details["seconds"] = round(time.time() - started, 3)
     details["analysis_model"] = model.to_dict()
     details["scope"] = (
@@ -219,6 +264,89 @@ def analyse(source, *, intent_path=None, per_bar=1, motifs=(),
         "production verdict comes from tools/cpu_budget.py and the "
         "silent-channel gate, not from here.")
     return report, details
+
+
+def _coverage(report, details, model, spec):
+    """HOW MUCH OF THE MUSIC WAS ACTUALLY CLASSIFIED (HMP-5.5-R1 WP E).
+
+    A report that lists eleven findings tells a reader what was found and
+    nothing at all about what was looked at. "No problems detected" over a
+    harmony the analyzer could read in ten of twenty-eight places is a much
+    weaker statement than the same words over twenty-eight of twenty-eight,
+    and the difference has to be on the page, with the DENOMINATOR, or the
+    reader cannot tell the two apart.
+
+    Nothing here is a score. Every figure is a count over a named total.
+    """
+    harmony = details.get("harmony") or {}
+    units = harmony.get("harmonic_units") or 0
+    read = harmony.get("units_with_a_reading") or 0
+    sections = {}
+    for row in (spec.sections if spec is not None else []):
+        name = row.get("name")
+        sections[name] = {"section": name, "from_bar": row.get("from_bar"),
+                          "to_bar": row.get("to_bar"), "findings": 0,
+                          "actionable": 0, "declared": True}
+    for finding in report.findings:
+        name = finding.section or "(no section declared)"
+        row = sections.setdefault(name, {"section": name, "from_bar": None,
+                                         "to_bar": None, "findings": 0,
+                                         "actionable": 0, "declared": False})
+        row["findings"] += 1
+        if finding.severity in F.ACTIONABLE:
+            row["actionable"] += 1
+    categories = {}
+    for category, group in report.by_category().items():
+        categories[category] = {
+            "findings": len(group),
+            "actionable": sum(1 for f in group
+                              if f.severity in F.ACTIONABLE),
+            "pass": sum(1 for f in group if f.severity == F.PASS),
+        }
+    declared = spec.to_dict()["declared_fields"] if spec is not None else []
+    status = spec.status if spec is not None else "absent"
+    return {
+        "harmonic": {
+            "units": units,
+            "classified": read,
+            "unclassified": max(0, units - read),
+            "percent_classified": (round(100.0 * read / units, 1)
+                                   if units else None),
+            "denominator_note": (
+                "A harmonic unit is one place the harmony could change -- "
+                "%d of them here, one per declared chord position or per bar "
+                "where none is declared. %d could be read from the sounding "
+                "pitches and %d could not, usually because the third is "
+                "absent and the quality cannot be determined from the music."
+                % (units, read, max(0, units - read))),
+        },
+        "bars": model.bars,
+        "pitched_channels": list(model.pitched_channels),
+        "sections": sorted(sections.values(),
+                           key=lambda r: (r["from_bar"] is None,
+                                          r["from_bar"] or 0, r["section"])),
+        "categories": categories,
+        "unavailable_categories": list(report.not_applicable),
+        "specification": {
+            "present": spec is not None,
+            "status": status,
+            "declared_fields": declared,
+            "intentions": ("PROPOSED, awaiting confirmation"
+                           if status == "proposed" else
+                           "APPROVED" if status == "approved" else
+                           "declared, but not stated to be approved"
+                           if spec is not None else
+                           "none declared"),
+            "note": (spec.status_note() if spec is not None else
+                     "No specification accompanies this composition, so every "
+                     "intent-dependent check was skipped rather than guessed "
+                     "at. Nothing below is a claim about what was intended."),
+        },
+        "note": ("Coverage is a count over a named total, never a score. A "
+                 "check that did not run is listed by name above; a category "
+                 "with no findings had nothing to report, which is not the "
+                 "same as not having been examined."),
+    }
 
 
 def _specification_findings(spec, score):

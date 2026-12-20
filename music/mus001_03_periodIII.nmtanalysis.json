@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "asset_id": "mus-001-03",
+  "status": "proposed",
   "title": "The Watermill Village -- Period III",
   "key": {
     "tonic": "C",
@@ -84,8 +85,12 @@
         "rhythmic augmentation",
         "octave displacement",
         "transposition",
-        "rhythmic diminution"
-      ]
+        "rhythmic diminution",
+        "statement interrupted by rests"
+      ],
+      "constraints": {
+        "max_rest_beats": 4.0
+      }
     }
   ],
   "notes": [
@@ -102,7 +107,10 @@
     "noise channel. Declaring it unused is what makes its silence an",
     "intentional property rather than an unanswered question.",
     "The header documents a fragmentation of the motif across silence at bars",
-    "13-14. This analyzer treats a motif as one continuous gesture and does",
-    "not claim fragmented statements, so that one is not expected to appear."
+    "13-14: Eb5 D5, a bar of nothing, then C5 Ab4. HMP-5.5-R1 WP A added bounded",
+    "recognition of such statements, so the motif now declares the transformation",
+    "'statement interrupted by rests' and a max_rest_beats of 4.0 -- one bar in",
+    "4/4, which is exactly the hole the header describes and no larger. The",
+    "statement is reported at MEDIUM confidence, below a contiguous one."
   ]
 }

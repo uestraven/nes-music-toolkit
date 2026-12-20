@@ -177,6 +177,8 @@ def from_moment(moment, finding_id, severity, reason, **kw):
     kw.setdefault("bar", moment.bar)
     kw.setdefault("beat", float(moment.beat))
     kw.setdefault("tick", moment.tick)
+    if moment.frame is not None:
+        kw.setdefault("frame", moment.frame)
     kw.setdefault("source_location", moment.site.to_dict())
     return Finding(finding_id=finding_id, severity=severity, reason=reason,
                    **kw)

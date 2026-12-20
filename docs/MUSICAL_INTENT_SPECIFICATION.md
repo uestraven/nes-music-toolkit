@@ -114,7 +114,15 @@ useful is one composers route around.
 |---|---|
 | `schema_version` | **required**, integer, currently `1` |
 | `asset_id` | compared with the composition's `#ASSET_ID`; a mismatch is an ERROR, because a specification applied to the wrong composition reports every bar as wrong |
+| `status` | `proposed` or `approved`. Omit it and the analysis says the intentions are *declared, but not stated to be approved* — never that they are the composer's |
 | `title`, `revision` | recorded, not checked |
+
+**`status` exists because prose cannot be read by a tool.** Three of the four
+specifications in this repository were derived by the engineering agent from a
+composition's own header comments, and each said "PROPOSED, NOT APPROVED" in its
+`notes` — where no interface could act on it. A declaration the composer has not
+confirmed must not be presented as the composer's intention, so the distinction
+is a field. Every report and the Analysis tab state which of the three it is.
 
 ### Key, meter, tempo
 
@@ -182,10 +190,55 @@ count: one chord extended reads differently from every chord substituted.
 | `notes_midi` | alternative to the above; degrees and intervals are derived from it |
 | `rhythm` | durations in ticks, compared as **proportions** so augmentation is invariant |
 | `contour` | `ascending`, `descending`, `arch`, `inverted_arch`, `static`, `mixed`. **Context only, never grounds for identity** |
-| `transformations` | which are permitted. `inversion` must be named explicitly |
+| `transformations` | which are permitted. `inversion` and the three relaxed forms must be named explicitly |
+| `constraints` | numeric bounds for the relaxed forms (below). Any name the matcher does not implement is refused |
 
 A motif must have at least **four notes**. Three notes give two intervals, and
 two intervals coincide by accident constantly.
+
+#### The relaxed forms, and their bounds
+
+Three transformations ask the matcher to find the theme in a passage that is
+**not** a contiguous window of its own length. Each is a real musical device and
+each widens the matcher, which is what §G.3 of the analysis rules forbids unless
+it is bounded. So each is **off until named**, **bounded by a number you set**
+and **capped in confidence**.
+
+| Transformation | What it finds | Confidence ceiling |
+|---|---|---|
+| `statement interrupted by rests` | all of the motif's degrees, in order, with silence inside the statement | medium |
+| `ornamentation` | the degrees in order with bounded stepwise insertions between them | medium, or low above one insertion |
+| `fragmentation` | a declared partial quotation: a contiguous part of the motif, not the whole | low, always |
+
+| Constraint | Default | What it bounds |
+|---|--:|---|
+| `max_rest_beats` | `1.0` | the largest silence allowed inside a statement, in beats |
+| `max_span_ratio` | `2.5` | how far a candidate may sprawl, against the motif's own written span |
+| `max_inserted_per_gap` | `1` | notes inserted between two consecutive motif notes |
+| `ornament_max_step` | `2` | semitones an inserted note may move from its neighbour — what makes it *passing* rather than a melody of its own |
+| `min_fragment_notes` | `3` | the shortest quotation that may be offered at all |
+
+MUS-001-03 is the worked case. Its header documents "FRAGMENTATION ACROSS
+SILENCE. Bars 13-14 split the four-note motif in half and put a bar of nothing
+inside it", so its specification declares:
+
+```json
+"transformations": ["exact repetition", "modal alteration",
+                    "rhythmic augmentation", "octave displacement",
+                    "transposition", "rhythmic diminution",
+                    "statement interrupted by rests"],
+"constraints": {"max_rest_beats": 4.0}
+```
+
+Four beats is one bar in 4/4 — exactly the hole the header describes, and no
+larger. With the default bound the same passage yields nothing.
+
+Relaxed matching reads **scale degrees** and therefore needs a key. A
+composition with no declared key gets no relaxed matches rather than weak ones,
+because a tolerance applied to a passage whose relationship to the key is
+unknown is the inference §G.3 exists to prevent. Relaxed matches are reported
+under their own finding code, `MOTIF-MATCH-002`, and say in their evidence that
+they are candidates for the composer to confirm.
 
 ### Chord chart
 
@@ -282,3 +335,19 @@ interchanged, because the spelling carries functional meaning.
 A **contradiction** — declarations individually legal and jointly impossible —
 is reported as an ERROR finding in the analysis beside the findings about the
 music, not raised.
+
+**A misspelled transformation or constraint is refused by name.** A motif
+declaring `"fragmentation across silence"` — the phrase a header uses in prose —
+would otherwise get no relaxed matching at all and no explanation of why:
+
+```
+music/x.nmtanalysis.json: motifs[0].transformations: unknown transformation(s):
+fragmentation across silence. Known transformations are: exact repetition,
+transposition, octave displacement, rhythmic augmentation, rhythmic diminution,
+modal alteration, fragmentation, ornamentation, inversion, statement
+interrupted by rests.
+```
+
+A specification imported through NMT Studio is validated **before it is
+written**, so a malformed one never lands beside a composition and makes that
+composition unanalysable.

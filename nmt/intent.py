@@ -134,6 +134,39 @@ class Intent:
     def asset_id(self):
         return self.data.get("asset_id")
 
+    # HMP-5.5-R1 WP E. WHETHER THESE INTENTIONS ARE CONFIRMED. Three of the
+    # four specifications in this repository were derived by the engineering
+    # agent from a composition's own header comments and are marked PROPOSED,
+    # NOT APPROVED in prose -- which no interface can read. A declaration the
+    # composer has not confirmed must not be presented as the composer's
+    # intention, and the difference belongs in a field, not in a note.
+    @property
+    def status(self):
+        return self.data.get("status") or "unstated"
+
+    @property
+    def proposed(self):
+        return self.status == "proposed"
+
+    @property
+    def confirmed(self):
+        return self.status == "approved"
+
+    def status_note(self):
+        if self.status == "approved":
+            return ("The intentions in this specification are APPROVED. A "
+                    "finding against one is a finding against a confirmed "
+                    "musical intention.")
+        if self.status == "proposed":
+            return ("The intentions in this specification are PROPOSED and "
+                    "NOT APPROVED. They were offered for confirmation, so a "
+                    "finding against one may mean the music is wrong or that "
+                    "the proposal is. Neither reading is assumed here.")
+        return ("This specification does not state whether its intentions are "
+                "approved. They are treated as DECLARED but unconfirmed: a "
+                'finding against one is reported, and "status": "approved" is '
+                "what would make it a finding against confirmed intent.")
+
     @property
     def key(self):
         return self.data.get("key") or {}
@@ -236,6 +269,8 @@ class Intent:
     def to_dict(self):
         return {"path": self.path, "schema_version": self.schema_version,
                 "asset_id": self.asset_id,
+                "status": self.status,
+                "status_note": self.status_note(),
                 "declared_fields": sorted(k for k in self.data
                                           if k != "schema_version"),
                 "contradictions": list(self.contradictions)}
@@ -273,6 +308,7 @@ def validate(data, path="<memory>"):
               "Use \"schema_version\": %d." % SCHEMA_VERSION)
 
     intent = Intent(data, path)
+    _validate_status(data, path)
     _validate_key(data, path)
     _validate_meter(data, path)
     _validate_tempo(data, path)
@@ -287,6 +323,20 @@ def validate(data, path="<memory>"):
     _validate_exceptions(data, path)
     intent.contradictions = _contradictions(intent)
     return intent
+
+
+SPECIFICATION_STATUS = ("proposed", "approved")
+
+
+def _validate_status(data, path):
+    """Approved, proposed, or silent -- and nothing else (WP E)."""
+    if "status" not in data or data["status"] is None:
+        return
+    _require_in(path, "status", data["status"], SPECIFICATION_STATUS,
+                'Use "proposed" for intentions offered for confirmation and '
+                '"approved" for intentions the Executive has accepted. Omit '
+                "the field if neither is true yet; it will be reported as "
+                "unstated rather than guessed.")
 
 
 def _validate_key(data, path):
@@ -448,6 +498,49 @@ def _validate_motifs(data, path):
             if field in motif and motif[field] is not None:
                 _require_type(path, "%s.%s" % (where, field), motif[field],
                               list, "Use a list of permitted transformations.")
+                _validate_transformations(motif[field], where, path)
+        if "constraints" in motif and motif["constraints"] is not None:
+            _require_type(path, "%s.constraints" % where, motif["constraints"],
+                          dict, 'Use {"max_rest_beats": 4.0}.')
+            _validate_constraints(motif["constraints"], where, path)
+
+
+def _validate_transformations(declared, where, path):
+    """A misspelled transformation would silently permit nothing (WP A).
+
+    The relaxed forms are opt-in by name, so a specification that asks for
+    "fragmentation across silence" instead of "fragmentation" would get no
+    relaxed matching at all and no explanation of why. That is a diagnostic
+    the composer must see, not a silent default.
+    """
+    from . import motifs as _motifs
+    unknown = [t for t in declared if t not in _motifs.TRANSFORMATIONS]
+    if unknown:
+        _fail(path, "%s.transformations" % where,
+              "unknown transformation(s): %s" % ", ".join(map(str, unknown)),
+              "Known transformations are: %s."
+              % ", ".join(_motifs.TRANSFORMATIONS))
+
+
+def _validate_constraints(declared, where, path):
+    """Matching constraints must be named and numeric (WP A)."""
+    from . import motifs as _motifs
+    known = _motifs.Constraints().to_dict()
+    for name, value in declared.items():
+        if name not in known:
+            _fail(path, "%s.constraints.%s" % (where, name),
+                  "unknown matching constraint %r" % name,
+                  "Known constraints are: %s." % ", ".join(sorted(known)))
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            _fail(path, "%s.constraints.%s" % (where, name),
+                  "a matching constraint must be a number, not %s"
+                  % type(value).__name__,
+                  "For example %r: %r." % (name, known[name]))
+        if value <= 0:
+            _fail(path, "%s.constraints.%s" % (where, name),
+                  "a matching constraint must be positive",
+                  "A constraint of zero or less would admit nothing, or "
+                  "everything. Use a positive bound such as %r." % known[name])
 
 
 def _validate_chord_chart(data, path):

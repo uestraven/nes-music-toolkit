@@ -1,8 +1,12 @@
 {
   "schema_version": 1,
   "asset_id": "demo-006-dungeon",
+  "status": "proposed",
   "title": "Beneath the Vaults",
-  "meter": { "numerator": 4, "denominator": 4 },
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
   "channels": {
     "pulse1": "harmony",
     "pulse2": "harmony",
@@ -16,7 +20,9 @@
   "exceptions": [
     {
       "rule": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
-      "scope": { "channel": "pulse1+pulse2" },
+      "scope": {
+        "channel": "pulse1+pulse2"
+      },
       "reason": "The sustained tritone between the two pulse voices is the subject of this arrangement, not an oversight. The composition's own header states that the voices are held 'tritone apart, so neither can be heard as the root'. It is intended to remain unresolved for the whole piece, which is what makes the vault feel unplaceable."
     }
   ],

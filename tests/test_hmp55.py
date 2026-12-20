@@ -1332,8 +1332,16 @@ class DataControlSet(unittest.TestCase):
     def test_every_mandatory_control_is_present(self):
         import verify_analysis
         ids = [c[0] for c in verify_analysis.CONTROLS]
-        self.assertEqual(ids, ["MA-%02d" % n for n in range(1, 31)],
-                         "§K.1 lists MA-01 to MA-30 and all thirty must exist")
+        mandatory = ["MA-%02d" % n for n in range(1, 31)]
+        self.assertEqual(ids[:30], mandatory,
+                         "§K.1 lists MA-01 to MA-30 and all thirty must "
+                         "exist, in order, before any later addition")
+        # HMP-5.5-R1 added ten more for the relaxed motif forms. The thirty
+        # are asserted as a PREFIX rather than as the whole list, so a
+        # correction may add controls but cannot quietly drop one of them.
+        self.assertEqual(ids[30:], ["MA-%d" % n for n in range(31, 41)],
+                         "the HMP-5.5-R1 controls follow the mandatory thirty")
+        self.assertEqual(len(ids), len(set(ids)), "control ids are unique")
 
     def test_positive_fixtures_accompany_the_fault_injections(self):
         """§K.1: valid artistic treatments must not be falsely rejected."""

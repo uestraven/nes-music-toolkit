@@ -28,13 +28,18 @@ dialog to navigate and nothing to import.
 - press **⬆ Import composition…** at the top left and choose the files, or
 - **drag them anywhere onto the window** — the whole page is a drop target.
 
-Three kinds of file are accepted:
+Four kinds of file are accepted:
 
 | File | What it is | Where it goes |
 |---|---|---|
 | `.nmt` | a composition — the authoring source | `music/`, listed as a composition |
 | `.nmtinst` | an instrument library | `instruments/` |
+| `.nmtanalysis.json` | a **musical specification** — what the piece is declared to do | `music/`, beside the composition it names |
 | `.txt` | **FamiStudio Text**, exported from FamiStudio | imported as a **revision**, listed separately |
+
+A plain `.json` is **not** importable. Only the two-part `.nmtanalysis.json`
+extension is matched, and it is matched literally, so no other JSON file on
+your machine can be mistaken for a specification.
 
 A FamiStudio Text file is **not** written as a source. There is no way to turn
 one back into NMT-MML — doing so would manufacture a source the composer never
@@ -46,9 +51,11 @@ deliberately.
 engine-specific binary data, with no route back to a source. Export one, play
 it anywhere, but it does not come back in.
 
-Drop the `.nmt` **and any `.nmtinst` instrument libraries together**, in one
-go. Libraries are written first, so a composition that depends on one resolves
-immediately. Each file reports back under the button: a tick with its title, or
+Drop the `.nmt`, **any `.nmtinst` instrument libraries and its
+`.nmtanalysis.json` specification together**, in one go. Libraries are written
+first, then compositions, then specifications — so a composition resolves its
+instruments immediately, and a specification can be checked against the
+composition that arrived with it. Each file reports back under the button: a tick with its title, or
 a cross with what is wrong and what to do about it.
 
 If a file of that name already exists you are **asked before anything is
@@ -58,9 +65,32 @@ delivery never leaves half of itself behind.
 The list refreshes and the newly imported composition is selected, so the next
 thing you do is press Play.
 
-**What it will not accept:** anything that is not a `.nmt` or `.nmtinst`, a
-name containing a path, or a name with unusual characters. Each refusal says
-which rule it broke.
+#### Importing a specification
+
+A specification is checked **before** it is written, which is the opposite of
+the rule for everything else here and deliberate: a malformed specification
+sitting beside a composition makes that composition *unanalysable*, so a broken
+one would break a working score and then report the breakage. If the JSON will
+not parse, or a field is not one the schema knows, nothing is written at all
+and the message names the field and what to do.
+
+Once written, the row reports:
+
+- the **asset it declares** and how many chords, motifs and sections;
+- whether its **identity agrees** with the composition beside it. A
+  specification that names another work is accepted and *reported as wrong*,
+  because one piece measured against another piece's intentions is the quiet
+  failure this check exists to make loud;
+- or that **no composition of that name is present yet** — in which case
+  nothing reads it until one is imported.
+
+After a specification arrives the **Analysis tab opens and re-runs**, because
+the analysis is the only thing a specification changes and you should not have
+to go looking for the effect.
+
+**What it will not accept:** anything that is not a `.nmt`, `.nmtinst`,
+`.nmtanalysis.json` or `.txt`, a name containing a path, or a name with unusual
+characters. Each refusal says which rule it broke.
 
 ### 2. Press Play
 The **▶ Play** button renders the composition and plays it. What you hear is
@@ -151,7 +181,7 @@ both, so you can compare one layer at a time.
 HMP-5.5. Select a composition and open **Analysis**. It reports what the music
 does against what it was declared to do.
 
-### What the four cards tell you
+### What the cards tell you
 
 | Card | Meaning |
 |---|---|
@@ -159,6 +189,23 @@ does against what it was declared to do.
 | **Specification** | whether a `.nmtanalysis.json` was found beside the composition, and which one |
 | **Documented exceptions** | how many findings a declared exception covered. They are still listed below |
 | **Analysed in** | wall-clock seconds. Expect well under one |
+| **Harmony classified** | how many harmonic units produced a chord reading, **over the total** — "10 of 16 · 62.5%" — with the number that could not be classified underneath |
+| **Bars examined** | how many bars, and which pitched voices were searched |
+| **Checks unavailable** | how many checks could not run. They are named below, never silently dropped |
+| **Intentions** | whether the specification's intentions are **PROPOSED, awaiting confirmation**, **APPROVED**, or declared without saying which |
+
+**Why the denominator is there.** "No problems detected" over a harmony the
+analyzer could read in ten places out of sixteen is a much weaker statement
+than the same words over all sixteen, and without the total you cannot tell
+them apart. Every coverage figure here is a count over a named total. None of
+them is a score.
+
+**Proposed is not confirmed.** Three of the four specifications in this
+repository were derived by the engineering agent from a composition's own
+header comments and are marked `"status": "proposed"`. A finding against a
+proposed intention may mean the music is wrong *or* that the proposal is, and
+the interface says so rather than presenting a derived reading as the
+composer's intention.
 
 ### Reading a finding
 
@@ -174,14 +221,46 @@ category, the confidence, and its rule id. Underneath:
   apart deliberately;
 - **the exception**, if one covered it, with the reason given.
 
-`Inspect location` moves to the Arrangement tab so the bar can be seen in the
-timeline.
+### Going to the place a finding is about
+
+Each finding with a musical position carries two controls:
+
+- **Go to bar N · channel** — switches to the Arrangement tab, scrolls the
+  piano roll into view, draws a marker and a highlighted band over the region,
+  outlines the **channel the finding names**, and highlights the individual
+  **events** inside it. A card above the roll repeats the severity, the bar and
+  beat, the channel, the frame and the rule id. (Before HMP-5.5-R1 this button
+  switched tabs and did nothing else, leaving you to find the bar yourself.)
+- **▶ Audition region** — plays the passage without leaving the findings list.
+
+**How the audition gets the runtime state right.** The audio is rendered from
+the *beginning of the piece*, exactly as playback produces it, and only the
+**listening** starts at the region — two seconds before it, and stopping a
+second after. Every envelope, instrument and held note is therefore in the
+state real playback would put it in. Starting a render in the middle would mean
+inventing a runtime state, and an invented state is not evidence about the
+music.
+
+A finding with no bar offers neither control, and a finding with no channel
+highlights no lane rather than all of them: claiming every voice is implicated
+would be a louder claim than the finding makes.
 
 ### Filtering
 
-Three dropdowns — severity, channel and section. Use them when a long report has
-one thing in it you care about. The filters never hide the *Checks that did not
-run* list below, which is the part people most need and least expect.
+Four dropdowns — severity, channel, **category** and **section**. The one
+labelled "section" used to filter by category, so a reader asking *what is
+wrong in the B section* was shown findings grouped by rule family instead; they
+are separate filters now, and a finding's section is the declared section its
+bar falls in.
+
+Below the findings, two tables say what was examined: **by category** (findings,
+actionable, passed) and **by section** (bar range, findings, actionable). A
+category with no findings had nothing to report, which is not the same as not
+having been examined — and not the same as a category that *could not* run,
+which is named in the next list.
+
+The filters never hide the *Checks that could not run* list below, which is the
+part people most need and least expect.
 
 ### Checks that did not run
 
@@ -206,13 +285,24 @@ Both download through the browser to wherever your downloads go.
 
 ### Comparing revisions
 
-The **Compare** tab now also reports which findings a revision **resolved**,
-which it **introduced**, and which are **unchanged**, matched by rule, bar and
-channel.
+The **Compare** tab reports which findings a revision **resolved**, which it
+**introduced**, and which are **unchanged**, matched by rule, bar and channel —
+and, since HMP-5.5-R1, what changed in the **music**:
+
+| Section | What it shows |
+|---|---|
+| **Structural differences** | bars, time signature, authored length, where the loop returns, how many section transitions, and the section names |
+| **Harmonic differences** | the key and where it was read from, the harmonic units and how many were classified, and a bar-by-bar table of every chord reading that differs |
+| **Thematic differences** | for each declared motif, which statements are **kept**, which are **only in A**, and which are **only in B** |
+
+Every finding in the comparison carries a **Go to bar** button that opens the
+composition the finding belongs to — a resolved finding exists only in A, and
+B's bar 13 is not A's bar 13.
 
 There is deliberately **no score**. A revision that resolves two findings and
 introduces a structural error is a different composition, not a better one, so
-there is no number to rank them by.
+there is no number to rank them by. A motif statement lost or gained is reported
+and not judged: a statement removed on purpose is not a defect.
 
 ### It cannot change your music
 

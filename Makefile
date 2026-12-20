@@ -65,7 +65,7 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         analyze analyze-repertoire analyze-controls qualify-analysis \
         roundtrip interop-controls qualify-imported external-package interop \
         handoff returned playback gme fidelity studio export \
-        studio-controls dist
+        studio-controls browser-controls dist
 
 # -----------------------------------------------------------------------------
 help:
@@ -110,6 +110,7 @@ help:
 	@echo "  make studio                open NMT Studio in a browser"
 	@echo "  make export                every output format for the demos"
 	@echo "  make studio-controls       negative controls for the studio"
+	@echo "  make browser-controls      drive the studio in a real browser"
 	@echo "  make dist                  build the Executive distribution"
 	@echo ""
 	@echo "GATE:"
@@ -215,6 +216,13 @@ export: gme
 	@$(LOCK) "exports" -- $(PY) tools/audition.py
 	@$(LOCK) "exports: formats" -- $(PY) tools/export_all.py $(DEMOS) \
 	  -o build/export --json-out build/gen/export.json
+
+# The interface, driven by a real browser. Needs Firefox; reports NOT
+# AVAILABLE and exits zero without one, because an unverified interface must
+# not be reported as a verified one.
+browser-controls: gme
+	@$(LOCK) "browser controls" -- $(PY) tools/browser_controls.py \
+	  --json-out build/gen/browser_controls.json
 
 # Negative controls for the studio, the cache and qualification evidence.
 studio-controls:
@@ -420,6 +428,12 @@ qualify: clean
 	  --json-out build/gen/fidelity_controls.json
 	@$(LOCK) "qualify: studio controls" -- $(PY) tools/studio_controls.py \
 	  --json-out build/gen/studio_controls.json
+	@# HMP-5.5-R1 WP F. The server-side controls above cannot tell whether a
+	@# button does anything: the HMP-5 defect that cost the most time served
+	@# every endpoint correctly while the interface was inert. These drive the
+	@# real page in headless Firefox and read the DOM after a real click.
+	@$(LOCK) "qualify: browser controls" -- $(PY) tools/browser_controls.py \
+	  --json-out build/gen/browser_controls.json
 	@$(LOCK) "qualify: exports" -- $(PY) tools/export_all.py $(DEMOS) \
 	  -o build/export --json-out build/gen/export.json
 	@# The isolated and faded variants exist so that the two labels WP I

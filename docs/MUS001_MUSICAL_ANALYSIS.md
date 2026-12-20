@@ -25,7 +25,13 @@ problems is not artistic approval.
 
 **The specifications are PROPOSED, not approved.** Each was derived by the
 engineering agent from the arrangement's own header comments and says so in its
-`notes`. §A.2 forbids silently converting prose into mandatory rules, so every
+`notes` — and, since HMP-5.5-R1, in a `status` field the toolkit reads. A
+declaration the composer has not confirmed must not be presented as the
+composer's intention, and prose in a `notes` array is something no interface
+can act on: every analysis of these three arrangements now states "PROPOSED,
+awaiting confirmation" beside its verdict, and the analyzer distinguishes
+proposed intentions from approved ones and from a specification that says
+neither. §A.2 forbids silently converting prose into mandatory rules, so every
 declared field restates something a header states explicitly; anything the
 headers express only in prose was left undeclared rather than guessed at. In
 particular the bar-by-bar chord charts the headers contain were **not**
@@ -87,7 +93,7 @@ and the degrees do.
 |---|--:|---|---|
 | Period I | 6 | bars 1, 5, 9, 13, 23, 25 | exact repetition, all high confidence |
 | Period II | 4 | bars 1, 5, 9, 25 | exact repetition, all high confidence |
-| Period III | 2 | bars 1, 5 | **rhythmic augmentation**, then **modal alteration** |
+| Period III | 3 | bars 1, 5, 13 | **rhythmic augmentation**, **modal alteration**, then a **statement interrupted by rests** |
 
 **Each of these agrees with the arrangement's own documentation.** Period I's
 header states the motif is "stated at bars 1, 5, 9, 13, 23 and 25". Period II's
@@ -97,11 +103,24 @@ reproducing the composer's distinction between a statement and a contour return.
 Period III's documents augmentation at bars 1–4 and the motif at its own rhythm
 from bar 5, which is what the two transformations say.
 
-**What is not claimed.** Period III's header documents a fragmentation of the
-motif across silence at bars 13–14. This analyzer treats a motif as one
-continuous gesture and does not look across rests, so it does not find that
-statement and does not claim to. The absence is a limitation of the method, not
-evidence about the music.
+**Bars 13–14, found at medium confidence (HMP-5.5-R1).** Period III's header
+documents a fragmentation of the motif across silence: "Bars 13-14 split the
+four-note motif in half and put a bar of nothing inside it: Eb5 D5, silence,
+then C5 Ab4." The original analyzer treated a motif as one continuous gesture
+and declined it, which this document recorded as a limitation. It is now found,
+under a bound the specification declares: `max_rest_beats: 4.0` — one bar in
+4/4, which is exactly the hole the header describes and no larger. Every one of
+the motif's four degrees is present in order; only the silence between them is
+new. It is reported at **medium** confidence and under its own finding code,
+`MOTIF-MATCH-002`, because a statement with a bar of silence inside it is a
+weaker claim than a contiguous one and must not be shown as the same thing.
+
+**The bound is what makes that honest.** With the default one-beat bound the
+same passage yields nothing (control MA-33); without the declaration it yields
+nothing at any bound (MA-32); and with every relaxation declared and a four-beat
+bound, the unrelated descending figure of control MA-21 still yields nothing
+(MA-37). Periods I and II declare no relaxation and their results are unchanged:
+six statements and four, exactly as before.
 
 ---
 
@@ -143,9 +162,15 @@ The candidate's Royal Road sits at bars 21–24 rather than 17–20, which is th
 four-bar introduction displacing everything after it. That the shift is exactly
 four bars is a useful consistency check on the whole chain.
 
-**Chord readings are inferences.** 28 of Period I's 32 bars, 18 of Period II's
-28, and 10 of Period III's 16 produced a chord reading; the rest are textures too
-thin to spell, reported as such rather than guessed. One correction worth
+**Chord readings are inferences, and the denominator is now on every report.**
+28 of Period I's 32 harmonic units, 18 of Period II's 28, and 10 of Period
+III's 16 produced a chord reading — 87.5%, 64.3% and 62.5% — and the rest are
+textures too thin to spell, reported as such rather than guessed. Since
+HMP-5.5-R1 those figures appear on the analysis itself, in the interface, in
+the `.txt` report and under `nmt analyze`, with the unclassified count beside
+them: a verdict of "no problems detected" over 62.5% of the harmony is a much
+weaker statement than the same words over all of it, and a reader could not
+previously tell the two apart. One correction worth
 recording: Period I's opening bar initially read as `Am7`, and C-E-G-A spells
 both `C6` and `Am7` identically. The arrangement's header calls degree 6 there
 "a gentle added sixth" over the tonic and the triangle plays C, so it is `C6`.
@@ -208,10 +233,16 @@ judgement is the composer's.
 
 ## 8. What this analysis could not do
 
-1. **Fragmented motif statements are not found.** A statement broken by a rest is
-   invisible to this matcher. Period III documents one at bars 13–14.
+1. **A relaxation not declared is not searched for.** Fragmentation,
+   ornamentation and statements interrupted by rests are recognised since
+   HMP-5.5-R1, but only when a motif names the transformation and only inside
+   the numeric bound it declares. Period III's bars 13–14 are now found because
+   its specification declares them; a statement whose silence, insertions or
+   extent fall outside a declared bound is still not found, and the
+   `MOTIF-ABSENT-001` finding names that as a reason.
 2. **Thin textures do not spell chords.** Between 13% and 38% of the harmonic
-   units in these arrangements produced no chord reading. A progression can hide
+   units in these arrangements produced no chord reading, which every report
+   now states with its denominator. A progression can hide
    in those gaps, which is why Period II's retrograde is reported as interrupted
    rather than absent.
 3. **Chromatic statements of the theme are not claimed.** Where a candidate

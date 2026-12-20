@@ -325,6 +325,13 @@ def musical_analysis(source):
     payload["arrangement"] = (details.get("arrangement") or {}).get(
         "score_metrics", {})
     payload["motifs"] = details.get("motifs", {})
+    # HMP-5.5-R1 WP B. The bar index is what makes a finding navigable: the
+    # interface needs the FRAME of a bar to position a marker and to play the
+    # region back, and only the parser's clock can convert a bar to a frame.
+    payload["bars"] = details.get("bars", [])
+    # HMP-5.5-R1 WP E: how much of the music was classified, over what total,
+    # and whether the intentions it was measured against are confirmed.
+    payload["coverage"] = details.get("coverage", {})
     payload["exceptions_applied"] = details.get("exceptions_applied", 0)
     payload["seconds"] = details.get("seconds")
     payload["scope"] = details.get("scope")
@@ -366,18 +373,127 @@ def _analysis_delta(a, b):
 
     Matched by identity, never counted. A revision that resolves two findings
     and introduces an ERROR is a different composition, not a better score.
+
+    HMP-5.5-R1 WP C adds the three MUSICAL differences beside the findings,
+    because "two warnings resolved" says nothing about what changed in the
+    music. A reader wants to know whether the structure moved, whether the
+    harmony was reinterpreted, and whether the theme still appears where it
+    did -- and each of those is already measured on both sides.
     """
     from . import analysis as analysis_mod
     from . import findings as findings_mod
     from . import intent as intent_mod
     try:
-        before, _da = analysis_mod.analyse(resolve(a))
-        after, _db = analysis_mod.analyse(resolve(b))
+        before, left = analysis_mod.analyse(resolve(a))
+        after, right = analysis_mod.analyse(resolve(b))
     except (intent_mod.IntentError, Exception) as exc:
         return {"unavailable": readable(str(exc))}
     delta = findings_mod.compare(before, after)
     delta["verdicts"] = {"a": before.verdict, "b": after.verdict}
+    delta["structural"] = _structural_delta(left, right)
+    delta["harmonic"] = _harmonic_delta(left, right)
+    delta["thematic"] = _thematic_delta(left, right)
+    delta["musical_note"] = (
+        "These three comparisons describe the MUSIC, not the report. A "
+        "difference here is a difference a listener could hear or a reader "
+        "could point at in the score; it is not a judgement, and neither "
+        "side is called better.")
     return delta
+
+
+def _rows(left, right, fields):
+    """One table of A-against-B, naming only what actually differs."""
+    out = []
+    for key, label in fields:
+        first, second = left.get(key), right.get(key)
+        out.append({"field": label, "a": first, "b": second,
+                    "changed": first != second})
+    return out
+
+
+def _structural_delta(left, right):
+    """Bars, sections and seams: where the music is laid out differently."""
+    def shape(details):
+        model = details.get("analysis_model") or {}
+        seams = details.get("seams") or []
+        return {
+            "bars": model.get("bars"),
+            "ticks": model.get("musical_end_tick") or model.get("end_tick"),
+            "meter": model.get("time_signature"),
+            "loop_bar": next((s["to_bar"] for s in seams
+                              if s.get("kind") == "loop"), None),
+            "section_seams": len([s for s in seams
+                                  if s.get("kind") == "section"]),
+            "sections": ", ".join(str(s.get("name")) for s in seams
+                                  if s.get("kind") == "section") or None,
+        }
+    first, second = shape(left), shape(right)
+    return {"rows": _rows(first, second, [
+        ("bars", "bars"), ("meter", "time signature"),
+        ("ticks", "authored length in ticks"),
+        ("loop_bar", "loop returns to bar"),
+        ("section_seams", "section transitions"),
+        ("sections", "sections")])}
+
+
+def _harmonic_delta(left, right):
+    """The inferred harmony, bar by bar, and the coverage behind it."""
+    def chords(details):
+        found = {}
+        for reading in (details.get("harmony") or {}).get("readings") or []:
+            found.setdefault((reading["bar"], reading.get("beat", 1.0)),
+                             reading.get("chord"))
+        return found
+    first, second = chords(left), chords(right)
+    changed = []
+    for place in sorted(set(first) | set(second)):
+        one, two = first.get(place), second.get(place)
+        if one != two:
+            changed.append({"bar": place[0], "beat": place[1],
+                            "a": one or "no reading",
+                            "b": two or "no reading"})
+    left_h = left.get("harmony") or {}
+    right_h = right.get("harmony") or {}
+    return {
+        "changed_chords": changed[:60],
+        "changed_total": len(changed),
+        "rows": _rows(left_h, right_h, [
+            ("key", "key"), ("key_source", "key read from"),
+            ("harmonic_units", "harmonic units"),
+            ("units_with_a_reading", "units with a chord reading")]),
+        "note": ("Every chord on both sides is INFERRED from sounding "
+                 "pitches. A changed reading can mean the harmony changed, "
+                 "or that a voice that disambiguated it moved."),
+    }
+
+
+def _thematic_delta(left, right):
+    """Where each declared motif appears, on each side."""
+    first = left.get("motifs") or {}
+    second = right.get("motifs") or {}
+    out = []
+    for motif_id in sorted(set(first) | set(second)):
+        def places(found):
+            return [{"bar": m["bar"], "channel": m["channel"],
+                     "transformation": m["transformation"],
+                     "confidence": m["confidence"]}
+                    for m in found.get(motif_id, [])]
+        here, there = places(first), places(second)
+        bars_a = {(m["bar"], m["channel"]) for m in here}
+        bars_b = {(m["bar"], m["channel"]) for m in there}
+        out.append({
+            "motif_id": motif_id,
+            "a": here, "b": there,
+            "lost": sorted("bar %d (%s)" % place for place in bars_a - bars_b),
+            "gained": sorted("bar %d (%s)" % place
+                             for place in bars_b - bars_a),
+            "kept": sorted("bar %d (%s)" % place
+                           for place in bars_a & bars_b),
+        })
+    return {"motifs": out,
+            "note": ("A motif lost or gained is a change to the thematic "
+                     "argument of the piece. It is reported, not judged: a "
+                     "statement removed on purpose is not a defect.")}
 
 
 # ------------------------------------------------------------------ import
@@ -392,8 +508,16 @@ SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,78}$")
 # FamiStudio revision must never silently replace an authoritative .nmt. It
 # becomes a canonical-IR revision under build/revisions/, auditionable and
 # comparable, and promotion stays a deliberate act.
+#
+# HMP-5.5-R1 WP D: a musical specification is importable too. Its extension is
+# TWO parts -- `.nmtanalysis.json` -- so it cannot be looked up by
+# `PurePosixPath.suffix`, which would see `.json` and admit any JSON file in
+# the world. `import_kind` does the matching, and a bare `.json` remains
+# exactly as unimportable as it was.
+SPECIFICATION_SUFFIX = ".nmtanalysis.json"
 IMPORTABLE = {".nmt": "music", ".nmtinst": "instruments",
-              ".txt": "build/revisions"}
+              ".txt": "build/revisions",
+              SPECIFICATION_SUFFIX: "music"}
 REVISION_DIR = "build/revisions"
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
@@ -462,6 +586,20 @@ class ImportRejected(Exception):
         self.action = action
 
 
+def import_kind(name):
+    """Which importable kind a file name is, or None.
+
+    The two-part specification extension is checked first and literally. A
+    file called `notes.json` is not a specification and is not importable;
+    nothing here guesses from content.
+    """
+    lower = str(name).lower()
+    if lower.endswith(SPECIFICATION_SUFFIX):
+        return SPECIFICATION_SUFFIX
+    suffix = pathlib.PurePosixPath(lower).suffix
+    return suffix if suffix in IMPORTABLE else None
+
+
 def safe_target(filename):
     """Where an uploaded file may be written, or a rejection explaining why."""
     name = pathlib.PurePosixPath(str(filename).replace("\\", "/")).name
@@ -471,13 +609,15 @@ def safe_target(filename):
         raise ImportRejected(
             "the file name %r contains a path" % filename,
             "send a plain file name")
-    suffix = pathlib.PurePosixPath(name).suffix.lower()
-    if suffix not in IMPORTABLE:
+    suffix = import_kind(name)
+    if suffix is None:
+        shown = pathlib.PurePosixPath(name).suffix.lower()
         raise ImportRejected(
-            "%s is not an importable file type" % (suffix or "a file with no "
+            "%s is not an importable file type" % (shown or "a file with no "
                                                    "extension"),
-            "NMT Studio imports .nmt compositions and .nmtinst instrument "
-            "libraries")
+            "NMT Studio imports .nmt compositions, .nmtinst instrument "
+            "libraries, .nmtanalysis.json musical specifications and "
+            "FamiStudio Text (.txt)")
     if not SAFE_NAME.match(name):
         raise ImportRejected(
             "the file name %r has characters this toolkit will not write"
@@ -534,7 +674,17 @@ def import_files(uploads, overwrite=False):
                 % (filename, len(data) / 1048576.0),
                 "compositions and libraries are text and are far smaller "
                 "than %d MB" % (MAX_UPLOAD_BYTES // 1048576))
-        planned.append((safe_target(filename), data, filename))
+        target = safe_target(filename)
+        if import_kind(filename) == SPECIFICATION_SUFFIX:
+            # A SPECIFICATION IS VALIDATED BEFORE IT IS WRITTEN, which is the
+            # opposite of the rule for everything else here, and deliberately
+            # so: a malformed specification sitting beside a composition makes
+            # that composition UNANALYSABLE -- `analyse` refuses to guess at a
+            # broken declaration -- so writing one would break a working score
+            # and then report the breakage. It is validated in memory and
+            # refused before it can do that.
+            _validate_specification(filename, data)
+        planned.append((target, data, filename))
 
     existing = [t for t, _d, _f in planned if t.exists()]
     if existing and not overwrite:
@@ -543,8 +693,13 @@ def import_files(uploads, overwrite=False):
             % ", ".join(t.relative_to(ROOT).as_posix() for t in existing),
             "confirm the overwrite to replace it, or rename the file")
 
-    # Libraries before compositions.
-    planned.sort(key=lambda row: 0 if row[0].suffix == ".nmtinst" else 1)
+    # Libraries, then compositions, then specifications. A specification's
+    # asset identity is checked against the composition it names, and that
+    # composition may be arriving in the same drop.
+    def order(row):
+        kind = import_kind(row[0].name)
+        return {".nmtinst": 0, ".nmt": 1}.get(kind, 2)
+    planned.sort(key=order)
     written = []
     replaced = []
     for target, data, _filename in planned:
@@ -559,9 +714,19 @@ def import_files(uploads, overwrite=False):
     results = []
     for target in written:
         relative = target.relative_to(ROOT).as_posix()
-        row = {"file": relative, "kind": IMPORTABLE[target.suffix.lower()],
+        kind = import_kind(target.name)
+        row = {"file": relative, "kind": IMPORTABLE[kind],
+               "what": ("musical specification"
+                        if kind == SPECIFICATION_SUFFIX else
+                        "composition" if kind == ".nmt" else
+                        "instrument library" if kind == ".nmtinst" else
+                        "FamiStudio Text"),
                "replaced": relative in replaced}
-        if target.suffix.lower() == ".txt":
+        if kind == SPECIFICATION_SUFFIX:
+            row.update(_specification_row(target))
+            results.append(row)
+            continue
+        if kind == ".txt":
             from . import import_fstext
             try:
                 result = import_fstext.import_file(
@@ -597,7 +762,7 @@ def import_files(uploads, overwrite=False):
             })
             results.append(row)
             continue
-        if target.suffix.lower() == ".nmt":
+        if kind == ".nmt":
             try:
                 score = mml.parse_file(target)
                 row.update({"ok": True, "title": score.title,
@@ -627,9 +792,98 @@ def import_files(uploads, overwrite=False):
         "replaced": replaced,
         "compositions": compositions(),
         "revisions": revisions(),
-        "note": "Instrument libraries are written before compositions so a "
-                "delivery that includes both resolves in one import.",
+        "specifications": [r["file"] for r in results
+                           if r.get("what") == "musical specification"],
+        "note": "Instrument libraries are written before compositions, and "
+                "specifications after both, so a delivery that includes a "
+                "composition, its instruments and its analysis specification "
+                "resolves in one import.",
     }
+
+
+def _validate_specification(filename, data):
+    """Refuse a malformed specification before it reaches the music tree."""
+    from . import intent as intent_mod
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ImportRejected(
+            "%s is not UTF-8 text" % filename,
+            "an analysis specification is a UTF-8 JSON document")
+    try:
+        parsed = json.loads(text)
+    except ValueError as exc:
+        raise ImportRejected(
+            "%s is not valid JSON: %s" % (filename, exc),
+            "check for a trailing comma, a single quote or an unquoted key")
+    if not isinstance(parsed, dict):
+        raise ImportRejected(
+            "%s is a JSON %s, not an object" % (filename,
+                                                type(parsed).__name__),
+            'a specification is an object: {"schema_version": 1, ...}')
+    try:
+        intent_mod.validate(parsed, path=filename)
+    except intent_mod.IntentError as exc:
+        raise ImportRejected(
+            readable(str(exc)),
+            "correct the specification and import it again. Nothing was "
+            "written, so the composition it accompanies still analyses.")
+
+
+def _specification_row(target):
+    """What an imported specification declares, and whether it names THIS work.
+
+    ASSET IDENTITY IS THE POINT OF THIS CHECK. A specification carries the
+    asset it describes, and a specification dropped beside the wrong
+    composition would silently measure one piece against another piece's
+    declared intentions. The file is already validated, so what remains is
+    whether it belongs here.
+    """
+    from . import intent as intent_mod
+    try:
+        spec = intent_mod.load(target)
+    except intent_mod.IntentError as exc:      # pragma: no cover - validated
+        return {"ok": False, "error": readable(str(exc)),
+                "action": "correct the specification"}
+    companion = target.parent / (
+        target.name[:-len(SPECIFICATION_SUFFIX)] + ".nmt")
+    row = {"ok": True, "asset_id": spec.asset_id,
+           "declares": {
+               "chords": len(spec.chord_chart or []),
+               "motifs": len(spec.motifs or []),
+               "sections": len(spec.sections or []),
+           },
+           "companion": companion.relative_to(ROOT).as_posix()}
+    if not companion.exists():
+        row.update({
+            "ok": True, "orphan": True,
+            "note": "no composition named %s is present yet. This "
+                    "specification will be used the moment one is imported "
+                    "under that name, and until then nothing reads it."
+                    % companion.name})
+        return row
+    try:
+        score = mml.parse_file(companion)
+    except (mml.MMLError, ir.IRError) as exc:
+        row.update({"ok": False, "error": readable(exc),
+                    "action": "the composition beside this specification does "
+                              "not compile, so identity cannot be checked"})
+        return row
+    row["composition_asset_id"] = score.asset_id
+    if spec.asset_id and score.asset_id and spec.asset_id != score.asset_id:
+        row.update({
+            "ok": False,
+            "error": "this specification declares asset %r and %s declares "
+                     "%r" % (spec.asset_id, companion.name, score.asset_id),
+            "action": "import the specification beside the composition it "
+                      "describes, or correct one of the two asset ids. The "
+                      "file was written, and the analysis will report the "
+                      "mismatch rather than measure the wrong intentions.",
+        })
+    else:
+        row["note"] = ("identity agrees with %s; its analysis now runs "
+                       "against this specification" % companion.name)
+    return row
 
 
 def famistudio_export(source):
@@ -1100,6 +1354,15 @@ PAGE = """<!DOCTYPE html>
     transform:translateY(-50%)}
  .playhead{position:absolute;top:0;bottom:0;width:1px;background:#fff;
    opacity:.8}
+ .lane.focus .bars{background:#1b2130;box-shadow:0 0 0 1px var(--p1)}
+ .lane.focus .name{color:var(--ink)}
+ .n.hit{height:13px;outline:2px solid #fff;z-index:3}
+ .marker{position:absolute;top:-2px;bottom:-2px;width:2px;
+   background:var(--warn);z-index:2}
+ .region{position:absolute;top:0;bottom:0;background:rgba(224,160,64,.16);
+   border-left:2px solid var(--warn);z-index:1}
+ .navcard{border:1px solid var(--warn);border-radius:6px;padding:10px 12px;
+   margin-bottom:12px}
  .muted{color:var(--dim)}
  .bad{color:var(--warn)}
  .ok{color:var(--tri)}
@@ -1126,15 +1389,19 @@ PAGE = """<!DOCTYPE html>
   <span class="tag" id="prov">\u2014</span>
   <span class="tag" style="margin-left:auto" id="status">ready</span>
 </header>
-<div id="drop">Drop .nmt compositions and .nmtinst libraries to import</div>
+<div id="drop">Drop .nmt compositions, .nmtinst libraries and
+  .nmtanalysis.json specifications to import</div>
 <main>
   <aside>
     <div id="importbar">
       <button class="act" id="pick">\u2b06 Import composition\u2026</button>
-      <input type="file" id="file" multiple accept=".nmt,.nmtinst,.txt"
+      <input type="file" id="file" multiple
+             accept=".nmt,.nmtinst,.txt,.json,.nmtanalysis.json"
              style="display:none">
-      <p class="tag" id="droppy">or drop files anywhere \u2014 .nmt, .nmtinst,
-        or FamiStudio Text (.txt)</p>
+      <p class="tag" id="droppy">or drop files anywhere \u2014 .nmt
+        compositions, .nmtinst libraries, .nmtanalysis.json specifications,
+        or FamiStudio Text (.txt). A composition, its instruments and its
+        specification can arrive together.</p>
     </div>
     <div id="list"></div>
   </aside>
@@ -1147,6 +1414,12 @@ const COLOUR = {pulse1:'var(--p1)',pulse2:'var(--p2)',triangle:'var(--tri)',
 const CHANNELS = ['pulse1','pulse2','triangle','noise'];
 let current=null, info=null, muted=new Set(), soloed=null, tab='arrange',
     audio=null, compareWith=null;
+// HMP-5.5-R1 WP B. Where a finding sent us, and the bar index needed to turn
+// its bar into a region. `navTarget` names the composition it belongs to, so
+// a finding reached from the comparison view navigates to the RIGHT score
+// rather than to whichever one happens to be open.
+let navTarget=null, navBars=[], navBarsFor=null;
+const NTSC_FPS = 60.0988;
 
 function status(t,bad){ const e=$('#status'); e.textContent=t;
   e.className='tag'+(bad?' bad':''); }
@@ -1275,9 +1548,111 @@ function draw(){
   if(tab==='compare') drawCompare();
 }
 
+async function navigateTo(src, target){
+  navTarget = Object.assign({src: src}, target);
+  tab = 'arrange';
+  // The bar index belongs to ONE composition. Navigating from the comparison
+  // view can mean navigating into the other one, whose bars are a different
+  // length in frames, so the index is re-fetched rather than reused.
+  if(src && navBarsFor !== src){
+    try{
+      const other = await api('/api/analysis?src='+encodeURIComponent(src));
+      navBars = other.bars || [];
+      navBarsFor = src;
+    }catch(e){ navBars = []; navBarsFor = null; }
+  }
+  if(src && src !== current){ await open_(src); }   // open_ redraws
+  else { draw(); }
+  const roll = $('#roll');
+  if(roll) roll.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function clearNav(){ navTarget=null; draw(); }
+
+function frameOfBar(bar){
+  for(const row of navBars){ if(row.bar===bar) return row.frame; }
+  return null;
+}
+
+// The region a finding occupies: its own bar, or up to its end if it declared
+// one. A finding without a bar cannot be navigated to and does not offer the
+// button in the first place.
+function navRegion(t){
+  const start = (t.frame!=null) ? t.frame : frameOfBar(t.bar);
+  if(start==null) return null;
+  let end = (t.end_frame!=null) ? t.end_frame : frameOfBar((t.bar||0)+1);
+  if(end==null || end<=start){
+    const next = frameOfBar((t.bar||0)+1), own = frameOfBar(t.bar||0);
+    end = (next!=null && own!=null) ? start + (next-own) : start + 120;
+  }
+  return {start: start, end: end};
+}
+
+// AUDITIONING A REGION. The audio is rendered from FRAME ZERO -- the whole
+// composition, exactly as playback produces it -- and only the LISTENING
+// starts at the region. That is the point: instrument state, envelopes, the
+// pitch of a held note and the loop are whatever the engine really made of
+// them, because the engine really ran from the beginning. Starting a render
+// in the middle would require inventing a runtime state, and an invented
+// state is not evidence about the music.
+function auditionRegion(where, t){
+  const region = navRegion(t);
+  if(!region){ status('this finding has no musical position', true); return; }
+  const lead = Math.min(region.start, Math.round(2*NTSC_FPS));
+  const from = (region.start - lead)/NTSC_FPS;
+  const to = (region.end + Math.round(NTSC_FPS))/NTSC_FPS;
+  stop();
+  const host = $(where);
+  host.innerHTML = '<p class="tag">rendering the whole composition, then '+
+    'listening from bar '+t.bar+'…</p>';
+  const url = '/api/audio?src='+encodeURIComponent(t.src||current)+
+    '&mute='+muteList().join(',')+'&loops=1';
+  audio = new Audio(url);
+  audio.addEventListener('canplay', ()=>{
+    host.innerHTML='';
+    host.appendChild(audio); audio.controls=true;
+    const note=document.createElement('p'); note.className='tag';
+    note.textContent='playing from '+from.toFixed(2)+'s to '+to.toFixed(2)+
+      's. The render starts at the beginning of the piece, so every envelope '+
+      'and instrument is in the state real playback would put it in; only '+
+      'the listening starts here.';
+    host.appendChild(note);
+    try{ audio.currentTime = from; }catch(e){}
+    audio.play().catch(()=>{});
+  });
+  audio.addEventListener('timeupdate', ()=>{
+    if(audio && audio.currentTime >= to) audio.pause();
+  });
+  audio.addEventListener('error', ()=>{
+    host.innerHTML='<p class="bad">the server could not render this audio. '+
+      'Is the playback backend built? <code>make gme</code></p>';
+  });
+}
+
 function drawArrange(){
   const t=info.timeline, L=t.length_frames;
+  const nav = (navTarget && (navTarget.src||current)===current) ? navTarget
+                                                                : null;
+  const region = nav ? navRegion(nav) : null;
   $('#body').innerHTML = `
+    ${nav ? `<div class="navcard">
+      <div class="row">
+        <span class="pill warn">${esc(nav.severity||'finding')}</span>
+        <span class="tag">bar ${nav.bar}${
+          nav.beat!=null? ' beat '+(Math.round(nav.beat*100)/100):''}</span>
+        <span class="tag">${esc(nav.channel||'all channels')}</span>
+        <span class="tag">frame ${region? region.start : '—'}</span>
+        <span class="tag">${esc(nav.finding_id||'')}</span>
+      </div>
+      <div class="v">${esc(nav.reason||'')}</div>
+      <div class="row">
+        <button class="act" id="navplay">▶ Audition this region</button>
+        <button class="act" id="navclear">Clear</button>
+      </div>
+      <div id="navplayer"></div>
+      <p class="tag">The highlighted events are the ones this finding is
+        about. Bar and beat are the composition's own, counted from 1.</p>
+    </div>` : ''}
     <div class="grid">
       <div class="card"><div class="k">Title</div><div class="v">${
         esc(info.title||'(untitled)')}</div></div>
@@ -1300,6 +1675,7 @@ function drawArrange(){
     </div>`;
   CHANNELS.forEach(c=>{
     const lane=$('[data-lane="'+c+'"]'); const notes=t.channels[c]||[];
+    if(nav && nav.channel===c) lane.parentElement.classList.add('focus');
     const pitched=notes.filter(n=>!n.rest&&!n.percussive);
     const lo=Math.min(...pitched.map(n=>n.note),127);
     const hi=Math.max(...pitched.map(n=>n.note),0);
@@ -1316,9 +1692,30 @@ function drawArrange(){
                : 'MIDI '+n.note)+' \u00b7 frame '+n.frame+
               ' \u00b7 '+n.duration+' frames'+
               (n.instrument? ' \u00b7 '+n.instrument:'');
+      // The events this finding is about: anything sounding inside the
+      // region, on the channel the finding names. A finding with no channel
+      // highlights none of them rather than all of them -- claiming every
+      // voice is implicated would be a louder claim than the finding makes.
+      if(region && nav.channel===c &&
+         n.frame < region.end && (n.frame + n.duration) > region.start){
+        d.classList.add('hit');
+      }
       lane.appendChild(d);
     });
+    if(region){
+      const band=document.createElement('div'); band.className='region';
+      band.style.left=(100*region.start/L)+'%';
+      band.style.width=Math.max(0.3,100*(region.end-region.start)/L)+'%';
+      lane.appendChild(band);
+      const mark=document.createElement('div'); mark.className='marker';
+      mark.style.left=(100*region.start/L)+'%';
+      lane.appendChild(mark);
+    }
   });
+  if(nav){
+    $('#navclear').onclick = clearNav;
+    $('#navplay').onclick = () => auditionRegion('#navplayer', nav);
+  }
 }
 
 async function drawInstruments(){
@@ -1384,13 +1781,20 @@ async function drawQualification(){
     <p class="tag">${esc(q.why||'')}</p>`;
 }
 
-let analysisFilter = {severity:'', channel:'', category:''};
+// WP E. A SECTION IS NOT A CATEGORY. The select labelled "any section" used
+// to filter by category, which meant a reader asking "what is wrong in the B
+// section" was shown findings grouped by rule family instead. They are
+// separate filters now, and a finding's section is the declared section its
+// bar falls in.
+let analysisFilter = {severity:'', channel:'', category:'', section:''};
 
 async function drawAnalysis(){
   const body = $('#body');
   body.innerHTML = '<p class="muted">analysing\u2026</p>';
   let a; try{ a=await api('/api/analysis?src='+encodeURIComponent(current)); }
   catch(e){ body.innerHTML='<p class="bad">'+esc(e.message)+'</p>'; return; }
+  navBars = a.bars || [];
+  navBarsFor = current;
   if(a.specification_error){
     body.innerHTML='<div class="card"><div class="k">Analysis specification</div>'+
       '<div class="v bad">could not be read</div></div>'+
@@ -1405,6 +1809,11 @@ async function drawAnalysis(){
                                      .filter(Boolean))).sort();
   const categories = Array.from(new Set((a.findings||[]).map(f=>f.category)
                                        .filter(Boolean))).sort();
+  const sections = Array.from(new Set((a.findings||[]).map(f=>f.section)
+                                     .filter(Boolean))).sort();
+  const cov = a.coverage||{};
+  const harm = cov.harmonic||{};
+  const spec = cov.specification||{};
   const cls = s => s==='ERROR'||s==='INTENT VIOLATION' ? 'bad'
                  : s==='WARNING' ? 'warn' : s==='PASS' ? 'ok' : 'muted';
   body.innerHTML = `
@@ -1422,6 +1831,29 @@ async function drawAnalysis(){
       <div class="card"><div class="k">Analysed in</div>
         <div class="v">${a.seconds!=null?a.seconds+' s':'\u2014'}</div></div>
     </div>
+    <div class="cards">
+      <div class="card"><div class="k">Harmony classified</div>
+        <div class="v">${harm.classified!=null
+          ? harm.classified+' of '+harm.units+(harm.percent_classified!=null
+            ? ' \u00b7 '+harm.percent_classified+'%' : '')
+          : '\u2014'}</div>
+        <div class="tag">${harm.unclassified!=null
+          ? harm.unclassified+' unit(s) could not be classified' : ''}</div></div>
+      <div class="card"><div class="k">Bars examined</div>
+        <div class="v">${cov.bars!=null?cov.bars:'\u2014'}</div>
+        <div class="tag">${(cov.pitched_channels||[]).join(', ')}</div></div>
+      <div class="card"><div class="k">Checks unavailable</div>
+        <div class="v">${(cov.unavailable_categories||[]).length}</div>
+        <div class="tag">named below, never silent</div></div>
+      <div class="card"><div class="k">Intentions</div>
+        <div class="v ${spec.status==='approved'?'ok':
+          spec.status==='proposed'?'warn':'muted'}">${
+          esc(spec.intentions||'none declared')}</div>
+        <div class="tag">${esc(spec.status||'absent')}</div></div>
+    </div>
+    ${spec.note? '<p class="tag">'+esc(spec.note)+'</p>':''}
+    ${harm.denominator_note? '<p class="tag">'+esc(harm.denominator_note)+
+      '</p>':''}
     <div class="row">
       <span class="tag">filter</span>
       <select id="fsev"><option value="">any severity</option>${
@@ -1431,8 +1863,11 @@ async function drawAnalysis(){
       <select id="fchan"><option value="">any channel</option>${
         channels.map(c=>'<option'+(analysisFilter.channel===c?' selected':'')+
           '>'+esc(c)+'</option>').join('')}</select>
-      <select id="fcat"><option value="">any section</option>${
+      <select id="fcat"><option value="">any category</option>${
         categories.map(c=>'<option'+(analysisFilter.category===c?' selected':'')
+          +'>'+esc(c)+'</option>').join('')}</select>
+      <select id="fsect"><option value="">any section</option>${
+        sections.map(c=>'<option'+(analysisFilter.section===c?' selected':'')
           +'>'+esc(c)+'</option>').join('')}</select>
       <button class="act" id="areport">Export report</button>
       <button class="act" id="ajson">Export JSON</button>
@@ -1444,7 +1879,8 @@ async function drawAnalysis(){
     const rows = (a.findings||[]).filter(f=>
       (!analysisFilter.severity || f.severity===analysisFilter.severity) &&
       (!analysisFilter.channel  || f.channel===analysisFilter.channel) &&
-      (!analysisFilter.category || f.category===analysisFilter.category));
+      (!analysisFilter.category || f.category===analysisFilter.category) &&
+      (!analysisFilter.section  || f.section===analysisFilter.section));
     $('#alist').innerHTML = rows.length ? rows.map(f=>`
       <div class="finding">
         <div class="row">
@@ -1465,11 +1901,22 @@ async function drawAnalysis(){
           esc(f.remedy)+'</div>' : ''}
         ${f.exception ? '<div class="tag">documented exception: '+
           esc(f.exception.reason||'')+'</div>' : ''}
-        ${f.bar ? '<div class="row"><button class="act" data-bar="'+f.bar+
-          '">Inspect location</button></div>' : ''}
+        ${f.bar ? '<div class="row"><button class="act" data-nav="'+
+          rows.indexOf(f)+'">Go to bar '+f.bar+
+          (f.beat!=null? ' beat '+(Math.round(f.beat*100)/100):'')+
+          (f.channel? ' \u00b7 '+esc(f.channel):'')+'</button>'+
+          '<button class="act" data-hear="'+rows.indexOf(f)+
+          '">\u25b6 Audition region</button></div>'+
+          '<div id="hear'+rows.indexOf(f)+'"></div>' : ''}
       </div>`).join('') : '<p class="muted">nothing matches this filter.</p>';
-    $('#alist').querySelectorAll('button[data-bar]').forEach(b=>{
-      b.onclick = () => { tab='arrange'; draw(); };
+    $('#alist').querySelectorAll('button[data-nav]').forEach(b=>{
+      b.onclick = () => navigateTo(current, rows[+b.dataset.nav]);
+    });
+    $('#alist').querySelectorAll('button[data-hear]').forEach(b=>{
+      // Auditioning from the findings list, without leaving it. Same region,
+      // same whole-composition render.
+      b.onclick = () => auditionRegion('#hear'+b.dataset.hear,
+        Object.assign({src: current}, rows[+b.dataset.hear]));
     });
   };
   render();
@@ -1479,6 +1926,8 @@ async function drawAnalysis(){
                                 render(); };
   $('#fcat').onchange = e => { analysisFilter.category=e.target.value;
                                render(); };
+  $('#fsect').onchange = e => { analysisFilter.section=e.target.value;
+                                render(); };
   $('#areport').onclick = () => downloadText(current+'.analysis.txt',
                                              analysisText(a));
   $('#ajson').onclick = () => downloadText(current+'.analysis.json',
@@ -1486,8 +1935,28 @@ async function drawAnalysis(){
 
   const skipped = a.checks_not_applicable||[];
   const lims = a.limitations||[];
+  const cats = cov.categories||{};
+  const catNames = Object.keys(cats).sort();
+  const secs = cov.sections||[];
   $('#aextra').innerHTML =
-    (skipped.length ? '<h3>Checks that did not run</h3>'+skipped.map(s=>
+    (catNames.length ? '<h3>What was examined</h3><table><tr>'+
+      '<th>Category</th><th>Findings</th><th>Actionable</th><th>Passed</th>'+
+      '</tr>'+catNames.map(k=>'<tr><td>'+esc(k)+'</td><td>'+
+      cats[k].findings+'</td><td>'+cats[k].actionable+'</td><td>'+
+      cats[k]['pass']+'</td></tr>').join('')+'</table>'+
+      '<p class="tag">A category with no findings had nothing to report. '+
+      'That is not the same as not having been examined, and it is not the '+
+      'same as a category that could not run \u2014 those are named below.'+
+      '</p>' : '') +
+    (secs.length ? '<h3>By section</h3><table><tr><th>Section</th>'+
+      '<th>Bars</th><th>Findings</th><th>Actionable</th></tr>'+
+      secs.map(r=>'<tr><td>'+esc(r.section)+(r.declared?'':
+        ' <span class="tag">not declared</span>')+'</td><td>'+
+        (r.from_bar!=null? r.from_bar+'\u2013'+(r.to_bar!=null?r.to_bar:'')
+                         : '\u2014')+
+        '</td><td>'+r.findings+'</td><td>'+r.actionable+'</td></tr>'
+      ).join('')+'</table>' : '') +
+    (skipped.length ? '<h3>Checks that could not run</h3>'+skipped.map(s=>
       '<div class="tag">'+esc(s.check)+' \u2014 '+esc(s.because)+'</div>'
       ).join('') : '') +
     (lims.length ? '<h3>Limitations</h3>'+lims.map(l=>
@@ -1496,8 +1965,24 @@ async function drawAnalysis(){
 }
 
 function analysisText(a){
+  const cov = a.coverage||{}, harm = cov.harmonic||{}, sp = cov.specification||{};
   const lines = ['MUSICAL ANALYSIS - '+(a.asset_id||a.source),
-                 'Verdict: '+a.verdict, 'This is not artistic approval.', ''];
+                 'Verdict: '+a.verdict, 'This is not artistic approval.', '',
+                 'COVERAGE',
+                 '  harmony classified   '+(harm.classified!=null
+                   ? harm.classified+' of '+harm.units+' unit(s)'
+                     +(harm.percent_classified!=null
+                       ? '  ('+harm.percent_classified+'%)':'')
+                   : 'not measured'),
+                 '  unclassified units   '+(harm.unclassified!=null
+                   ? harm.unclassified : '-'),
+                 '  bars examined        '+(cov.bars!=null?cov.bars:'-'),
+                 '  declared intentions  '+(sp.intentions||'none declared'),
+                 '  ' + (sp.note||''), ''];
+  (cov.sections||[]).forEach(r=>lines.push('  section '+r.section+
+    '  bars '+(r.from_bar!=null? r.from_bar+'-'+r.to_bar : '-')+
+    '  '+r.findings+' finding(s), '+r.actionable+' actionable'));
+  lines.push('');
   (a.findings||[]).forEach(f=>{
     lines.push(f.severity+'  '+(f.where||'')+'  '+f.finding_id);
     lines.push('    '+f.reason);
@@ -1516,6 +2001,105 @@ function downloadText(name, text){
   const link = document.createElement('a');
   link.href = url; link.download = name; link.click();
   URL.revokeObjectURL(url);
+}
+
+
+// ------------------------------------------- HMP-5.5-R1 WP C: the analysis
+// comparison, in the interface. `/api/compare` has carried this payload since
+// HMP-5.5; nothing read it. Findings are shown as RESOLVED, INTRODUCED and
+// UNCHANGED -- never as a count that could be read as a score -- beside the
+// three musical differences: structure, harmony and theme.
+function cmpFindingRows(list, side, src){
+  if(!list.length) return '<p class="muted">none.</p>';
+  return list.map((f,i)=>`
+    <div class="finding">
+      <div class="row">
+        <span class="pill ${f.severity==='ERROR'||f.severity==='INTENT VIOLATION'
+          ?'bad':f.severity==='WARNING'?'warn':'muted'}">${esc(f.severity)}</span>
+        <span class="tag">${esc(f.where||'')}</span>
+        <span class="tag">${esc(f.finding_id)}</span>
+        <span class="tag">in ${esc(side==='U'?'B':side)}</span>
+      </div>
+      <div class="v">${esc(f.reason)}</div>
+      ${f.bar? '<div class="row"><button class="act" data-cmpnav="'+side+':'+i+
+        '">Go to bar '+f.bar+' in '+esc(side==='U'?'B':side)+
+        '</button></div>':''}
+    </div>`).join('');
+}
+
+function analysisCompare(c){
+  const a = c.analysis||{};
+  if(a.unavailable){
+    return '<h3>Analysis comparison</h3><p class="bad">'+
+      esc(a.unavailable)+'</p>';
+  }
+  const st = a.structural||{rows:[]}, h = a.harmonic||{rows:[]},
+        th = a.thematic||{motifs:[]};
+  const diffTable = rows => '<table><tr><th>Property</th><th>A</th><th>B</th>'+
+    '</tr>'+rows.map(r=>'<tr'+(r.changed?' style="color:var(--warn)"':'')+
+      '><td>'+esc(r.field)+'</td><td>'+esc(String(r.a))+'</td><td>'+
+      esc(String(r.b))+'</td></tr>').join('')+'</table>';
+  return `
+    <h3>Analysis comparison</h3>
+    <div class="grid">
+      <div class="card"><div class="k">Verdict A</div><div class="v">${
+        esc((a.verdicts||{}).a||'\u2014')}</div></div>
+      <div class="card"><div class="k">Verdict B</div><div class="v">${
+        esc((a.verdicts||{}).b||'\u2014')}</div></div>
+    </div>
+    <p class="tag">${esc(a.note||'')}</p>
+    <h3>Findings resolved in B</h3>
+    ${cmpFindingRows(a.resolved||[], 'A', c.a)}
+    <h3>Findings introduced in B</h3>
+    ${cmpFindingRows(a.introduced||[], 'B', c.b)}
+    <h3>Findings unchanged</h3>
+    ${cmpFindingRows(a.unchanged||[], 'U', c.b)}
+    <h3>Structural differences</h3>
+    ${diffTable(st.rows||[])}
+    <h3>Harmonic differences</h3>
+    ${diffTable(h.rows||[])}
+    ${(h.changed_chords||[]).length? '<table><tr><th>Bar</th><th>Beat</th>'+
+      '<th>A reads</th><th>B reads</th></tr>'+h.changed_chords.map(r=>
+      '<tr><td>'+r.bar+'</td><td>'+r.beat+'</td><td>'+esc(String(r.a))+
+      '</td><td>'+esc(String(r.b))+'</td></tr>').join('')+'</table>'+
+      '<p class="tag">'+(h.changed_total>h.changed_chords.length
+        ? h.changed_total+' changed readings in all; the first '+
+          h.changed_chords.length+' are shown. ' : '')+esc(h.note||'')+'</p>'
+      : '<p class="ok">Every chord reads the same in both.</p>'}
+    <h3>Thematic differences</h3>
+    ${(th.motifs||[]).length? th.motifs.map(m=>`
+      <div class="finding">
+        <div class="row"><span class="tag">${esc(m.motif_id)}</span>
+          <span class="tag">${m.a.length} statement(s) in A</span>
+          <span class="tag">${m.b.length} in B</span></div>
+        <div class="tag">kept: ${m.kept.length? esc(m.kept.join(', ')):'none'}</div>
+        <div class="tag">only in A: ${m.lost.length? esc(m.lost.join(', ')):'none'}</div>
+        <div class="tag">only in B: ${m.gained.length? esc(m.gained.join(', ')):'none'}</div>
+      </div>`).join('')+'<p class="tag">'+esc(th.note||'')+'</p>'
+      : '<p class="muted">no motif is declared for either composition, so '+
+        'no thematic comparison is offered.</p>'}
+    <p class="tag">${esc(a.musical_note||'')}</p>`;
+}
+
+// A finding from the comparison belongs to ONE of the two compositions, and
+// navigating to the other one would point at the wrong bar of the wrong
+// score. The side is carried through so the right one is opened.
+function wireCompareNav(c){
+  const a = c.analysis||{};
+  // Three lists, three keys. A resolved finding exists only in A, so that is
+  // where it can be looked at; an introduced or unchanged one is in B. They
+  // are kept apart because each list is rendered with its OWN indices, and
+  // merging them would send the second list's buttons to the first list's
+  // findings.
+  const sides = {A: {src: c.a, list: a.resolved||[]},
+                 B: {src: c.b, list: a.introduced||[]},
+                 U: {src: c.b, list: a.unchanged||[]}};
+  document.querySelectorAll('button[data-cmpnav]').forEach(b=>{
+    const parts = b.dataset.cmpnav.split(':');
+    const side = sides[parts[0]];
+    if(!side) return;
+    b.onclick = () => navigateTo(side.src, side.list[+parts[1]]);
+  });
 }
 
 async function drawCompare(){
@@ -1553,7 +2137,9 @@ async function drawCompare(){
         '</td><td>'+esc(String(d.left))+'</td><td>'+esc(String(d.right))+
         '</td></tr>').join('')+'</table>'
         : '<p class="ok">No material musical differences.</p>'}
-      <p class="tag">${esc(c.note)}</p>`;
+      <p class="tag">${esc(c.note)}</p>
+      ${analysisCompare(c)}`;
+    wireCompareNav(c);
     $('#pa').onclick=()=>playInto('#abplayer',current);
     $('#pb').onclick=()=>playInto('#abplayer',compareWith);
     $('#pab').onclick=()=>{
@@ -1616,8 +2202,21 @@ async function sendFiles(files, overwrite){
     return;
   }
   report(j);
-  await boot(j.imported.filter(x=>x.ok &&
-    (x.file.endsWith('.nmt') || x.revision)).map(x=>x.file)[0]);
+  // Which composition to show. A specification arriving alone has no
+  // composition to open, so the one it belongs to is opened instead -- which
+  // is the composition whose analysis just changed.
+  const spec = j.imported.filter(x=>x.what==='musical specification');
+  const select = j.imported.filter(x=>x.ok &&
+    (x.file.endsWith('.nmt') || x.revision)).map(x=>x.file)[0]
+    || spec.map(x=>x.companion).filter(Boolean)[0];
+  // A SPECIFICATION CHANGES THE ANALYSIS AND NOTHING ELSE. Landing on the
+  // Arrangement tab after importing one would show a view that cannot have
+  // changed, and leave the Executive to go and look for the effect.
+  if(spec.length && spec.some(x=>x.ok)) tab='analysis';
+  navTarget = null;
+  await boot(select);
+  if(spec.length) status(spec.length+' specification(s) imported \u2014 '+
+                         'the analysis below was re-run');
 }
 
 function report(j){
@@ -1636,6 +2235,18 @@ function report(j){
              : (r.definitions? ' \u2014 '+r.definitions.length+' instrument(s)':''))
            : '');
     d.appendChild(head);
+    // A specification says what it declares and whether it belongs to the
+    // composition beside it. Both matter: an accepted file that names another
+    // work is accepted and WRONG, and saying so is the point of the check.
+    if(r.ok && r.what==='musical specification'){
+      const what=document.createElement('div');
+      what.className='tag'; what.style.marginTop='3px';
+      what.textContent=(r.asset_id? 'asset '+r.asset_id+' \u00b7 ':'')+
+        (r.declares? r.declares.chords+' chord(s), '+r.declares.motifs+
+          ' motif(s), '+r.declares.sections+' section(s)':'')+
+        (r.note? ' \u00b7 '+r.note : '');
+      d.appendChild(what);
+    }
     if(!r.ok){
       const why=document.createElement('div');
       why.style.marginTop='3px';

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "asset_id": "ma-39",
+  "key": {
+    "tonic": "C",
+    "mode": "major"
+  },
+  "motifs": [
+    {
+      "id": "WATERMILL_MAIN",
+      "degrees": [
+        3,
+        2,
+        1,
+        6
+      ],
+      "transformations": [
+        "exact repetition",
+        "fragmentation"
+      ],
+      "constraints": {
+        "max_rest_bars": 1
+      }
+    }
+  ],
+  "notes": [
+    "HMP-5.5-R1 control fixture -- NOT a production specification.",
+    "A constraint the matcher does not implement must be refused by name.",
+    "A composer who writes one has an expectation the analyzer will not",
+    "meet, and silence about it is the worst available answer."
+  ]
+}

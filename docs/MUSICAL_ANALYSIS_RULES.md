@@ -107,7 +107,8 @@ re-places the line and there is no leap to hear.
 
 | Finding | Severity | Fires when |
 |---|---|---|
-| `MOTIF-MATCH-001` | PASS | a statement is identified, with its transformation |
+| `MOTIF-MATCH-001` | PASS | a **contiguous** statement is identified, with its transformation |
+| `MOTIF-MATCH-002` | PASS | a **relaxed** statement is identified — fragmented, ornamented, or interrupted by silence. Capped below high confidence and labelled as a candidate for confirmation |
 | `MOTIF-ABSENT-001` | INCONCLUSIVE | a declared motif was not identified |
 | `PROGRESSION-OCCURRENCE-001` | PASS / INCONCLUSIVE | an occurrence; INCONCLUSIVE when interrupted by an unreadable bar |
 | `PROGRESSION-ABSENT-001` | INCONCLUSIVE | a declared progression was not identified |
@@ -163,14 +164,29 @@ derived from the music's own behaviour.
 5. **Scale degrees identify a theme** where a key is known; intervals are the
    fallback.
 6. **Authored ticks are exact.** Frames are not, and are never reversed into
-   ticks.
+   ticks. A bar is converted *forward* to a frame, through the parser's own
+   clock, so that a finding can be played back; a tempo change makes any linear
+   guess wrong, which is why nothing here estimates the mapping.
+7. **A relaxation is off until it is declared.** Fragmentation, ornamentation
+   and statements interrupted by rests are each recognised only when a motif
+   names the transformation, only inside the numeric bound it declares, and
+   never at high confidence. A relaxation nobody asked for is a false positive
+   waiting to happen.
+8. **Coverage is a count over a named total.** Never a proportion presented as
+   a judgement, never a score, and never reported without its denominator.
 
 ---
 
 ## 5. Limitations
 
-1. **Fragmented motif statements are not found.** A statement broken by a rest
-   is invisible. MUS-001-03 documents one at bars 13–14.
+1. **A relaxed statement outside its declared bound is not found.** Since
+   HMP-5.5-R1 the matcher recognises fragmentation, ornamentation and
+   statements interrupted by rests — but only when the motif declares the
+   transformation, and only within `max_rest_beats`, `max_span_ratio`,
+   `max_inserted_per_gap`, `ornament_max_step` and `min_fragment_notes`. A
+   statement outside those bounds is still not found, and `MOTIF-ABSENT-001`
+   names the bounds as a reason it might not be. MUS-001-03's bars 13–14 are
+   found because its specification declares a four-beat rest bound.
 2. **Chromatically altered statements are not claimed.** Where a candidate
    contains a note outside the key its degrees cannot be read, and the analyzer
    declines rather than guessing from intervals.
