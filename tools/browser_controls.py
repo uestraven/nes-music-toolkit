@@ -1604,6 +1604,151 @@ def br30(session):
                else ", resident memory %+d kB" % growth))
 
 
+
+# ---------------------------------- HMP-5.6 WP F and WP G, in the browser
+REVISION_A = "music/mus001_01_periodI_intro_candidate.nmt"
+REVISION_B = "music/the_watermill_village_period_1_intro_fixed.nmt"
+
+
+def _audition(page, kind, bar=None, repeat="ab", gap=0.3):
+    page.script(
+        "document.querySelector('#audkind').value = arguments[0];"
+        "if (arguments[1]) document.querySelector('#audbar').value ="
+        "  arguments[1];"
+        "document.querySelector('#audrepeat').value = arguments[2];"
+        "document.querySelector('#audgap').value = arguments[3];"
+        "return true;", [kind, str(bar or ""), repeat, str(gap)])
+    page.click("#audgo")
+    page.wait_for("window.nmtCompare().sequence", seconds=120,
+                  what="the audition to start")
+
+
+def br31(session):
+    """BR-31: a region audition plays A, then B, and stops."""
+    page = _prepare_comparison(session, a=REVISION_A, b=REVISION_B)
+    _audition(page, "changed measure", bar=8, repeat="ab")
+    sides, positions = [], []
+    for _ in range(14):
+        time.sleep(1.2)
+        snap = _snapshot(page)
+        sequence = snap.get("sequence") or {}
+        sides.append(sequence.get("side"))
+        positions.append(round(snap["position"], 2))
+        if sequence.get("side") is None and positions[-1] > 0:
+            break
+    heard = [side for side in sides if side]
+    ordered = ("a" in heard and "b" in heard
+               and heard.index("a") < heard.index("b"))
+    advanced = max(positions) - min(p for p in positions if p) >= 0.5
+    stopped = not _snapshot(page)["playing"]
+    return (ordered and advanced and stopped,
+            "sides heard in order %s, positions %s, stopped at the end: %s"
+            % ([s for s in sides if s][:6], positions[:8], stopped))
+
+
+def br32(session):
+    """BR-32: the loop-seam audition spans the engine's own return."""
+    page = _prepare_comparison(session, a=REVISION_A, b=REVISION_B)
+    _audition(page, "loop seam", repeat="a")
+    snap = _snapshot(page)
+    sequence = snap.get("sequence") or {}
+    note = page.script("return (document.querySelector('#audnote')||{})"
+                       ".textContent || '';")
+    length = studio.inspect(REVISION_A)["timeline"]["length_frames"]
+    crosses = (sequence.get("to") or 0) * 60.0988 > length
+    page.wait_for("window.nmtCompare().position > %f"
+                  % ((sequence.get("from") or 0) + 1.0), seconds=120,
+                  what="the seam audition to advance")
+    advanced = _snapshot(page)["position"] > (sequence.get("from") or 0)
+    return (crosses and advanced and "crosses the loop seam" in note,
+            "the region runs %.2f s to %.2f s, past the %.2f s end of one "
+            "pass, and the interface says it crosses the seam"
+            % (sequence.get("from") or 0, sequence.get("to") or 0,
+               length / 60.0988))
+
+
+def br33(session):
+    """BR-33: a channel selection applies to BOTH candidates."""
+    page = _prepare_comparison(session, a=REVISION_A, b=REVISION_B)
+    before = _snapshot(page)
+    page.click("button[data-cmpch='noise']")
+    page.wait_for("window.nmtCompare().prepared &&"
+                  " window.nmtCompare().channels.muted.length > 0",
+                  seconds=420, what="both candidates to re-render muted")
+    after = _snapshot(page)
+    same_length = (abs((after["durations"]["a"] or 0)
+                       - (after["durations"]["b"] or 0)) < 0.5)
+    muted = after["channels"]["muted"]
+    return (muted == ["noise"] and same_length and after["prepared"],
+            "muting the noise channel re-rendered both candidates through the "
+            "backend: muted %s, durations %.3f s and %.3f s (was %.3f and "
+            "%.3f)" % (muted, after["durations"]["a"] or 0,
+                       after["durations"]["b"] or 0,
+                       before["durations"]["a"] or 0,
+                       before["durations"]["b"] or 0))
+
+
+def br34(session):
+    """BR-34: composer notes are shown apart from the detected findings."""
+    import hashlib
+    import json as json_mod
+    source = ROOT / REVISION_B
+    target = source.with_name(source.stem + ".nmtreview.json")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    target.write_text(json_mod.dumps({
+        "schema_version": 1, "group_id": "MUS-001-01",
+        "revision_id": "restoration-b", "status": "candidate",
+        "asset_id": "mus-001-01-intro-fixed", "source_sha256": digest,
+        "changes": [
+            {"bar": 3, "channel": "triangle",
+             "description": "Lower the second bass note to F2.",
+             "intent": "Strengthen the harmonic foundation."},
+            {"bar": 7, "channel": "pulse2",
+             "description": "A described change that is not in the music.",
+             "intent": "The control needs one the comparison cannot find."},
+        ]}, indent=2) + "\n")
+    try:
+        page = _open_comparison(session, a=REVISION_A, b=REVISION_B)
+        found = page.script(
+            "var headings = Array.prototype.map.call("
+            "  document.querySelectorAll('h3'),"
+            "  function(h){ return h.textContent.trim(); });"
+            "var rows = document.querySelectorAll('#cmpbody table tr');"
+            "var text = document.querySelector('#cmpbody').textContent;"
+            "return {headings: headings,"
+            " notes_section: headings.indexOf('Composer revision notes'),"
+            " differences_section: headings.indexOf('Musical differences'),"
+            " corroborated: text.indexOf('difference(s) here') >= 0,"
+            " undetected: text.indexOf('not found by the comparison') >= 0,"
+            " caveat: text.indexOf('evidence of intention') >= 0,"
+            " review: !!document.querySelector('#revdecision')};")
+        # the Executive's own record must assemble and export
+        record = page.script(
+            "document.querySelector('#revkind').value = 'observation';"
+            "document.querySelector('#revbar').value = '8';"
+            "document.querySelector('#revtext').value = 'B is brighter here';"
+            "document.querySelector('#revadd').click();"
+            "document.querySelector('#revdecision').value = 'prefer_b';"
+            "var record = cmpReviewRecord();"
+            "return {entries: record.entries.length,"
+            " decision: record.decision, text: cmpReviewText(record)"
+            "   .slice(0, 120)};")
+    finally:
+        if target.exists():
+            target.unlink()
+    ok = (found["notes_section"] >= 0
+          and found["differences_section"] >= 0
+          and found["notes_section"] != found["differences_section"]
+          and found["corroborated"] and found["undetected"]
+          and found["caveat"] and found["review"]
+          and record["entries"] == 1 and record["decision"] == "prefer_b")
+    return (ok,
+            "the notes are a separate section from the differences; a "
+            "corroborated note and an undetected one are both shown with the "
+            "intention caveat; the review record took %d entry and reads %r"
+            % (record["entries"], record["text"][:60]))
+
+
 CONTROLS = [
     ("BR-01", "the page boots in a real browser", br01),
     ("BR-02", "the analysis tab renders findings", br02),
@@ -1637,6 +1782,10 @@ CONTROLS = [
     ("BR-28", "comparison stop leaves nothing playing", br28),
     ("BR-29", "beat and measure switching land on the boundary", br29),
     ("BR-30", "repeated comparison loads remain stable", br30),
+    ("BR-31", "a region audition plays A then B and stops", br31),
+    ("BR-32", "the loop-seam audition spans the engine's own return", br32),
+    ("BR-33", "a channel selection applies to both candidates", br33),
+    ("BR-34", "composer notes are shown apart from the findings", br34),
 ]
 
 

@@ -37,6 +37,7 @@ composition list and rejected if it is not in it. A served file path that comes
 from a query string is a path-traversal hole unless it is checked against
 something, and "starts with the right directory" is not that check.
 """
+import dataclasses
 import html
 import json
 import re
@@ -389,6 +390,8 @@ def compare_revisions(a, b, mode=None, anchors=None):
         left, right, mode=mode or revisions_mod.MUSICAL, anchors=anchors)
     payload["a"]["source"] = a
     payload["b"]["source"] = b
+    payload["notes_a"] = _revision_notes(a, payload, side="a")
+    payload["notes_b"] = _revision_notes(b, payload, side="b")
     payload["audio"] = {
         "a": "/api/audio?src=" + urllib.parse.quote(a),
         "b": "/api/audio?src=" + urllib.parse.quote(b),
@@ -397,6 +400,64 @@ def compare_revisions(a, b, mode=None, anchors=None):
                  "browser (section 2.5)."),
     }
     return payload
+
+
+def audition_plan(a, b, kind=None, bar=None, to_bar=None, mode=None,
+                  preroll=None, postroll=None, loops=2):
+    """HMP-5.6 WP F: the same passage in both candidates, in frames.
+
+    Frames, not a new render: §F.4 forbids reconstructing a musical state by
+    starting the compiler at the chosen measure, so an audition is a REGION of
+    a render that began at frame zero.
+    """
+    from . import revisions as revisions_mod
+    left = revisions_mod.Revision.load(resolve(a).as_posix(),
+                                       revision_id=pathlib.Path(a).stem,
+                                       label="A")
+    right = revisions_mod.Revision.load(resolve(b).as_posix(),
+                                        revision_id=pathlib.Path(b).stem,
+                                        label="B")
+    plan = revisions_mod.audition_plan(
+        left, right, kind=kind or revisions_mod.MEASURE,
+        bar=int(bar) if bar else None,
+        to_bar=int(to_bar) if to_bar else None,
+        preroll_beats=float(preroll) if preroll else None,
+        postroll_beats=float(postroll) if postroll else None,
+        loops=int(loops or 2),
+        alignment=revisions_mod.align(left, right,
+                                      mode=mode or revisions_mod.MUSICAL))
+    plan["channel_roles"] = revisions_mod.channel_roles(left, right)
+    return plan
+
+
+def _revision_notes(source, payload, side):
+    """The composer's notes for one candidate, reconciled with the findings.
+
+    Reconciled, never merged. §G.1: an explanation is evidence of intention
+    and not proof of implementation, so the two are reported beside each other
+    and the places where they disagree are named.
+    """
+    from . import review as review_mod
+    from . import revisions as revisions_mod
+    path = resolve(source)
+    notes, how = review_mod.load_for(path)
+    if notes is None:
+        return {"present": False, "source": how,
+                "note": ("no revision notes accompany this candidate, which "
+                         "is fully supported: a revision without metadata is "
+                         "compared exactly as one with it (§G.1)")}
+    found = []
+    for raw in payload.get("differences", []):
+        found.append(revisions_mod.MusicalDifference(**{
+            k: v for k, v in raw.items()
+            if k in {f.name for f in
+                     dataclasses.fields(revisions_mod.MusicalDifference)}}))
+    out = notes.to_dict()
+    out["present"] = True
+    out["source"] = how
+    out["freshness"] = review_mod.freshness(notes, path)
+    out["reconciliation"] = review_mod.reconcile(notes, found, side=side)
+    return out
 
 
 def _analysis_delta(a, b):
@@ -546,9 +607,14 @@ SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,78}$")
 # the world. `import_kind` does the matching, and a bare `.json` remains
 # exactly as unimportable as it was.
 SPECIFICATION_SUFFIX = ".nmtanalysis.json"
+# HMP-5.6 WP G: composer revision notes, beside the composition they describe.
+# Same two-part-extension rule as a specification, for the same reason: a bare
+# .json must stay as unimportable as it was.
+REVIEW_SUFFIX = ".nmtreview.json"
 IMPORTABLE = {".nmt": "music", ".nmtinst": "instruments",
               ".txt": "build/revisions",
-              SPECIFICATION_SUFFIX: "music"}
+              SPECIFICATION_SUFFIX: "music",
+              REVIEW_SUFFIX: "music"}
 REVISION_DIR = "build/revisions"
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
@@ -627,6 +693,8 @@ def import_kind(name):
     lower = str(name).lower()
     if lower.endswith(SPECIFICATION_SUFFIX):
         return SPECIFICATION_SUFFIX
+    if lower.endswith(REVIEW_SUFFIX):
+        return REVIEW_SUFFIX
     suffix = pathlib.PurePosixPath(lower).suffix
     return suffix if suffix in IMPORTABLE else None
 
@@ -706,6 +774,11 @@ def import_files(uploads, overwrite=False):
                 "compositions and libraries are text and are far smaller "
                 "than %d MB" % (MAX_UPLOAD_BYTES // 1048576))
         target = safe_target(filename)
+        if import_kind(filename) == REVIEW_SUFFIX:
+            # Validated before it is written, like a specification: a
+            # malformed note file would otherwise sit beside a composition
+            # claiming to explain it.
+            _validate_review(filename, data)
         if import_kind(filename) == SPECIFICATION_SUFFIX:
             # A SPECIFICATION IS VALIDATED BEFORE IT IS WRITTEN, which is the
             # opposite of the rule for everything else here, and deliberately
@@ -747,12 +820,18 @@ def import_files(uploads, overwrite=False):
         relative = target.relative_to(ROOT).as_posix()
         kind = import_kind(target.name)
         row = {"file": relative, "kind": IMPORTABLE[kind],
-               "what": ("musical specification"
+               "what": ("composer revision notes"
+                        if kind == REVIEW_SUFFIX else
+                        "musical specification"
                         if kind == SPECIFICATION_SUFFIX else
                         "composition" if kind == ".nmt" else
                         "instrument library" if kind == ".nmtinst" else
                         "FamiStudio Text"),
                "replaced": relative in replaced}
+        if kind == REVIEW_SUFFIX:
+            row.update(_review_row(target))
+            results.append(row)
+            continue
         if kind == SPECIFICATION_SUFFIX:
             row.update(_specification_row(target))
             results.append(row)
@@ -830,6 +909,64 @@ def import_files(uploads, overwrite=False):
                 "composition, its instruments and its analysis specification "
                 "resolves in one import.",
     }
+
+
+def _validate_review(filename, data):
+    """Refuse malformed revision notes before they reach the music tree."""
+    from . import review as review_mod
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ImportRejected("%s is not UTF-8 text" % filename,
+                             "revision notes are a UTF-8 JSON document")
+    try:
+        parsed = json.loads(text)
+    except ValueError as exc:
+        raise ImportRejected(
+            "%s is not valid JSON: %s" % (filename, exc),
+            "check for a trailing comma, a single quote or an unquoted key")
+    try:
+        review_mod.validate(parsed, path=filename)
+    except review_mod.ReviewError as exc:
+        raise ImportRejected(
+            readable(str(exc)),
+            "correct the revision notes and import them again. Nothing was "
+            "written.")
+
+
+def _review_row(target):
+    """What imported revision notes say, and whether they still apply."""
+    from . import review as review_mod
+    try:
+        notes = review_mod.load(target)
+    except review_mod.ReviewError as exc:          # pragma: no cover
+        return {"ok": False, "error": readable(str(exc)),
+                "action": "correct the revision notes"}
+    companion = target.parent / (target.name[:-len(REVIEW_SUFFIX)] + ".nmt")
+    row = {"ok": True, "revision_id": notes.revision_id,
+           "status": notes.status, "group_id": notes.group_id,
+           "declares": {"changes": len(notes.changes),
+                        "bars": notes.bars()},
+           "companion": companion.relative_to(ROOT).as_posix()}
+    if not companion.exists():
+        row.update({"orphan": True,
+                    "note": "no composition named %s is present yet; these "
+                            "notes will be shown beside it when one is "
+                            "imported" % companion.name})
+        return row
+    state = review_mod.freshness(notes, companion)
+    row["freshness"] = state
+    if not state["identity_matches"]:
+        row.update({"ok": False, "error": state["identity_note"],
+                    "action": "import the notes beside the candidate they "
+                              "describe, or correct the asset id"})
+    elif state["state"] == "outdated":
+        row["note"] = ("accepted, but OUTDATED: " + state["because"])
+    else:
+        row["note"] = ("accepted; %d change(s) described at bars %s"
+                       % (len(notes.changes),
+                          ", ".join(str(b) for b in notes.bars())))
+    return row
 
 
 def _validate_specification(filename, data):
@@ -1310,6 +1447,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, qualification(query["src"][0]))
             if route == "/api/analysis":
                 return self._send(200, musical_analysis(query["src"][0]))
+            if route == "/api/audition-plan":
+                return self._send(200, audition_plan(
+                    query["a"][0], query["b"][0],
+                    kind=query.get("kind", [None])[0],
+                    bar=query.get("bar", [None])[0],
+                    to_bar=query.get("to_bar", [None])[0],
+                    mode=query.get("mode", [None])[0],
+                    preroll=query.get("preroll", [None])[0],
+                    postroll=query.get("postroll", [None])[0],
+                    loops=query.get("loops", ["2"])[0]))
             if route == "/api/compare-revisions":
                 anchors = []
                 for pair in query.get("anchors", []):
@@ -1521,6 +1668,7 @@ PAGE = """<!DOCTYPE html>
  .barcell:hover{border-color:var(--p1)}
  .barcell.on{outline:2px solid var(--p1)}
  .barcell.diff{border-color:var(--noi)}
+ .act.off{opacity:.45;text-decoration:line-through}
  .barcell.diffaudible{background:#2a2016}
  .barcell.here{background:#1d2a34;border-color:#fff}
  .barcell .bn{font-size:11px;color:var(--dim)}
@@ -2269,6 +2417,371 @@ function wireCompareNav(c){
   });
 }
 
+// ------------------------------------------ WP G: notes and review records
+// TWO DOCUMENTS, SHOWN APART. A composer's note explains an intention; the
+// comparison reports what is in the music. §G.1 keeps them separate, so the
+// notes panel never suppresses a finding and never adds one -- it says which
+// findings a note accounts for, which described changes were not found, and
+// which findings nobody described.
+function cmpNotes(notes, side){
+  if(!notes || !notes.present){
+    return '<p class="tag">' + esc((notes && notes.note) || 'no revision '+
+      'notes for this candidate.') + '</p>';
+  }
+  const fresh = notes.freshness || {};
+  const rec = notes.reconciliation || {totals:{}};
+  const stale = fresh.state === 'outdated' || fresh.identity_matches === false;
+  return `
+    <div class="finding${stale? ' ' : ''}">
+      <div class="row">
+        <span class="sidebadge ${side}">${side.toUpperCase()}</span>
+        <span class="tag">revision ${esc(notes.revision_id||'')}</span>
+        <span class="pill ${notes.status==='approved'?'ok':'muted'}">${
+          esc(notes.status||'')}</span>
+        ${notes.parent_revision? '<span class="tag">from '+
+          esc(notes.parent_revision)+'</span>':''}
+        <span class="pill ${fresh.state==='current'?'ok':
+          fresh.state==='outdated'?'bad':'warn'}">${esc(fresh.state||'')}</span>
+      </div>
+      <div class="tag">${esc(fresh.because||'')}</div>
+      ${fresh.identity_note? '<div class="bad">'+esc(fresh.identity_note)+
+        '</div>':''}
+      <table><tr><th>Bar</th><th>Channel</th><th>The composer says</th>
+        <th>Intent</th><th>Found</th></tr>
+        ${(rec.corroborated||[]).map(c=>`<tr>
+          <td>${c.bar}</td><td>${esc(c.channel||'\u2014')}</td>
+          <td>${esc(c.description||'')}</td><td>${esc(c.intent||'')}</td>
+          <td class="ok">${c.detected.length} difference(s) here</td></tr>`
+        ).join('')}
+        ${(rec.undetected||[]).map(c=>`<tr>
+          <td>${c.bar}</td><td>${esc(c.channel||'\u2014')}</td>
+          <td>${esc(c.description||'')}</td><td>${esc(c.intent||'')}</td>
+          <td class="warn">not found by the comparison</td></tr>`).join('')}
+      </table>
+      ${(rec.undetected||[]).length? '<p class="tag">A described change the '+
+        'comparison did not find was either not implemented or is of a kind '+
+        'this comparison does not detect. Neither is asserted here.</p>' : ''}
+      ${(rec.unexplained||[]).length? '<p class="tag">'+
+        rec.unexplained.length+' detected difference(s) are not described in '+
+        'these notes. That is often one edit heard in several bars.</p>' : ''}
+      <p class="tag">${esc(rec.note||'')}</p>
+    </div>`;
+}
+
+// --- the Executive's own record ---------------------------------------
+// §G.2. A judgement, recorded for return to the composer. Nothing reads it
+// back and acts on it: the application never combines preferred passages and
+// never generates a consolidated arrangement.
+let reviewEntries = [];
+
+function cmpReviewPanel(){
+  const c = cmpPayload;
+  if(!c) return '';
+  return `
+    <h3>Executive review record</h3>
+    <div class="row">
+      <span class="tag">decision</span>
+      <select id="revdecision">
+        <option value="undecided">undecided</option>
+        <option value="prefer_a">prefer A</option>
+        <option value="prefer_b">prefer B</option>
+        <option value="no_preference">no meaningful preference</option>
+        <option value="needs_another_pass">another listening pass</option>
+        <option value="accept">accept</option>
+        <option value="reject">reject</option>
+      </select>
+      <span class="tag">about</span>
+      <select id="revside">
+        <option value="">neither in particular</option>
+        <option value="a">A \u2014 ${esc(c.a.title||c.a.source)}</option>
+        <option value="b">B \u2014 ${esc(c.b.title||c.b.source)}</option>
+      </select>
+    </div>
+    <div class="row">
+      <select id="revkind">
+        <option value="observation">observation</option>
+        <option value="preferred_passage">preferred passage</option>
+        <option value="requested_refinement">requested refinement</option>
+        <option value="undecided">undecided finding</option>
+      </select>
+      <input id="revbar" type="number" min="1" placeholder="bar"
+             style="width:72px">
+      <input id="revtext" placeholder="what you heard, in your own words"
+             style="flex:1;min-width:220px">
+      <button class="act" id="revadd">Add</button>
+    </div>
+    <div id="revlist"></div>
+    <div class="row">
+      <button class="act" id="revexport">Export review record (JSON)</button>
+      <button class="act" id="revexporttext">Export as text</button>
+      <button class="act" id="revclear">Clear</button>
+      <span class="tag">the record is yours to return to the Music
+        Composition Agent; nothing here acts on it</span>
+    </div>`;
+}
+
+function cmpReviewList(){
+  const host = $('#revlist');
+  if(!host) return;
+  host.innerHTML = reviewEntries.length
+    ? '<table><tr><th>Kind</th><th>Where</th><th>Side</th><th>Note</th>'+
+      '<th></th></tr>' + reviewEntries.map((e,i)=>`<tr>
+        <td>${esc(e.kind)}</td><td>${e.bar? 'bar '+e.bar : '\u2014'}</td>
+        <td>${e.side? '<span class="sidebadge '+e.side+'">'+
+          e.side.toUpperCase()+'</span>' : '\u2014'}</td>
+        <td>${esc(e.text)}</td>
+        <td><button class="act" data-revdel="${i}">remove</button></td>
+      </tr>`).join('') + '</table>'
+    : '<p class="tag">nothing recorded yet.</p>';
+  host.querySelectorAll('button[data-revdel]').forEach(b=>{
+    b.onclick = () => { reviewEntries.splice(+b.dataset.revdel, 1);
+                        cmpReviewList(); };
+  });
+}
+
+function cmpReviewRecord(){
+  const c = cmpPayload;
+  const decision = ($('#revdecision')||{}).value || 'undecided';
+  const side = ($('#revside')||{}).value || '';
+  const pick = side === 'a' ? c.a.source : side === 'b' ? c.b.source : null;
+  return {
+    schema_version: 1,
+    kind: 'executive_review_record',
+    group_id: (c.a.group_id || c.a.asset_id || 'group'),
+    recorded: new Date().toISOString().slice(0,10),
+    reviewer: 'Executive',
+    decision: decision,
+    preferred_revision: pick,
+    revisions: [
+      {label: 'A', source: c.a.source, asset_id: c.a.asset_id,
+       title: c.a.title},
+      {label: 'B', source: c.b.source, asset_id: c.b.asset_id,
+       title: c.b.title}],
+    alignment: c.alignment,
+    differences_at_review: (c.differences||[]).filter(d=>d.audible).length,
+    entries: reviewEntries.slice(),
+    preferred_passages: reviewEntries.filter(e=>
+      e.kind === 'preferred_passage'),
+    observations: reviewEntries.filter(e=>e.kind === 'observation'),
+    requested_refinements: reviewEntries.filter(e=>
+      e.kind === 'requested_refinement'),
+    undecided: reviewEntries.filter(e=>e.kind === 'undecided'),
+    note: 'An artistic judgement, recorded for return to the Music ' +
+      'Composition Agent. It is NOT an objective quality score, and nothing ' +
+      'in this toolkit combines preferred passages or generates a ' +
+      'consolidated arrangement from it.',
+  };
+}
+
+function cmpReviewText(record){
+  const lines = ['EXECUTIVE REVIEW RECORD', '='.repeat(40),
+    'Group:    ' + record.group_id, 'Recorded: ' + record.recorded,
+    'Decision: ' + record.decision,
+    'Preferred revision: ' + (record.preferred_revision || 'none stated'),
+    '', 'CANDIDATES'];
+  record.revisions.forEach(r=>lines.push('  ' + r.label + '  ' + r.source +
+    '  (' + (r.asset_id||'') + ')'));
+  lines.push('', 'ALIGNMENT  ' + record.alignment.mode + ' ' +
+    (record.alignment.shift_bars>0?'+':'') + record.alignment.shift_bars +
+    ' bar(s), confidence ' + record.alignment.confidence);
+  lines.push('DIFFERENCES AT REVIEW  ' + record.differences_at_review, '');
+  [['PREFERRED PASSAGES','preferred_passages'],
+   ['OBSERVATIONS','observations'],
+   ['REQUESTED REFINEMENTS','requested_refinements'],
+   ['UNDECIDED','undecided']].forEach(pair=>{
+    const items = record[pair[1]] || [];
+    if(!items.length) return;
+    lines.push(pair[0], '-'.repeat(40));
+    items.forEach(e=>lines.push('  ' + (e.bar? 'bar '+e.bar : '      ') +
+      '  ' + (e.side? '['+e.side.toUpperCase()+'] ' : '') + e.text));
+    lines.push('');
+  });
+  lines.push(record.note);
+  return lines.join(String.fromCharCode(10));
+}
+
+function cmpWireReview(){
+  const add = $('#revadd');
+  if(!add) return;
+  add.onclick = () => {
+    const text = ($('#revtext').value || '').trim();
+    if(!text){ status('write what you heard first', true); return; }
+    reviewEntries.push({kind: $('#revkind').value,
+                        bar: +$('#revbar').value || null,
+                        side: ($('#revside')||{}).value || '',
+                        text: text});
+    $('#revtext').value = '';
+    cmpReviewList();
+  };
+  $('#revclear').onclick = () => { reviewEntries = []; cmpReviewList(); };
+  $('#revexport').onclick = () => {
+    const record = cmpReviewRecord();
+    downloadText((record.group_id || 'review') + '_review.json',
+                 JSON.stringify(record, null, 2));
+  };
+  $('#revexporttext').onclick = () => {
+    const record = cmpReviewRecord();
+    downloadText((record.group_id || 'review') + '_review.txt',
+                 cmpReviewText(record));
+  };
+  cmpReviewList();
+}
+
+// ------------------------------------------- WP F: focused audition
+// A SEQUENCE OF REGIONS, PLAYED IN TURN. Each step names a side and a pair of
+// frames inside a render that already exists. Nothing is re-rendered, nothing
+// is stitched: §F.4 forbids reconstructing a musical state by starting the
+// compiler at the chosen measure, so an audition is a region of a render that
+// began at frame zero and carries whatever state real playback produced.
+//
+// The sequence carries a TOKEN. A step belonging to a cancelled sequence --
+// because Stop was pressed, or another audition started -- does nothing when
+// its timer fires, which is how the "stale scheduled audio" of §B.1 is
+// prevented in the one place where this interface schedules anything.
+let cmpSeqToken = 0;
+
+function cmpAuditionSteps(plan, repeat){
+  const atBar = k => k !== 'loop seam' &&
+    k !== 'transition into the loop' &&
+    k !== 'transition out of the introduction';
+  const a = {side:'a', from: plan.a.start_seconds, to: plan.a.end_seconds,
+             label: 'A ' + plan.a.kind +
+               ((plan.a.bar && atBar(plan.a.kind))? ' bar '+plan.a.bar : '')};
+  const b = {side:'b', from: plan.b.start_seconds, to: plan.b.end_seconds,
+             label: 'B ' + plan.b.kind +
+               ((plan.b.bar && atBar(plan.b.kind))? ' bar '+plan.b.bar : '')};
+  if(repeat === 'ab') return [a, b];
+  if(repeat === 'aba') return [a, b, a];
+  if(repeat === 'a') return [a];
+  if(repeat === 'b') return [b];
+  return [a, b];                     // the default pass
+}
+
+function cmpAudition(plan, repeat, gapSeconds, loopForever){
+  if(!cmp || !cmp.prepared){ status('prepare the comparison first', true);
+                             return; }
+  const steps = cmpAuditionSteps(plan, repeat);
+  const token = ++cmpSeqToken;
+  cmp.sequence = {token: token, steps: steps, index: -1,
+                  gap: (gapSeconds==null? 0.4 : gapSeconds),
+                  loop: !!loopForever, plan: plan, repeat: repeat};
+  cmpSeqAdvance(token);
+}
+
+function cmpSeqAdvance(token){
+  if(!cmp || !cmp.sequence || cmp.sequence.token !== token) return;
+  const seq = cmp.sequence;
+  seq.index += 1;
+  if(seq.index >= seq.steps.length){
+    if(seq.loop){ seq.index = 0; }
+    else {
+      cmp.limit = null;
+      cmpPause();
+      status('audition complete');
+      cmpPaint();
+      return;
+    }
+  }
+  const step = seq.steps[seq.index];
+  cmpSwitch(step.side, 'immediate');
+  cmp.limit = {to: step.to, token: token};
+  cmpStart(step.from);
+  status('auditioning ' + step.label + ' \u2014 ' + step.from.toFixed(2) +
+         's to ' + step.to.toFixed(2) + 's');
+  cmpPaint();
+}
+
+// Called from the animation frame: the position is checked against the
+// region's end on the audio clock, not by a timer running beside it.
+function cmpCheckLimit(){
+  if(!cmp || !cmp.limit || !cmp.sequence) return;
+  if(cmp.limit.token !== cmp.sequence.token) return;
+  if(cmpPosition() < cmp.limit.to) return;
+  const token = cmp.sequence.token;
+  const gap = cmp.sequence.gap;
+  cmp.limit = null;
+  cmpPause();
+  window.setTimeout(function(){ cmpSeqAdvance(token); },
+                    Math.max(0, gap * 1000));
+}
+
+function cmpCancelSequence(){
+  cmpSeqToken += 1;
+  if(cmp){ cmp.sequence = null; cmp.limit = null; }
+}
+
+// --- channel comparison ------------------------------------------------
+// §F.3: the same mute or solo configuration applies to BOTH revisions. It is
+// applied by RE-RENDERING through the qualified backend, not by muting a
+// channel in the browser -- an isolated channel has to come from the emulator
+// or it is not the isolation the toolkit qualified. §I.3's warning applies
+// here too: isolated channels do not sum to the mix.
+async function cmpSetChannels(channel, solo){
+  if(solo){ soloed = (soloed === channel) ? null : channel; }
+  else {
+    if(muted.has(channel)) muted.delete(channel); else muted.add(channel);
+  }
+  const host = $('#cmptransport');
+  if(host) host.innerHTML = '<p class="tag">re-rendering both candidates '+
+    'with the same channel selection\u2026</p>';
+  cmpCancelSequence();
+  if(cmpPayload){ await cmpPrepareAndPaint(); }
+}
+
+async function cmpAuditionFromUi(){
+  if(!cmpPayload){ status('load a comparison first', true); return; }
+  const kind = $('#audkind').value;
+  const bar = +$('#audbar').value || 1;
+  const to = +$('#audto').value || '';
+  const repeat = $('#audrepeat').value;
+  const gap = +$('#audgap').value;
+  const host = $('#audnote');
+  host.innerHTML = '<p class="tag">working out the region\u2026</p>';
+  let plan;
+  try{
+    plan = await api('/api/audition-plan?a='+
+      encodeURIComponent(cmpPayload.a.source)+'&b='+
+      encodeURIComponent(cmpPayload.b.source)+
+      '&kind='+encodeURIComponent(kind)+'&bar='+bar+
+      (to? '&to_bar='+to : '')+
+      '&preroll='+(+$('#audpre').value)+
+      '&postroll='+(+$('#audpost').value)+
+      '&mode='+encodeURIComponent($('#cmpmode').value)+'&loops='+
+      (($('#cmploops') && $('#cmploops').value) || 2));
+  }catch(e){
+    host.innerHTML = '<p class="bad">'+esc(e.message)+'</p>';
+    return;
+  }
+  cmpPayload.channel_roles = plan.channel_roles;
+  const needed = Math.max(plan.a.loops_required, plan.b.loops_required);
+  const have = +(($('#cmploops') && $('#cmploops').value) || 2);
+  if(needed > have){
+    host.innerHTML = '<p class="bad">this audition needs a render of '+
+      needed+' loop(s) and the prepared pair has '+have+'. Raise "loops" and '+
+      'load the comparison again.</p>';
+    return;
+  }
+  host.innerHTML = `
+    <div class="finding">
+      <div class="row">
+        <span class="sidebadge a">A</span>
+        <span class="tag">bar ${plan.a.bar==null?'\u2014':plan.a.bar} \u00b7
+          frames ${plan.a.start_frame}\u2013${plan.a.end_frame} \u00b7
+          ${plan.a.start_seconds}s\u2013${plan.a.end_seconds}s${
+          plan.a.crosses_the_seam? ' \u00b7 crosses the loop seam':''}</span>
+        <span class="sidebadge b">B</span>
+        <span class="tag">bar ${plan.b.bar==null?'\u2014':plan.b.bar} \u00b7
+          frames ${plan.b.start_frame}\u2013${plan.b.end_frame} \u00b7
+          ${plan.b.start_seconds}s\u2013${plan.b.end_seconds}s${
+          plan.b.crosses_the_seam? ' \u00b7 crosses the loop seam':''}</span>
+      </div>
+      ${plan.a.evidence.map(e=>'<div class="tag">\u2013 '+esc(e)+
+        '</div>').join('')}
+      <div class="tag">${esc(plan.note)}</div>
+    </div>`;
+  cmpAudition(plan, repeat, gap, $('#audloop').checked);
+}
+
 // ------------------------------------------- WP D: the harmonic bar grid
 // A cell says what is in the bar and ON WHOSE AUTHORITY. Section D.2 forbids
 // inventing a chord to fill the grid, so an empty cell is a real answer and
@@ -2427,6 +2940,16 @@ window.nmtCompare = function(){
     revisions: cmp.payload ? {a: cmp.payload.a.source,
                               b: cmp.payload.b.source} : null,
     blind: cmp.blind ? {enabled: true} : {enabled: false},
+    limit: cmp.limit ? cmp.limit.to : null,
+    sequence: cmp.sequence ? {
+      repeat: cmp.sequence.repeat, index: cmp.sequence.index,
+      steps: cmp.sequence.steps.length, gap: cmp.sequence.gap,
+      step: (cmp.sequence.steps[cmp.sequence.index] || {}).label || null,
+      side: (cmp.sequence.steps[cmp.sequence.index] || {}).side || null,
+      from: (cmp.sequence.steps[cmp.sequence.index] || {}).from,
+      to: (cmp.sequence.steps[cmp.sequence.index] || {}).to,
+    } : null,
+    channels: {muted: Array.from(muted), soloed: soloed},
   };
 };
 
@@ -2565,6 +3088,7 @@ function cmpPause(){
 
 function cmpStop(){
   if(!cmp) return;
+  cmpCancelSequence();
   cmp.playing = false;
   cmp.offset = 0;
   cmpStopSources();
@@ -2621,6 +3145,7 @@ function cmpTick(){
   const step = () => {
     if(!cmp || !cmp.playing){ if(cmp) cmp.raf = 0; return; }
     cmpPaintPosition();
+    cmpCheckLimit();
     cmp.raf = requestAnimationFrame(step);
   };
   cmp.raf = requestAnimationFrame(step);
@@ -2704,6 +3229,7 @@ function cmpRender(){
         qualified emulator backend and decoded once</span>
     </div>
     <div id="cmptransport"></div>
+    <div id="audnote"></div>
     <h3><span class="sidebadge a">A</span> ${esc(c.a.label||'A')} \u2014 ${
       esc(c.a.title||c.a.source)}</h3>
     <div class="sideA" id="gridA">${cmpGrid(c.grid_a,'a')}</div>
@@ -2717,9 +3243,14 @@ function cmpRender(){
     <h3>Musical differences</h3>
     ${cmpDiffTable(c)}
     ${cmpEdits(c)}
+    <h3>Composer revision notes</h3>
+    ${cmpNotes(c.notes_a, 'a')}
+    ${cmpNotes(c.notes_b, 'b')}
+    ${cmpReviewPanel()}
     <p class="tag">${esc(c.note)}</p>
     <p class="tag">${esc(c.preservation)}</p>`;
   cmpWireGrid();
+  cmpWireReview();
 }
 
 function cmpWireGrid(){
@@ -2825,7 +3356,55 @@ function cmpPaint(){
       never part of an exported render.</p>
     <p class="tag">Keys: <b>space</b> play or pause, <b>x</b> switch,
       <b>a</b>/<b>b</b> choose a side, <b>,</b>/<b>.</b> previous or next
-      difference, <b>l</b> loop, <b>s</b> stop.</p>`;
+      difference, <b>l</b> loop, <b>s</b> stop.</p>
+    <div class="row">
+      <span class="tag">audition</span>
+      <select id="audkind">
+        <option value="changed measure">the measure</option>
+        <option value="previous measure and the changed measure">with the
+          measure before</option>
+        <option value="changed measure and the following measure">with the
+          measure after</option>
+        <option value="changed phrase">the phrase</option>
+        <option value="selected measures">a range of measures</option>
+        <option value="transition out of the introduction">out of the
+          introduction</option>
+        <option value="loop seam">the loop seam</option>
+      </select>
+      <span class="tag">bar</span>
+      <input id="audbar" type="number" min="1" style="width:68px" value="${
+        cmpSelection? cmpSelection.bar : 1}">
+      <span class="tag">to</span>
+      <input id="audto" type="number" min="1" style="width:68px">
+      <span class="tag">order</span>
+      <select id="audrepeat">
+        <option value="ab">A then B</option>
+        <option value="aba">A then B then A</option>
+        <option value="a">A alone</option>
+        <option value="b">B alone</option>
+      </select>
+      <label class="tag">gap
+        <input id="audgap" type="number" min="0" max="5" step="0.1"
+               value="0.4" style="width:60px"> s</label>
+      <label class="tag">pre
+        <input id="audpre" type="number" min="0" max="8" step="0.5"
+               value="2" style="width:56px"></label>
+      <label class="tag">post
+        <input id="audpost" type="number" min="0" max="8" step="0.5"
+               value="2" style="width:56px"></label>
+      <label class="tag"><input type="checkbox" id="audloop"> repeat</label>
+      <button class="act" id="audgo">\u25b6 Audition</button>
+      <button class="act" id="audstop">\u25a0 Cancel</button>
+    </div>
+    <div class="row">
+      <span class="tag">both candidates:</span>
+      ${CHANNELS.map(c=>`<button class="act ch${muted.has(c)?' off':''}${
+        soloed===c?' on':''}" data-cmpch="${c}">${
+        c==='pulse1'?'Pulse 1':c==='pulse2'?'Pulse 2':
+        c==='triangle'?'Triangle':'Noise'}</button>`).join('')}
+      <button class="act" id="cmpallch">All channels</button>
+      <span class="tag" id="cmproles"></span>
+    </div>`;
   $('#cmpplay').onclick = () => cmp.playing ? cmpPause()
     : cmpStart(cmp.offset);
   $('#cmpstop').onclick = cmpStop;
@@ -2842,6 +3421,20 @@ function cmpPaint(){
   $('#cmpprev').onclick = () => cmpNextDifference(-1);
   $('#cmpnext').onclick = () => cmpNextDifference(1);
   $('#cmpseek').oninput = e => cmpSeek((+e.target.value)/1000);
+  $('#audgo').onclick = () => cmpAuditionFromUi();
+  $('#audstop').onclick = () => { cmpCancelSequence(); cmpPause();
+                                  status('audition cancelled'); };
+  document.querySelectorAll('button[data-cmpch]').forEach(b=>{
+    b.onclick = (event) => cmpSetChannels(b.dataset.cmpch, event.shiftKey);
+    b.title = 'click to mute in BOTH candidates, shift-click to solo';
+  });
+  $('#cmpallch').onclick = async () => {
+    muted = new Set(); soloed = null; await cmpPrepareAndPaint(); };
+  const roles = $('#cmproles');
+  if(roles && cmpPayload && cmpPayload.channel_roles){
+    roles.textContent = Object.keys(cmpPayload.channel_roles).map(c=>
+      c + ': ' + cmpPayload.channel_roles[c].shown).join(' \u00b7 ');
+  }
   cmpPaintPosition();
 }
 

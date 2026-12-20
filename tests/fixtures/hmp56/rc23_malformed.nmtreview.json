@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "revision_id": "rc23",
+  "status": "excellent",
+  "changes": [
+    {
+      "bar": 1,
+      "description": "x"
+    }
+  ]
+}

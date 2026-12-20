@@ -1246,3 +1246,264 @@ def compare_pair(a, b, mode=MUSICAL, anchors=None, grids=True):
         out["grid_b"] = grid(b, found, side="b", alignment=alignment)
     out["modes"] = list(ALIGNMENT_MODES)
     return out
+
+
+# ----------------------------------------------- WP F: focused audition
+# WHAT AN AUDITION RANGE IS. A pair of frames inside a render that already
+# exists, never a new render starting at the chosen bar. §F.4 is explicit:
+# "do not reconstruct an arbitrary musical state by starting the compiler at
+# the selected measure." The engine is run from frame zero and the LISTENING
+# starts later, which is the architecture HMP-5.5-R2 qualified -- so every
+# envelope, instrument selection, sustained note, phrase position, loop state
+# and pitch effect is whatever real playback made of it, because real playback
+# is what produced the samples.
+EVENT = "changed event"
+MEASURE = "changed measure"
+PHRASE = "changed phrase"
+SELECTION = "selected measures"
+WITH_PREVIOUS = "previous measure and the changed measure"
+WITH_FOLLOWING = "changed measure and the following measure"
+INTO_LOOP = "transition into the loop"
+OUT_OF_INTRO = "transition out of the introduction"
+LOOP_SEAM = "loop seam"
+AUDITION_KINDS = (EVENT, MEASURE, PHRASE, SELECTION, WITH_PREVIOUS,
+                  WITH_FOLLOWING, INTO_LOOP, OUT_OF_INTRO, LOOP_SEAM)
+
+# Pre-roll and post-roll in beats, overridable per request (§F.1).
+DEFAULT_PREROLL_BEATS = 2.0
+DEFAULT_POSTROLL_BEATS = 2.0
+
+
+def _frame_of(revision, bar, beat=1.0):
+    return revision.model.frame_of_bar(max(1, bar), beat)
+
+
+def _bar_frames(revision, bar):
+    """Where a bar starts and ends, in frames, on the first pass."""
+    start = _frame_of(revision, bar)
+    end = (_frame_of(revision, bar + 1) if bar < revision.model.bars
+           else revision.score.length_frames)
+    return start, end
+
+
+def audition_range(revision, kind=MEASURE, bar=None, to_bar=None,
+                   preroll_beats=None, postroll_beats=None, loops=2):
+    """Which frames to listen to, and the evidence for choosing them.
+
+    Returns a dict with `start_frame`, `end_frame`, the seconds they
+    correspond to, and an explanation a reader can check. Frames beyond
+    `length_frames` are inside the rendered LOOP PASS, which is how a seam is
+    auditioned without stitching anything together.
+    """
+    if kind not in AUDITION_KINDS:
+        raise RevisionError("unknown audition kind %r; use one of %s"
+                            % (kind, ", ".join(AUDITION_KINDS)))
+    model = revision.model
+    length = revision.score.length_frames
+    loop_frame = revision.score.loop_frame or 0
+    loop_bar = loop_bar_of(revision)
+    _num, den = model.meter
+    beats_per_bar = model.meter[0]
+    seconds_per_beat = 60.0 / (getattr(revision.score, "tempo_bpm", None)
+                               or 120.0) * (4.0 / den)
+    frames_per_beat = seconds_per_beat * 60.0988
+    pre = (DEFAULT_PREROLL_BEATS if preroll_beats is None
+           else float(preroll_beats)) * frames_per_beat
+    post = (DEFAULT_POSTROLL_BEATS if postroll_beats is None
+            else float(postroll_beats)) * frames_per_beat
+    evidence = []
+
+    if kind == LOOP_SEAM or kind == INTO_LOOP:
+        # THE REAL TRANSITION, NOT TWO PIECES GLUED TOGETHER (§F.5). The
+        # render contains `loops` passes played by the engine itself, so the
+        # seam is simply a region that spans the end of one pass and the
+        # beginning of the next. Playback resumes at the LOOP TARGET, so a bar
+        # on the second pass sits at `length + (its frame - loop frame)`.
+        if loops < 2:
+            raise RevisionError(
+                "a loop-seam audition needs a render of at least two passes; "
+                "this one has %d" % loops)
+        bars_before = 2
+        bars_after = 2
+        first = max(loop_bar, model.bars - bars_before + 1)
+        start = _frame_of(revision, first)
+        after_bar = min(model.bars, loop_bar + bars_after)
+        end = length + (_frame_of(revision, after_bar) - loop_frame)
+        evidence = [
+            "bars %d to %d are played, then the engine's own loop returns to "
+            "bar %d and bars %d to %d are played again"
+            % (first, model.bars, loop_bar, loop_bar, after_bar),
+            "frames %d to %d of a %d-pass render: the region SPANS the seam, "
+            "so the transition heard is the one the runtime performs"
+            % (start, end, loops),
+            "nothing is concatenated. A seam assembled from two separately "
+            "rendered portions would sound like an edit and would not show "
+            "what the engine does at the join (§F.5).",
+            "the loop target is frame %d, which is bar %d" % (loop_frame,
+                                                              loop_bar),
+        ]
+    elif kind == OUT_OF_INTRO:
+        if loop_bar <= 1:
+            raise RevisionError(
+                "this composition has no introduction: its loop target is "
+                "bar 1, so every bar is inside the repeating section")
+        start = _frame_of(revision, max(1, loop_bar - 2))
+        end = _frame_of(revision, min(model.bars, loop_bar + 2))
+        evidence = [
+            "bars %d to %d: the last of the introduction and the first of the "
+            "repeating section" % (max(1, loop_bar - 2),
+                                   min(model.bars, loop_bar + 2)),
+            "the introduction is bars 1 to %d, heard once; the loop target is "
+            "bar %d" % (loop_bar - 1, loop_bar),
+        ]
+    elif kind == SELECTION:
+        first = max(1, int(bar or 1))
+        last = max(first, int(to_bar or first))
+        start, _s = _bar_frames(revision, first)
+        _e, end = _bar_frames(revision, min(last, model.bars))
+        evidence = ["bars %d to %d, as selected" % (first, last)]
+    else:
+        if bar is None:
+            raise RevisionError("this audition needs a bar")
+        bar = max(1, min(int(bar), model.bars))
+        start, end = _bar_frames(revision, bar)
+        if kind == WITH_PREVIOUS and bar > 1:
+            start, _ = _bar_frames(revision, bar - 1)
+            evidence.append("bar %d is played before bar %d, so the change is "
+                            "heard in its approach" % (bar - 1, bar))
+        if kind == WITH_FOLLOWING and bar < model.bars:
+            _, end = _bar_frames(revision, bar + 1)
+            evidence.append("bar %d is played after bar %d, so the change is "
+                            "heard in what it leads to" % (bar + 1, bar))
+        if kind == PHRASE:
+            # A phrase, as the composition itself defines one: the pattern
+            # invocation that covers this bar on any channel. Falls back to
+            # four bars when nothing covers it.
+            span = _phrase_span(revision, bar)
+            if span:
+                start, end, name = span
+                evidence.append("the phrase is pattern %r, which this "
+                                "composition plays over frames %d to %d"
+                                % (name, start, end))
+            else:
+                start, _ = _bar_frames(revision, bar)
+                _, end = _bar_frames(revision,
+                                     min(model.bars, bar + 3))
+                evidence.append("no pattern invocation covers bar %d, so four "
+                                "bars are used instead" % bar)
+        if kind == EVENT:
+            evidence.append("the bar containing the changed event; a single "
+                            "event is too short to recognise on its own, so "
+                            "its bar is the smallest honest unit")
+        if not evidence:
+            evidence.append("bar %d" % bar)
+
+    start = max(0, int(round(start - pre)))
+    end = int(round(end + post))
+    evidence.append(
+        "%.3g beat(s) of pre-roll and %.3g of post-roll, which is %d and %d "
+        "frame(s) at this tempo"
+        % ((DEFAULT_PREROLL_BEATS if preroll_beats is None
+            else float(preroll_beats)),
+           (DEFAULT_POSTROLL_BEATS if postroll_beats is None
+            else float(postroll_beats)), round(pre), round(post)))
+    evidence.append(
+        "THE RENDER STARTS AT FRAME ZERO. Only the listening starts here, so "
+        "every envelope, instrument, sustained note and loop state is what "
+        "real playback would have produced at this point (§F.4).")
+    return {
+        "kind": kind,
+        "revision_id": revision.revision_id,
+        "bar": bar,
+        "to_bar": to_bar,
+        "start_frame": start,
+        "end_frame": end,
+        "start_seconds": round(start / 60.0988, 4),
+        "end_seconds": round(end / 60.0988, 4),
+        "loops_required": 2 if kind in (LOOP_SEAM, INTO_LOOP) else 1,
+        "crosses_the_seam": end > length,
+        "length_frames": length,
+        "loop_frame": loop_frame,
+        "loop_bar": loop_bar,
+        "evidence": evidence,
+    }
+
+
+def _phrase_span(revision, bar):
+    """The pattern invocation covering this bar, in frames."""
+    model = revision.model
+    tick = model.tick_of(bar)
+    best = None
+    for invocation in getattr(model, "invocations", []) or []:
+        if invocation.start_tick <= tick < invocation.end_tick:
+            span = invocation.end_tick - invocation.start_tick
+            if best is None or span < (best.end_tick - best.start_tick):
+                best = invocation
+    if best is None:
+        return None
+    start_bar = model.bar_of(best.start_tick)
+    end_bar = model.bar_of(max(best.start_tick, best.end_tick - 1)) + 1
+    start = _frame_of(revision, start_bar)
+    end = (_frame_of(revision, end_bar) if end_bar <= model.bars
+           else revision.score.length_frames)
+    return start, end, best.pattern
+
+
+def audition_plan(a, b, kind=MEASURE, bar=None, to_bar=None, alignment=None,
+                  preroll_beats=None, postroll_beats=None, loops=2):
+    """The same passage in both candidates, each in its own frames.
+
+    The bar numbers differ between candidates when an introduction has moved,
+    so the plan maps the bar through the alignment rather than assuming that
+    bar 8 of A and bar 8 of B are the same music.
+    """
+    alignment = alignment or align(a, b)
+    bar_a = bar
+    bar_b = bar
+    if bar is not None:
+        mapped = alignment.bar_in_b(bar)
+        if mapped is not None:
+            bar_b = mapped
+        else:
+            source = next((x for x, y in alignment.pairs if y == bar), None)
+            if source is not None:
+                bar_a = source
+    return {
+        "kind": kind,
+        "alignment": alignment.to_dict(),
+        "a": audition_range(a, kind=kind, bar=bar_a, to_bar=to_bar,
+                            preroll_beats=preroll_beats,
+                            postroll_beats=postroll_beats, loops=loops),
+        "b": audition_range(b, kind=kind, bar=bar_b, to_bar=to_bar,
+                            preroll_beats=preroll_beats,
+                            postroll_beats=postroll_beats, loops=loops),
+        "note": ("Bar numbers are mapped through the alignment: the same "
+                 "music can sit at different bars in two candidates, and "
+                 "auditioning bar 8 of each would then compare different "
+                 "passages."),
+    }
+
+
+def channel_roles(a, b):
+    """What each voice is for, from the compositions' own metadata (§F.3)."""
+    defaults = {"pulse1": "lead melody",
+                "pulse2": "harmony or counter-melody",
+                "triangle": "bass or other assigned role",
+                "noise": "percussion"}
+    out = {}
+    for channel in ("pulse1", "pulse2", "triangle", "noise"):
+        declared = {}
+        for side, revision in (("a", a), ("b", b)):
+            roles = (revision.specification().get("channel_roles") or {})
+            if roles.get(channel):
+                declared[side] = roles[channel]
+        out[channel] = {
+            "default": defaults[channel],
+            "declared": declared,
+            "shown": (declared.get("a") or declared.get("b")
+                      or defaults[channel]),
+            "declared_by": sorted(declared),
+            "used_in": [side for side, revision in (("a", a), ("b", b))
+                        if channel in revision.model.channels],
+        }
+    return out

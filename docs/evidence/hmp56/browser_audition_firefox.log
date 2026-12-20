@@ -1,0 +1,4 @@
+BR-31   VERIFIED  a region audition plays A then B and stops     sides heard in order ['a', 'a', 'a', 'a', 'b', 'b'], positions [16.98, 18.21, 19.41, 2
+BR-32   VERIFIED  the loop-seam audition spans the engine's own return the region runs 70.68 s to 82.66 s, past the 76.67 s end of one pass, and the interfac
+BR-33   VERIFIED  a channel selection applies to both candidates muting the noise channel re-rendered both candidates through the backend: muted ['nois
+BR-34   VERIFIED  composer notes are shown apart from the findings the notes are a separate section from the differences; a corroborated note and an unde

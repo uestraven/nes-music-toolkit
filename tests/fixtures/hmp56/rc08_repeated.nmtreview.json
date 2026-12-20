@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "group_id": "RC",
+  "title": "RC repeated phrase edit",
+  "revision_id": "rc08-repeated",
+  "parent_revision": "rc-base",
+  "status": "candidate",
+  "asset_id": "rc08-repeated",
+  "source_sha256": "c188f46bae6f3cba76b49bb53137d20880c206d7ddc84db3ebb3b4b40c3d4b27",
+  "changes": [
+    {
+      "bar": 1,
+      "channel": "pulse1",
+      "description": "Raise the third note of the phrase to F5.",
+      "intent": "A brighter turn at the top of the figure."
+    },
+    {
+      "bar": 3,
+      "channel": "triangle",
+      "description": "Shorten the final bass note.",
+      "intent": "A change described but NOT implemented, on purpose: the control needs a note the comparison cannot corroborate."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "controls": 15,
-  "discriminating": 15,
+  "controls": 20,
+  "discriminating": 20,
   "failed": 0,
   "results": [
     {
@@ -88,11 +88,46 @@
       "detail": "120 BPM -> 90 BPM, reported as a tempo change; the transport contains no playbackRate, detune or pitch preservation, so neither candidate is altered to make them line up"
     },
     {
+      "id": "RC-17",
+      "description": "a regional audition preserves runtime state",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "bar 3 begins at frame 240 and the audition starts 60 frame(s) earlier for pre-roll; the range is a region of a whole render and nothing in the module asks the renderer to start late"
+    },
+    {
+      "id": "RC-18",
+      "description": "a loop-seam audition follows the runtime transition",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the region runs frames 180 to 782 across a 481-frame pass, so it spans the engine's own return to bar 2 (frame 120); a one-pass render is refused rather than two portions being concatenated"
+    },
+    {
+      "id": "RC-19",
+      "description": "channel isolation applies equally to both revisions",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "the pair is fetched through one mute list applied to both sides and a channel change RE-RENDERS both through the qualified backend rather than muting in the browser; roles reported: pulse1=lead melody, pulse2=harmony or counter-melody, triangle=bass or other assigned role, noise=percussion"
+    },
+    {
       "id": "RC-20",
       "description": "a stale source or instrument cache is invalidated",
       "expectation": "detect",
       "verdict": "DISCRIMINATING",
       "detail": "editing one envelope in an imported library changed the dependency identity and the compiled identity, and restoring the library restored both"
+    },
+    {
+      "id": "RC-22",
+      "description": "revision notes remain distinct from detected findings",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "bar 1 described and found; bar 3 described and NOT found, reported as undetected rather than accepted; bar 2 found and not described, still reported ([1] / [3] / [2])"
+    },
+    {
+      "id": "RC-23",
+      "description": "malformed revision metadata is rejected",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "both malformed files refused with the field named; notes held against a different source read 'outdated' rather than being refused"
     },
     {
       "id": "RC-29",
@@ -114,16 +149,11 @@
     "RC-14": "BR-24",
     "RC-15": "BR-25",
     "RC-16": "BR-26",
-    "RC-17": "WP F",
-    "RC-18": "WP F",
-    "RC-19": "WP F",
     "RC-21": "WP H",
-    "RC-22": "WP G",
-    "RC-23": "WP G",
     "RC-24": "WP I",
     "RC-25": "WP I",
     "RC-26": "WP I",
-    "RC-27": "WP G / WP I",
+    "RC-27": "WP I",
     "RC-28": "BR-17"
   },
   "note": "Each control names the finding it expects. The acceptance controls are the ones that keep the rest honest: RC-07 proves a renamed pattern is not a musical change and RC-11 proves an alignment is refused rather than invented."

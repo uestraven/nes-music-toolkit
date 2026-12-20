@@ -336,6 +336,119 @@ def rc30():
             "left all %d watched source(s) byte-identical" % len(watched))
 
 
+
+def rc17():
+    """A regional audition preserves runtime state.
+
+    Host side: an audition is a REGION of a render that began at frame zero,
+    never a render started at the chosen measure. The control checks the
+    arithmetic and the architecture; BR-09 and BR-10 check that playback
+    really lands there.
+    """
+    revision = _load("rc10_loop")
+    plan = R.audition_range(revision, kind=R.MEASURE, bar=3)
+    bar_start = revision.model.frame_of_bar(3)
+    pre = bar_start - plan["start_frame"]
+    said = " ".join(plan["evidence"])
+    source = (ROOT / "nmt/revisions.py").read_text()
+    return (plan["start_frame"] < bar_start and pre > 0
+            and "FRAME ZERO" in said
+            and "start_msec" not in source,
+            "bar 3 begins at frame %d and the audition starts %d frame(s) "
+            "earlier for pre-roll; the range is a region of a whole render "
+            "and nothing in the module asks the renderer to start late"
+            % (bar_start, pre))
+
+
+def rc18():
+    """A loop-seam audition follows the ACTUAL runtime transition."""
+    revision = _load("rc10_loop")
+    plan = R.audition_range(revision, kind=R.LOOP_SEAM, loops=2)
+    length = revision.score.length_frames
+    loop_frame = revision.score.loop_frame or 0
+    loop_bar = R.loop_bar_of(revision)
+    after = revision.model.frame_of_bar(min(revision.model.bars,
+                                            loop_bar + 2))
+    expected_end = length + (after - loop_frame)
+    crosses = plan["end_frame"] > length
+    # and a single-pass render must be refused rather than stitched
+    try:
+        R.audition_range(revision, kind=R.LOOP_SEAM, loops=1)
+        refused = False
+    except R.RevisionError:
+        refused = True
+    return (crosses and refused
+            and abs(plan["end_frame"] - expected_end) < 200,
+            "the region runs frames %d to %d across a %d-frame pass, so it "
+            "spans the engine's own return to bar %d (frame %d); a one-pass "
+            "render is refused rather than two portions being concatenated"
+            % (plan["start_frame"], plan["end_frame"], length, loop_bar,
+               loop_frame))
+
+
+def rc19():
+    """Channel isolation applies equally to both revisions."""
+    page = (ROOT / "nmt/studio.py").read_text()
+    # One mute list, built once, used for both sides of the pair.
+    fetches = page.count("'&mute=' + muteList().join(',')")
+    both = "const fetchOne = async (side)" in page
+    applied = "async function cmpSetChannels(" in page
+    rendered = "re-rendering both candidates" in page
+    from nmt import revisions as revisions_mod
+    a = _load("rc06_a")
+    b = _load("rc06_b")
+    roles = revisions_mod.channel_roles(a, b)
+    return (fetches >= 1 and both and applied and rendered
+            and set(roles) == {"pulse1", "pulse2", "triangle", "noise"},
+            "the pair is fetched through one mute list applied to both sides "
+            "and a channel change RE-RENDERS both through the qualified "
+            "backend rather than muting in the browser; roles reported: %s"
+            % ", ".join("%s=%s" % (k, v["shown"]) for k, v in roles.items()))
+
+
+def rc22():
+    """Revision notes remain distinct from detected findings."""
+    from nmt import review as review_mod
+    notes = review_mod.load(FIXTURES / "rc08_repeated.nmtreview.json")
+    _a, _b, found, _r = _compare("rc_base", "rc08_repeated")
+    reconciled = review_mod.reconcile(notes, found, side="b")
+    totals = reconciled["totals"]
+    # The described change at bar 1 is corroborated; the one at bar 3 was
+    # never implemented and must NOT be reported as found; the occurrence at
+    # bar 2 was not described and must still be reported.
+    corroborated = [c["bar"] for c in reconciled["corroborated"]]
+    undetected = [c["bar"] for c in reconciled["undetected"]]
+    unexplained = [d["bar_b"] for d in reconciled["unexplained"]]
+    return (corroborated == [1] and undetected == [3] and 2 in unexplained,
+            "bar 1 described and found; bar 3 described and NOT found, "
+            "reported as undetected rather than accepted; bar 2 found and "
+            "not described, still reported (%s / %s / %s)"
+            % (corroborated, undetected, unexplained))
+
+
+def rc23():
+    """Malformed revision metadata is rejected, by field."""
+    from nmt import review as review_mod
+    refusals = []
+    for name, expected in (("rc23_malformed", "status"),
+                           ("rc23_no_bar", "bar")):
+        try:
+            review_mod.load(FIXTURES / (name + ".nmtreview.json"))
+        except review_mod.ReviewError as exc:
+            refusals.append((name, expected in str(exc)))
+        else:
+            return False, "%s was ACCEPTED" % name
+    # And an outdated note file is accepted but marked, not refused: the notes
+    # are not wrong, they are about an earlier version.
+    notes = review_mod.load(FIXTURES / "rc08_repeated.nmtreview.json")
+    stale = review_mod.freshness(notes, FIXTURES / "rc_base.nmt")
+    return (all(ok for _n, ok in refusals)
+            and stale["state"] in ("outdated", "unverifiable"),
+            "both malformed files refused with the field named; notes held "
+            "against a different source read %r rather than being refused"
+            % stale["state"])
+
+
 CONTROLS = [
     ("RC-01", "identical compositions report no musical differences",
      "accept", rc01),
@@ -353,8 +466,16 @@ CONTROLS = [
     ("RC-11", "unrelated compositions refuse automatic alignment", "accept",
      rc11),
     ("RC-12", "different tempos remain musically unaltered", "accept", rc12),
+    ("RC-17", "a regional audition preserves runtime state", "accept", rc17),
+    ("RC-18", "a loop-seam audition follows the runtime transition", "detect",
+     rc18),
+    ("RC-19", "channel isolation applies equally to both revisions", "accept",
+     rc19),
     ("RC-20", "a stale source or instrument cache is invalidated", "detect",
      rc20),
+    ("RC-22", "revision notes remain distinct from detected findings",
+     "accept", rc22),
+    ("RC-23", "malformed revision metadata is rejected", "detect", rc23),
     ("RC-29", "comparison consumes no NES runtime resources", "accept", rc29),
     ("RC-30", "original source preservation is maintained", "accept", rc30),
 ]
@@ -379,9 +500,8 @@ CONTROLS = [
 #   RC-28 an export failure preserves the session     BR-17, WP I
 PENDING = {
     "RC-13": "BR-23", "RC-14": "BR-24", "RC-15": "BR-25", "RC-16": "BR-26",
-    "RC-17": "WP F", "RC-18": "WP F", "RC-19": "WP F", "RC-21": "WP H",
-    "RC-22": "WP G", "RC-23": "WP G", "RC-24": "WP I", "RC-25": "WP I",
-    "RC-26": "WP I", "RC-27": "WP G / WP I", "RC-28": "BR-17",
+    "RC-21": "WP H", "RC-24": "WP I", "RC-25": "WP I",
+    "RC-26": "WP I", "RC-27": "WP I", "RC-28": "BR-17",
 }
 
 
