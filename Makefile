@@ -388,6 +388,16 @@ qualify: clean
 	@$(LOCK) "qualify: silent-channel gate" -- \
 	  $(PY) tools/verify_audibility.py $(MUSIC) \
 	  --json-out build/gen/audibility.json
+	@# HMP-5.5 musical analysis. Host-side: zero NES resources. The controls
+	@# run BEFORE the repertoire, because a control set nobody has seen fail
+	@# is not evidence that it would fail.
+	@$(LOCK) "qualify: analysis controls" -- \
+	  $(PY) tools/verify_analysis.py \
+	  --json-out build/gen/analysis_controls.json
+	@$(LOCK) "qualify: musical analysis" -- \
+	  $(PY) tools/analyze_repertoire.py $(MUSIC) \
+	  --out-dir build/analysis \
+	  --json-out build/gen/analysis_repertoire.json
 	@$(LOCK) "qualify: musical activity" -- \
 	  $(PY) tools/verify_activity.py $(MUSIC) \
 	  --json-out build/gen/activity.json

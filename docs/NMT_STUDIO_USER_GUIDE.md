@@ -15,7 +15,7 @@ bound to your own machine only** and is not reachable from anywhere else.
 
 Stop it with Ctrl-C.
 
-## The six things it is for
+## The seven things it is for
 
 ### 1. Open a composition
 Every `.nmt` in `music/` is listed down the left. Click one. There is no File
@@ -146,6 +146,80 @@ size, instruments, and every material musical difference. Both have a play
 button, so you can switch between them while listening. Channel mutes apply to
 both, so you can compare one layer at a time.
 
+## The Analysis tab
+
+HMP-5.5. Select a composition and open **Analysis**. It reports what the music
+does against what it was declared to do.
+
+### What the four cards tell you
+
+| Card | Meaning |
+|---|---|
+| **Verdict** | what the analysis found — `NO PROBLEMS DETECTED`, `REVIEW RECOMMENDED`, `INTENT VIOLATIONS`, `STRUCTURAL ERRORS`. It says *"not artistic approval"* underneath, and means it |
+| **Specification** | whether a `.nmtanalysis.json` was found beside the composition, and which one |
+| **Documented exceptions** | how many findings a declared exception covered. They are still listed below |
+| **Analysed in** | wall-clock seconds. Expect well under one |
+
+### Reading a finding
+
+Each finding shows its severity, where it is (bar, beat, channel, section), its
+category, the confidence, and its rule id. Underneath:
+
+- **the reason** — one sentence stating the defect;
+- **the evidence** — the specific observations it rests on, prefixed `–`;
+- **where it was written** — the source line and the pattern, which is the one
+  place to edit even when the passage is heard four times;
+- **a suggestion**, labelled `SUGGESTION, not a finding`. A finding is an
+  observation; a remedy is an opinion about composition, and the two are kept
+  apart deliberately;
+- **the exception**, if one covered it, with the reason given.
+
+`Inspect location` moves to the Arrangement tab so the bar can be seen in the
+timeline.
+
+### Filtering
+
+Three dropdowns — severity, channel and section. Use them when a long report has
+one thing in it you care about. The filters never hide the *Checks that did not
+run* list below, which is the part people most need and least expect.
+
+### Checks that did not run
+
+Below the findings. Every check that could not run is named with its reason —
+for example:
+
+> `VOICE-LEADING-PARALLEL (pulse1 against pulse2)` — no specification forbids
+> parallel fifths or octaves. They are a standard thickening device in NES
+> arrangements, so they are not reported by default.
+
+**This list is not a defect report.** It exists so a clean verdict can be told
+apart from an absent one. A composition with no specification will have many
+entries here, and that is expected.
+
+### Exporting
+
+- **Export report** — plain text, for review or a ticket.
+- **Export JSON** — the machine-readable form, the same shape
+  `nmt analyze --json-out` writes.
+
+Both download through the browser to wherever your downloads go.
+
+### Comparing revisions
+
+The **Compare** tab now also reports which findings a revision **resolved**,
+which it **introduced**, and which are **unchanged**, matched by rule, bar and
+channel.
+
+There is deliberately **no score**. A revision that resolves two findings and
+introduces a structural error is a different composition, not a better one, so
+there is no number to rank them by.
+
+### It cannot change your music
+
+The Analysis tab is read-only with respect to musical content, and **there is no
+correction button anywhere** — none is authorised. Everything it reports is
+something for a person to decide about.
+
 ## What it will not do
 
 - It does not edit music. Composition happens in NMT-MML or in FamiStudio.
@@ -154,6 +228,10 @@ both, so you can compare one layer at a time.
   fix it — and it will still be rejected by `make cpu`.
 - It does not claim hardware fidelity. The audio is **EMULATOR-RENDERED**: a
   real emulator executing the real engine, which is not the same as a real NES.
+- It does not approve music. A clean analysis verdict means the analyzer
+  found nothing it can state as an inconsistency. Whether the music is good,
+  or right for the scene, is the Executive's judgement and not a measurement.
+- It does not correct anything. There is no automatic fix, by design.
 
 ## If something goes wrong
 
@@ -170,3 +248,5 @@ both, so you can compare one layer at a time.
 | "no such instrument library" | the composition imports a library that was not in the delivery; the message lists every path it tried |
 | MP3 export refused | `ffmpeg` is not installed; export WAV instead |
 | nothing is audible | check your browser's own volume and that the page shows `audio: EMULATOR-RENDERED` in the header |
+| the Analysis tab says a specification "could not be read" | the `.nmtanalysis.json` beside the composition is malformed; the message names the file, the field and what would be valid |
+| a whole channel is reported silent | check `docs/MAINTENANCE_DEFECTS.md` first — HMP-AUDIO-002 is an open defect in the audition backend that silences a render the cartridge plays correctly |
