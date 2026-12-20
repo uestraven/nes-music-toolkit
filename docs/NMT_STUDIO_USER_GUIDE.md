@@ -305,24 +305,144 @@ Both download through the browser to wherever your downloads go.
 
 ### Comparing revisions
 
-The **Compare** tab reports which findings a revision **resolved**, which it
-**introduced**, and which are **unchanged**, matched by rule, bar and channel —
-and, since HMP-5.5-R1, what changed in the **music**:
+The **Compare** tab has two halves, answering two different questions.
 
-| Section | What it shows |
+#### Revision comparison (HMP-5.6)
+
+Choose **A** and **B** from any compositions or imported revisions, pick how to
+align them, and press **Load comparison**.
+
+| Alignment | Use it when |
 |---|---|
-| **Structural differences** | bars, time signature, authored length, where the loop returns, how many section transitions, and the section names |
-| **Harmonic differences** | the key and where it was read from, the harmonic units and how many were classified, and a bar-by-bar table of every chord reading that differs |
-| **Thematic differences** | for each declared motif, which statements are **kept**, which are **only in A**, and which are **only in B** |
+| **musical position** | the default. Finds the shift that explains the most bars — an added introduction costs four bars of difference instead of three hundred |
+| absolute time | the two are known to share a structure |
+| loop-relative | comparing equivalent positions inside the repeating section |
+| section-relative | both candidates declare a form |
 
-Every finding in the comparison carries a **Go to bar** button that opens the
-composition the finding belongs to — a resolved finding exists only in A, and
-B's bar 13 is not A's bar 13.
+The alignment card shows the shift, the confidence, how many bars agree at it
+and how many at the runner-up. If the evidence is thin it says **inconclusive**
+and asks for manual anchors rather than inventing a correspondence.
 
-There is deliberately **no score**. A revision that resolves two findings and
-introduces a structural error is a different composition, not a better one, so
-there is no number to rank them by. A motif statement lost or gained is reported
-and not judged: a statement removed on purpose is not a defect.
+**Prepare comparison playback** renders both candidates through the emulator
+and decodes them once. After that:
+
+- **Play, Pause, Stop, Restart** and a seek bar;
+- **A / B** or **⇄ Switch** — immediately, or at *the next beat* or *the next
+  measure*;
+- **◀ difference / difference ▶** to step through what changed;
+- **loop** to repeat the piece from its own loop target.
+
+Both candidates play on **one clock** with one of them muted, so the position
+is identical in both and cannot drift. Switching measured at **under a
+millisecond**. A 12 ms gain ramp at the crossover stops a click; it exists in
+this transport only and never in an export.
+
+Keyboard: **space** play or pause · **x** switch · **a** / **b** choose a
+side · **,** / **.** previous or next difference · **l** loop · **s** stop.
+Ignored while you are typing in a field.
+
+#### The harmonic bar grid
+
+One cell per bar for each candidate, showing the bar number, the chord, and
+**where the chord came from**:
+
+| Colour | Authority |
+|---|---|
+| green | **declared** — the specification states it |
+| plain | **inferred** — read from the sounding pitches |
+| amber | **ambiguous** — another reading is equally available |
+| grey `—` | **unavailable** — nothing sounding there spelled a chord |
+
+An empty cell is a real answer. No label is invented to fill the grid, and the
+coverage figures are printed under it. Cells are grouped into **introduction**
+and **repeating body**, marked ◆ where a difference falls, and lit as playback
+passes through them. **Click a cell to hear that bar.**
+
+#### Musical differences
+
+A table of what changed, in bars, beats, channels and note names — *bar 3 beat
+3, Triangle, A2 → F2* — with **Go** to jump to it. Where one edit inside a
+reused pattern is heard in several bars, it is listed **once** under *One edit,
+several bars*: a count of differences is not a count of decisions.
+
+#### Focused audition
+
+Pick what to hear — the measure, with the measure before or after, the phrase,
+a range, out of the introduction, or **the loop seam** — and in what order: A
+then B, A then B then A, or either alone, with a configurable gap, pre-roll and
+post-roll.
+
+The audio always starts at the **beginning of the piece** and only the
+listening starts at the region, so every envelope, instrument and held note is
+in the state real playback would put it in. The **loop seam** plays the end of
+one pass, the engine's own return to the loop target, and the start of the
+next — it is not two pieces glued together.
+
+**Channel buttons apply to both candidates**: click to mute, shift-click to
+solo, and both are re-rendered through the emulator so what you hear is the
+qualified isolation rather than a browser mute.
+
+#### Composer revision notes
+
+If a `.nmtreview.json` sits beside a candidate, its explanations appear in
+their own section, each marked:
+
+- **found** — the comparison found a difference where the note describes one;
+- **not found by the comparison** — either the change was not implemented, or
+  it is of a kind the comparison does not detect. Neither is assumed.
+
+Notes written for an **earlier version** of the composition say `outdated`, and
+notes naming **another work** say so loudly. A composer's explanation is
+evidence of intention; it is not proof that the change was made.
+
+#### Blind test
+
+Press **Blind test** to put the two candidates behind *Version 1* and *Version
+2*, assigned at random. Filenames, titles, notes, status, verdicts, every
+measurement, both grids and the difference table are hidden; the position
+readout shows seconds only, because a bar number would tell you which
+arrangement you are in.
+
+State a preference — including **no meaningful preference** or **another
+pass** — and write your notes *before* revealing. Then **Reveal identities**
+says which was which. A preference is recorded as a preference: the panel says
+in those words that it is not an objective quality score.
+
+#### Executive review record
+
+Record a decision, preferred passages, observations, requested refinements and
+undecided findings, and **export** them as JSON or text to return to the Music
+Composition Agent. Nothing in the toolkit reads the record back and acts on it,
+and **nothing combines preferred passages into a new arrangement** — realising
+a musical decision is the composer's work.
+
+#### Canonical representation
+
+The second half of the tab is the original frame-by-frame comparison, kept
+unchanged. It answers whether two canonical scores are equivalent event for
+event — which is the right question for a FamiStudio round trip, and the wrong
+one for choosing between arrangements.
+
+### Portable review packages
+
+`make review-package`, or:
+
+```sh
+nmt review A.nmt B.nmt C.nmt -o review.html --profile standard --loops 2
+```
+
+produces **one HTML file** that opens in any browser with no toolkit, no
+server and no network: the audio, both grids, the differences, the composer's
+notes, A/B switching, focused audition, blind mode, the provenance of every
+candidate, and an observations export.
+
+| Profile | Contents | Two candidates, two passes |
+|---|---|--:|
+| `standard` | full mixes, MP3 | ~5.8 MB |
+| `detailed` | + per-channel renders | ~14 MB |
+| `archival` | lossless WAV, every channel | ~110 MB |
+
+Send the file, or keep it. See `docs/PORTABLE_REVIEW_PACKAGES.md`.
 
 ### It cannot change your music
 

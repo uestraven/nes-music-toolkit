@@ -369,8 +369,16 @@ def compare_revisions(a, b):
     }
 
 
-def compare_revisions(a, b, mode=None, anchors=None):
-    """HMP-5.6: one A/B comparison, assembled server-side.
+def revision_comparison(a, b, mode=None, anchors=None):
+    """HMP-5.6: one MUSICAL A/B comparison, assembled server-side.
+
+    Named apart from `compare_revisions` deliberately. That one compares two
+    canonical representations event by event and is what proves a FamiStudio
+    round trip preserved the music; this one compares two candidates as MUSIC
+    and is what an Executive chooses between arrangements with. Both are
+    offered, because they answer different questions -- and an earlier draft
+    of this module gave them the same name, which silently replaced the older
+    answer with the newer one.
 
     The interface gets the alignment, the differences, both harmonic grids and
     the identities in a single reply, because those pieces have to AGREE --
@@ -1464,7 +1472,7 @@ class Handler(BaseHTTPRequestHandler):
                         if ":" in item:
                             left, right = item.split(":", 1)
                             anchors.append((int(left), int(right)))
-                return self._send(200, compare_revisions(
+                return self._send(200, revision_comparison(
                     query["a"][0], query["b"][0],
                     mode=query.get("mode", [None])[0],
                     anchors=anchors or None))

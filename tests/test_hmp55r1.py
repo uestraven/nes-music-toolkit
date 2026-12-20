@@ -290,8 +290,13 @@ class FindingsAreNavigable(unittest.TestCase):
                         "classList.add('hit')"):
             with self.subTest(element=element):
                 self.assertIn(element, page)
-        self.assertNotIn("data-bar=", page,
-                         "the inert inspect button must be gone")
+        # The inert control was a button carrying `data-bar` whose handler
+        # only switched tabs. HMP-5.6's harmonic grid uses `data-bar` on its
+        # own cells, so the assertion names the DEAD HANDLER rather than an
+        # attribute two features share.
+        self.assertNotIn("b.onclick = () => { tab='arrange'; draw(); }", page,
+                         "the inert inspect handler must be gone")
+        self.assertNotIn(">Inspect location<", page)
 
     def test_the_audition_renders_from_the_beginning_and_only_listens_later(
             self):

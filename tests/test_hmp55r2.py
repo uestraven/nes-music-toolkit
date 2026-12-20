@@ -305,7 +305,11 @@ class TheBrowserHarnessCanProvePlayback(unittest.TestCase):
     def test_the_twelve_new_controls_exist_in_order(self):
         ids = [c[0] for c in self.controls.CONTROLS]
         self.assertEqual(ids[:8], ["BR-%02d" % n for n in range(1, 9)])
-        self.assertEqual(ids[8:], ["BR-%02d" % n for n in range(9, 21)])
+        # A PREFIX, not the whole list: HMP-5.6 appends BR-21 onward, and a
+        # later milestone may append more. What must not happen is one of
+        # these twelve going missing.
+        self.assertEqual(ids[8:20], ["BR-%02d" % n for n in range(9, 21)])
+        self.assertEqual(len(ids), len(set(ids)))
 
     def test_playback_controls_read_the_clock_more_than_once(self):
         source = pathlib.Path(self.controls.__file__).read_text()

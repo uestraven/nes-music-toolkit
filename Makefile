@@ -456,6 +456,16 @@ qualify: clean
 	  --json-out build/gen/fidelity_controls.json
 	@$(LOCK) "qualify: studio controls" -- $(PY) tools/studio_controls.py \
 	  --json-out build/gen/studio_controls.json
+	@# HMP-5.6. The revision comparison: twenty-five host-side controls, and
+	@# a portable review package built from whatever candidates are present.
+	@$(LOCK) "qualify: revision comparison controls" -- \
+	  $(PY) tools/verify_revisions.py \
+	  --json-out build/gen/revision_controls.json
+	@$(LOCK) "qualify: portable review package" -- $(PY) nmt-cli.py review \
+	  $(REVIEW_GROUP) --title "The Watermill Village -- Period I" \
+	  --profile standard --loops 2 \
+	  -o build/review/watermill_period1_review.html \
+	  --json-out build/gen/review_package.json
 	@# HMP-5.5-R1 WP F. The server-side controls above cannot tell whether a
 	@# button does anything: the HMP-5 defect that cost the most time served
 	@# every endpoint correctly while the interface was inert. These drive the
