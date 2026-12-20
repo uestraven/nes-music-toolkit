@@ -154,7 +154,7 @@ intentional dissonance and stylistic deviation.
 |---|--:|---|--:|
 | Baseline, `hmp5-r2.1-complete` | 407 | OK | 0 |
 | HMP-5.5, after WP J and L | 521 | OK | 0 |
-| HMP-5.5, final | *see §9* | | |
+| **HMP-5.5 final, inside the clean gate** | **529** | **OK** | **0** |
 
 `tests/test_hmp55.py` carries 122 tests. The control harness is exercised from
 the suite, so a control that stops discriminating fails the suite rather than
@@ -236,8 +236,13 @@ classification.
 
 ## 9. Final verification
 
-See the consolidated submission, `docs/HMP5_5_SUBMISSION.md`, for the final gate
-and suite figures, the artifact manifests, and the engineering recommendation.
+`make qualify` from a clean tree: **exit 0**, 529 tests OK, zero skips, 30 of 30
+analysis controls discriminating, 26 of 26 compositions AUDIBLE and musical
+activity VERIFIED, `bench6_stress` correctly REJECTED.
+
+Full step-by-step results, the artifact manifests and the engineering
+recommendation are in the consolidated submission,
+`docs/HMP5_5_SUBMISSION.md`. Gate log: `docs/evidence/hmp55/qualify_gate.log`.
 
 ---
 
