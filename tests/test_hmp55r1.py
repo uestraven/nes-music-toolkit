@@ -295,10 +295,17 @@ class FindingsAreNavigable(unittest.TestCase):
 
     def test_the_audition_renders_from_the_beginning_and_only_listens_later(
             self):
-        """Runtime state is not invented: the engine really runs from zero."""
+        """Runtime state is not invented: the engine really runs from zero.
+
+        HMP-5.5-R2 corrected the assertion from `audio.currentTime = from` to
+        the seek the rewritten media session performs. The old string was an
+        exact quotation of the defective implementation -- the seek it named
+        ran on every `canplay`, which is what pinned the audition at bar 1 --
+        so a test that required it was requiring the defect.
+        """
         page = studio.PAGE
         self.assertIn("loops=1", page)
-        self.assertIn("audio.currentTime = from", page)
+        self.assertIn("el.currentTime = opts.from", page)
         self.assertIn("The render starts at the beginning of the piece", page)
 
 

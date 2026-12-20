@@ -110,7 +110,7 @@ help:
 	@echo "  make studio                open NMT Studio in a browser"
 	@echo "  make export                every output format for the demos"
 	@echo "  make studio-controls       negative controls for the studio"
-	@echo "  make browser-controls      drive the studio in a real browser"
+	@echo "  make browser-controls      drive the studio in Chrome and Firefox"
 	@echo "  make dist                  build the Executive distribution"
 	@echo ""
 	@echo "GATE:"
@@ -217,8 +217,9 @@ export: gme
 	@$(LOCK) "exports: formats" -- $(PY) tools/export_all.py $(DEMOS) \
 	  -o build/export --json-out build/gen/export.json
 
-# The interface, driven by a real browser. Needs Firefox; reports NOT
-# AVAILABLE and exits zero without one, because an unverified interface must
+# The interface, driven by real browsers: Chrome over the DevTools Protocol and
+# Firefox over Marionette, each in a throwaway profile. Reports NOT AVAILABLE
+# and exits zero if neither is present, because an unverified interface must
 # not be reported as a verified one.
 browser-controls: gme
 	@$(LOCK) "browser controls" -- $(PY) tools/browser_controls.py \

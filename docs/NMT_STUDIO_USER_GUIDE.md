@@ -93,6 +93,16 @@ to go looking for the effect.
 characters. Each refusal says which rule it broke.
 
 ### 2. Press Play
+
+**A moving cursor shows where the music is.** A white line crosses every
+channel lane in time with the audio, and the transport row reads the position
+in seconds, frames and bars. It is driven by the audio element's own clock, so
+it cannot drift: it freezes when you pause, resumes from where it stopped,
+follows the scrub bar if you drag it, and folds back to the **loop point** —
+not to bar 1 — when playback passes the end of the piece.
+
+Switching tabs during playback no longer interrupts it. The player moves to
+the transport row and keeps going.
 The **▶ Play** button renders the composition and plays it. What you hear is
 the **real compiled music** — the same compiler, the same sound engine and the
 same data that would go on a cartridge, executed by an NES emulator. It is not
@@ -140,6 +150,13 @@ Two things there are easy to misread, so they are noted on the page itself:
 - a **noise** instrument's duty envelope is the **mode bit**, not a timbre.
 
 ### 5a. Export
+
+Each button fetches the file and hands it to the browser as a download. The
+message beside the buttons names the file and its size, or says why it failed
+and what to do; the buttons are disabled while an export is running, so a
+second click cannot start a second render on top of the first. **Nothing
+navigates away** — exporting never disturbs the page, the playback, or any
+other tab.
 
 The **Export** row sits above the player on every composition:
 
@@ -232,6 +249,9 @@ Each finding with a musical position carries two controls:
   beat, the channel, the frame and the rule id. (Before HMP-5.5-R1 this button
   switched tabs and did nothing else, leaving you to find the bar yourself.)
 - **▶ Audition region** — plays the passage without leaving the findings list.
+  Playback starts at the region, advances through it and **stops at its end**;
+  pressing the button again starts a fresh audition. If the render fails, the
+  reason is printed where the player would be instead of nothing happening.
 
 **How the audition gets the runtime state right.** The audio is rendered from
 the *beginning of the piece*, exactly as playback produces it, and only the

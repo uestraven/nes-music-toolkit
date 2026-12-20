@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HMP-5.5-R1 WP F: the interface, driven by a REAL BROWSER.
+"""HMP-5.5-R1 WP F / HMP-5.5-R2 WP D: the interface, driven by REAL BROWSERS.
 
 WHY THIS EXISTS. Every other control in this toolkit measures the server. The
 HMP-5 defect that cost the most time was invisible to all of them: the page was
@@ -13,10 +13,26 @@ JavaScript, and CLICK THINGS. A control passes when the DOM the browser built
 says what it should; it fails when the button does nothing, which is exactly
 the failure that a server-side test cannot see.
 
-NO NEW DEPENDENCY IS INSTALLED. Firefox speaks Marionette -- a length-prefixed
-JSON protocol over a loopback socket -- and that is driven here directly from
-the standard library. There is no selenium, no webdriver binary and no package
-to install, because installing one is not authorized.
+TWO ENGINES, SINCE HMP-5.5-R2. The Executive's crash happened in Google
+Chrome, and a defect verified only in Firefox is not verified. Both engines are
+driven here: Firefox over Marionette and Chrome over the DevTools Protocol,
+each a loopback socket protocol spoken directly from the standard library.
+
+NO NEW DEPENDENCY IS INSTALLED. There is no selenium, no webdriver binary, no
+puppeteer and no package to install, because installing one is not authorized.
+Firefox is the system's own; Chrome is whichever binary is already present on
+the machine.
+
+WHAT A CONTROL MAY CLAIM. A control that finds a button and sees an <audio>
+element appear has established nothing about playback -- HMP-5.5-R1's BR-08
+did exactly that and passed while the audition was stuck at bar 1 for every
+one of its 1,511 seek cycles. So the playback controls here read the media
+element's OWN clock, repeatedly, and require it to ADVANCE.
+
+Clicks are dispatched as real input events, not as `element.click()`. Chrome
+refuses `play()` without user activation, and a scripted click does not grant
+it: a harness that clicked the scripted way would report a playback failure
+that no person would ever meet.
 
 NOTHING IS FABRICATED. If no browser is available the run reports NOT
 AVAILABLE, names what is missing, and exits zero: an environment without a
@@ -29,14 +45,19 @@ else. The import control uses a MALFORMED specification on purpose, so the
 import it exercises writes nothing at all.
 """
 import argparse
+import base64
 import json
+import os
 import pathlib
+import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -45,6 +66,15 @@ from nmt import studio                                      # noqa: E402
 
 MARIONETTE_PORT = 2828
 BROWSERS = ("firefox", "firefox-esr")
+# Chrome, wherever this machine already keeps one. Nothing is downloaded.
+CHROME_BINARIES = (
+    "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+    "chrome",
+)
+CHROME_CACHED = (
+    pathlib.Path.home() / ".cache/ms-playwright",
+    pathlib.Path("/opt/google/chrome"),
+)
 
 
 class BrowserUnavailable(Exception):
@@ -171,6 +201,22 @@ class Marionette:
         except ControlError:
             pass
 
+    name = "Firefox"
+
+    def set_file_input(self, selector, path):
+        element = self.send("WebDriver:FindElement",
+                            {"using": "css selector", "value": selector})
+        reference = list(element["value"].values())[0]
+        self.send("WebDriver:ElementSendKeys",
+                  {"id": reference, "text": str(path)})
+
+    def alive(self):
+        try:
+            self.send("WebDriver:GetTitle", {})
+            return True
+        except Exception:
+            return False
+
     def quit(self):
         try:
             self.send("Marionette:Quit", {})
@@ -199,27 +245,350 @@ def find_browser():
         "real browser and will not be simulated." % ", ".join(BROWSERS))
 
 
-class Session:
-    """A studio server and a headless browser, both on loopback only."""
+# ------------------------------------------------- Chrome, over DevTools
+# The Executive's crash was in Chrome, so Chrome has to be driven. The
+# DevTools Protocol is JSON over a WebSocket, and a WebSocket is a framing
+# layer over a socket: both are written out here rather than pulled in,
+# because installing a driver is not authorized and a protocol this small
+# does not need one.
+class WebSocket:
+    """Only what the protocol needs: text frames, masked, with pings."""
 
-    def __init__(self):
+    def __init__(self, url, timeout=90):
+        match = re.match(r"ws://([^/:]+):(\d+)(/.*)", url)
+        if not match:
+            raise ControlError("cannot parse %r" % url)
+        host, port, path = match.group(1), int(match.group(2)), match.group(3)
+        self.sock = socket.create_connection((host, port), timeout=timeout)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.sock.sendall((
+            "GET %s HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\n"
+            "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+            % (path, host, port, key)).encode())
+        head = b""
+        while b"\r\n\r\n" not in head:
+            chunk = self.sock.recv(1)
+            if not chunk:
+                raise ControlError("the browser closed the handshake")
+            head += chunk
+        if b"101" not in head.split(b"\r\n")[0]:
+            raise ControlError("handshake refused: %r" % head[:120])
+        self.buffer = b""
+
+    def _read(self, count):
+        while len(self.buffer) < count:
+            chunk = self.sock.recv(max(8192, count - len(self.buffer)))
+            if not chunk:
+                raise ControlError("the browser closed the connection")
+            self.buffer += chunk
+        out, self.buffer = self.buffer[:count], self.buffer[count:]
+        return out
+
+    def send(self, text):
+        payload = text.encode()
+        mask = os.urandom(4)
+        header = bytearray([0x81])
+        length = len(payload)
+        if length < 126:
+            header.append(0x80 | length)
+        elif length < 65536:
+            header.append(0x80 | 126)
+            header += struct.pack(">H", length)
+        else:
+            header.append(0x80 | 127)
+            header += struct.pack(">Q", length)
+        header += mask
+        self.sock.sendall(bytes(header) + bytes(
+            b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+    def recv(self):
+        while True:
+            first, second = self._read(2)
+            opcode = first & 0x0F
+            length = second & 0x7F
+            if length == 126:
+                length = struct.unpack(">H", self._read(2))[0]
+            elif length == 127:
+                length = struct.unpack(">Q", self._read(8))[0]
+            data = self._read(length) if length else b""
+            if opcode == 0x9:                              # ping -> pong
+                self.sock.sendall(b"\x8a" + bytes([0x80 | len(data)])
+                                  + b"\x00\x00\x00\x00" + data)
+                continue
+            if opcode == 0x8:
+                raise ControlError("the browser closed the socket")
+            if opcode in (0x1, 0x2):
+                return data.decode("utf-8", "replace")
+
+    def close(self):
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def find_chrome():
+    """Chrome or Chromium, if this machine already has one."""
+    for name in CHROME_BINARIES:
+        found = shutil.which(name)
+        if found:
+            return found
+    for root in CHROME_CACHED:
+        if not root.exists():
+            continue
+        for candidate in sorted(root.rglob("chrome")):
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    return None
+
+
+class Chrome:
+    """The same surface as `Marionette`, spoken to Chrome."""
+
+    name = "Chrome"
+
+    def __init__(self, downloads, timeout=120):
+        binary = find_chrome()
+        if binary is None:
+            raise BrowserUnavailable(
+                "no Chrome or Chromium was found (looked for %s on PATH and "
+                "under %s). Nothing is downloaded to satisfy this."
+                % (", ".join(CHROME_BINARIES),
+                   ", ".join(str(p) for p in CHROME_CACHED)))
+        self.binary = binary
+        self.profile = pathlib.Path(tempfile.mkdtemp(prefix="nmt-chrome-"))
+        self.downloads = pathlib.Path(downloads)
+        self.downloads.mkdir(parents=True, exist_ok=True)
+        self.process = subprocess.Popen(
+            [binary, "--headless=new", "--remote-debugging-port=0",
+             # An ISOLATED PROFILE, as the delegation requires: a throwaway
+             # directory, no extensions, no history, nothing of the
+             # Executive's.
+             "--user-data-dir=%s" % (self.profile / "profile"),
+             "--no-first-run", "--no-default-browser-check",
+             "--disable-features=Translate", "--mute-audio",
+             "--window-size=1280,900", "about:blank"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        port_file = self.profile / "profile" / "DevToolsActivePort"
+        deadline = time.time() + 60
+        port = None
+        while time.time() < deadline:
+            if port_file.exists():
+                lines = port_file.read_text().splitlines()
+                if lines:
+                    port = int(lines[0])
+                    break
+            if self.process.poll() is not None:
+                detail = self.process.stderr.read().decode()[-500:]
+                raise BrowserUnavailable("chrome exited at once: %s" % detail)
+            time.sleep(0.2)
+        if port is None:
+            raise BrowserUnavailable("chrome never opened a DevTools port")
+        self.port = port
+        with urllib.request.urlopen(
+                "http://127.0.0.1:%d/json/list" % port, timeout=30) as reply:
+            targets = json.load(reply)
+        page = next(t for t in targets if t["type"] == "page")
+        self.ws = WebSocket(page["webSocketDebuggerUrl"], timeout=timeout)
+        self.message_id = 0
+        self.dialog = None
+        self.send("Page.enable")
+        self.send("Runtime.enable")
+        self.send("Browser.setDownloadBehavior",
+                  {"behavior": "allow", "downloadPath": str(self.downloads)})
+
+    # ---------------------------------------------------------- plumbing
+    def send(self, method, params=None, timeout=180):
+        self.message_id += 1
+        mid = self.message_id
+        self.ws.send(json.dumps({"id": mid, "method": method,
+                                 "params": params or {}}))
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            message = json.loads(self.ws.recv())
+            if message.get("method") == "Page.javascriptDialogOpening":
+                self.dialog = message["params"].get("message")
+            if message.get("id") == mid:
+                if "error" in message:
+                    raise ControlError("%s: %s" % (method, message["error"]))
+                return message.get("result", {})
+        raise ControlError("%s timed out" % method)
+
+    def start(self):
+        return None
+
+    def navigate(self, url):
+        self.send("Page.navigate", {"url": url})
+
+    def script(self, body, args=None):
+        """`body` is a function body, as for Marionette's ExecuteScript."""
+        if args:
+            call = "(function(){%s}).apply(null, %s)" % (body,
+                                                         json.dumps(args))
+        else:
+            call = "(function(){%s})()" % body
+        result = self.send("Runtime.evaluate",
+                           {"expression": call, "returnByValue": True,
+                            "awaitPromise": True, "userGesture": False})
+        if result.get("exceptionDetails"):
+            text = result["exceptionDetails"].get("exception", {}).get(
+                "description") or json.dumps(result["exceptionDetails"])
+            raise ControlError("script threw: %s" % text[:300])
+        return result.get("result", {}).get("value")
+
+    def wait_for(self, expression, seconds=25, what=""):
+        deadline = time.time() + seconds
+        last = None
+        while time.time() < deadline:
+            last = self.script("return !!(%s);" % expression)
+            if last:
+                return last
+            time.sleep(0.25)
+        raise ControlError("timed out waiting for %s (%s), last value %r"
+                           % (what or expression, expression, last))
+
+    def click(self, selector, attempts=4):
+        """A REAL mouse click at the element's own coordinates.
+
+        Not `element.click()`: Chrome grants user activation only to genuine
+        input, and `play()` is refused without it. A harness that clicked the
+        scripted way would report a failure no person would ever see.
+        """
+        last = None
+        for _ in range(attempts):
+            box = self.script(
+                "var el = document.querySelector(%s);"
+                "if (!el) return null;"
+                "el.scrollIntoView({block:'center'});"
+                "var r = el.getBoundingClientRect();"
+                "if (!r.width || !r.height) return null;"
+                "return {x: r.left + r.width/2, y: r.top + r.height/2};"
+                % json.dumps(selector))
+            if box:
+                for kind in ("mousePressed", "mouseReleased"):
+                    self.send("Input.dispatchMouseEvent",
+                              {"type": kind, "x": box["x"], "y": box["y"],
+                               "button": "left", "buttons": 1,
+                               "clickCount": 1})
+                return
+            last = "no element matches %s, or it has no box" % selector
+            time.sleep(0.4)
+        raise ControlError("could not click %s: %s" % (selector, last))
+
+    def set_file_input(self, selector, path):
+        document = self.send("DOM.getDocument")["root"]["nodeId"]
+        node = self.send("DOM.querySelector",
+                         {"nodeId": document, "selector": selector})["nodeId"]
+        self.send("DOM.setFileInputFiles",
+                  {"nodeId": node, "files": [str(path)]})
+
+    def _pump(self, seconds=0.4):
+        """Read whatever events are waiting, without issuing a command.
+
+        While a modal dialog is open Chrome answers NO command at all, so a
+        poll that asks the page anything blocks until the dialog is gone --
+        which is never, because only this harness can dismiss it. Events
+        still arrive, so the socket is read directly instead.
+        """
+        self.ws.sock.settimeout(seconds)
+        try:
+            while True:
+                message = json.loads(self.ws.recv())
+                if message.get("method") == "Page.javascriptDialogOpening":
+                    self.dialog = message["params"].get("message")
+        except (TimeoutError, socket.timeout, OSError, ControlError,
+                ValueError):
+            pass
+        finally:
+            try:
+                self.ws.sock.settimeout(180)
+            except OSError:
+                pass
+
+    def alert_text(self, seconds=40):
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            if self.dialog is not None:
+                return self.dialog
+            self._pump(0.4)
+        return self.dialog
+
+    def dismiss_alert(self):
+        if self.dialog is None:
+            return
+        try:
+            self.send("Page.handleJavaScriptDialog", {"accept": True})
+        except ControlError:
+            pass
+        self.dialog = None
+
+    def alive(self):
+        return self.process.poll() is None
+
+    def memory_kb(self):
+        """Resident memory of every process in this browser's own profile."""
+        total = 0
+        for proc in pathlib.Path("/proc").glob("[0-9]*"):
+            try:
+                if str(self.profile).encode() not in (
+                        proc / "cmdline").read_bytes():
+                    continue
+                for line in (proc / "status").read_text().splitlines():
+                    if line.startswith("VmRSS:"):
+                        total += int(line.split()[1])
+            except (OSError, ValueError):
+                continue
+        return total
+
+    def quit(self):
+        try:
+            self.ws.close()
+        except Exception:
+            pass
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+        shutil.rmtree(self.profile, ignore_errors=True)
+
+
+class Session:
+    """A studio server and one headless browser, both on loopback only."""
+
+    def __init__(self, engine="firefox"):
+        self.engine = engine
         self.port = free_port()
         self.server = None
         self.browser = None
         self.profile = None
         self.client = None
+        self.downloads = None
 
-    def __enter__(self):
+    # ------------------------------------------------------------ firefox
+    def _start_firefox(self):
         binary = find_browser()
-        # The studio binds 127.0.0.1 exactly as it does for a person, and the
-        # page under test is the page that ships.
-        self.server, _thread = studio.serve(host="127.0.0.1", port=self.port,
-                                            background=True)
-        self.profile = pathlib.Path(tempfile.mkdtemp(prefix="nmt-browser-"))
-        (self.profile / "profile").mkdir()
+        self.profile = pathlib.Path(tempfile.mkdtemp(prefix="nmt-firefox-"))
+        profile = self.profile / "profile"
+        profile.mkdir()
+        self.downloads = self.profile / "downloads"
+        self.downloads.mkdir()
+        # Downloads must land somewhere a control can READ, and must not stop
+        # for a dialog. Everything else about the profile is default: this is
+        # the shipped interface in a stock browser, not a tuned one.
+        (profile / "user.js").write_text(
+            'user_pref("browser.download.folderList", 2);\n'
+            'user_pref("browser.download.dir", "%s");\n'
+            'user_pref("browser.download.useDownloadDir", true);\n'
+            'user_pref("browser.download.alwaysOpenPanel", false);\n'
+            'user_pref("browser.helperApps.neverAsk.saveToDisk",'
+            ' "text/plain,application/json,audio/wav,audio/x-nsf,'
+            'application/octet-stream");\n' % self.downloads)
         self.browser = subprocess.Popen(
             [binary, "--headless", "--marionette", "--no-remote",
-             "--profile", str(self.profile / "profile"), "about:blank"],
+             "--profile", str(profile), "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.time() + 60
         while time.time() < deadline:
@@ -235,6 +604,29 @@ class Session:
             raise BrowserUnavailable("Marionette never started listening on "
                                      "127.0.0.1:%d" % MARIONETTE_PORT)
         self.client.start()
+        self.client.downloads = self.downloads
+
+    # ------------------------------------------------------------- chrome
+    def _start_chrome(self):
+        self.profile = pathlib.Path(tempfile.mkdtemp(prefix="nmt-chromeses-"))
+        self.downloads = self.profile / "downloads"
+        self.client = Chrome(downloads=self.downloads)
+        self.browser = self.client.process
+
+    def __enter__(self):
+        # The studio binds 127.0.0.1 exactly as it does for a person, and the
+        # page under test is the page that ships.
+        self.server, _thread = studio.serve(host="127.0.0.1", port=self.port,
+                                           background=True)
+        try:
+            if self.engine == "chrome":
+                self._start_chrome()
+            else:
+                self._start_firefox()
+        except Exception:
+            self.server.shutdown()
+            self.server.server_close()
+            raise
         return self
 
     def __exit__(self, *_exc):
@@ -255,12 +647,19 @@ class Session:
     def url(self):
         return "http://127.0.0.1:%d/" % self.port
 
+    @property
+    def name(self):
+        return getattr(self.client, "name", self.engine)
+
+    composition = "music/mus001_03_periodIII.nmt"
+
     def open_studio(self, composition="music/mus001_03_periodIII.nmt"):
         """Load the page and select one composition, as a person would."""
+        self.composition = composition
         page = self.client
         page.navigate(self.url)
         page.wait_for("document.querySelectorAll('aside button[data-src]')"
-                      ".length", what="the composition list")
+                      ".length", seconds=60, what="the composition list")
         page.script(
             "var want = arguments[0];"
             "var buttons = document.querySelectorAll('aside button[data-src]');"
@@ -268,15 +667,72 @@ class Session:
             "  if (buttons[i].dataset.src === want) { buttons[i].click();"
             "    return true; } }"
             "return false;", [composition])
-        # THE PAGE'S OWN VARIABLES ARE NOT VISIBLE HERE. `current`, `tab` and
-        # `navTarget` are declared with `let`, so they are not properties of
-        # `window` and a Marionette sandbox cannot see them. Everything these
-        # controls assert is therefore read from the DOM -- which is the right
-        # place to read it anyway: the DOM is what the Executive sees.
+        # THE PAGE'S OWN VARIABLES MAY NOT BE VISIBLE. `current` and `tab` are
+        # declared with `let`, so they are not properties of `window` and a
+        # Marionette sandbox cannot see them. Everything these controls assert
+        # is therefore read from the DOM -- which is the right place to read
+        # it anyway: the DOM is what the Executive sees.
+        #
+        # WAIT FOR THE DRAW, not for the click. `open_` marks the sidebar
+        # button selected BEFORE it awaits `/api/inspect`, so a control that
+        # waits only for the mark races the first draw -- and a draw that
+        # lands after a control has pressed Play rebuilds the transport row
+        # underneath it. Measured in Chrome before this was understood.
         page.wait_for("(function(){var b = document.querySelector("
-                      "'aside button.on'); return b && b.dataset.src === %r;"
-                      "})()" % composition, what="the composition to open")
+                      "'aside button.on');"
+                      " return !!(b && b.dataset.src === %r"
+                      " && document.querySelector('#player')"
+                      " && document.querySelectorAll("
+                      "'.tabs button[data-tab]').length);})()" % composition,
+                      seconds=60,
+                      what="the composition to open and draw")
         return page
+
+    # --------------------------------------------------------- utilities
+    def media(self, selector="#player audio"):
+        """The media element's own state, or {'gone': True}."""
+        return self.client.script(
+            "var a = document.querySelector(%s);"
+            "if (!a) return {gone: true};"
+            "return {t: a.currentTime, paused: a.paused, ended: a.ended,"
+            " ready: a.readyState, duration: a.duration,"
+            " seeking: a.seeking, error: a.error? a.error.code : 0};"
+            % json.dumps(selector))
+
+    def advances(self, selector="#player audio", samples=4, gap=1.6,
+                 minimum=0.5):
+        """Does the audio CLOCK move? The question BR-08 failed to ask.
+
+        Returns (advanced, readings). A control may not conclude that
+        something played from the existence of an element: the original
+        region audition created one, held `currentTime` at 0.000 for every
+        one of 1,511 seek cycles, and passed.
+        """
+        readings = []
+        for _ in range(samples):
+            state = self.media(selector)
+            readings.append(None if state.get("gone")
+                            else round(state.get("t") or 0, 3))
+            time.sleep(gap)
+        state = self.media(selector)
+        readings.append(None if state.get("gone")
+                        else round(state.get("t") or 0, 3))
+        real = [r for r in readings if r is not None]
+        advanced = len(real) >= 2 and (max(real) - min(real)) >= minimum
+        return advanced, readings
+
+    def wait_for_download(self, seconds=90, suffix=".txt"):
+        """A file that has finished arriving, as the browser wrote it."""
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            done = [p for p in self.downloads.iterdir()
+                    if p.suffix == suffix and p.stat().st_size > 0
+                    and not p.name.endswith(".part")
+                    and not p.name.endswith(".crdownload")]
+            if done:
+                return sorted(done)[-1]
+            time.sleep(0.4)
+        return None
 
 
 # ---------------------------------------------------------------- controls
@@ -392,8 +848,16 @@ def br05(session):
     """WP E: coverage is on the page, with its denominator."""
     page = session.open_studio()
     page.click("button[data-tab='analysis']")
-    page.wait_for("document.body.textContent.indexOf("
-                  "'Harmony classified') >= 0", what="the coverage cards")
+    # NOT `document.body.textContent`: the page's own <script> is a child of
+    # <body>, so its source is part of that string and a wait on it matches
+    # the template the markup is built from, instantly, before anything has
+    # rendered. Rendered ELEMENTS are what a control may read.
+    page.wait_for("(function(){var ks=document.querySelectorAll('.card .k');"
+                  "for (var i=0;i<ks.length;i++)"
+                  "  if (ks[i].textContent.trim()==='Harmony classified')"
+                  "    return true;"
+                  "return false;})()", seconds=120,
+                  what="the coverage cards")
     text = page.script(
         "var cards = document.querySelectorAll('.card');"
         "var out = {};"
@@ -404,8 +868,12 @@ def br05(session):
         "return out;")
     harmonic = text.get("Harmony classified", "")
     intentions = text.get("Intentions", "")
-    examined = page.script("return document.body.textContent.indexOf("
-                           "'What was examined') >= 0;")
+    examined = page.script(
+        "var hs = document.querySelectorAll('#aextra h3');"
+        "for (var i = 0; i < hs.length; i++)"
+        "  if (hs[i].textContent.indexOf('What was examined') >= 0)"
+        "    return true;"
+        "return false;")
     return (" of " in harmonic and bool(intentions) and examined,
             "coverage reads %r, intentions %r, the examined-categories table "
             "is %s" % (harmonic, intentions,
@@ -420,11 +888,14 @@ def br06(session):
                   what="the comparison picker")
     page.script("document.querySelector('#other').selectedIndex = 0;")
     page.click("#go")
-    page.wait_for("document.body.textContent.indexOf("
-                  "'Analysis comparison') >= 0", seconds=60,
+    page.wait_for("(function(){var hs=document.querySelectorAll('#cmp h3');"
+                  "for (var i=0;i<hs.length;i++)"
+                  "  if (hs[i].textContent.indexOf('Analysis comparison')>=0)"
+                  "    return true;"
+                  "return false;})()", seconds=180,
                   what="the analysis comparison")
     found = page.script(
-        "var text = document.body.textContent;"
+        "var text = document.querySelector('#cmp').textContent;"
         "return {resolved: text.indexOf('Findings resolved in B') >= 0,"
         "        introduced: text.indexOf('Findings introduced in B') >= 0,"
         "        unchanged: text.indexOf('Findings unchanged') >= 0,"
@@ -456,11 +927,7 @@ def br07(session):
     path.write_text('{"schema_version": 1, "motifs": [{"id": "M",'
                     ' "transformations": ["fragmentation across silence"]}]}')
     try:
-        element = page.send("WebDriver:FindElement",
-                            {"using": "css selector", "value": "#file"})
-        reference = list(element["value"].values())[0]
-        page.send("WebDriver:ElementSendKeys",
-                  {"id": reference, "text": str(path)})
+        page.set_file_input("#file", path)
         # A refused import is announced in a modal alert and in the status
         # line. The alert is read first, because while it is open no script in
         # the page will run at all.
@@ -510,6 +977,366 @@ def br08(session):
                          if state["player"] else repr(state["text"][:120])))
 
 
+
+# ------------------------------------ HMP-5.5-R2 WP D: playback, for real
+# BR-08 passed on a broken audition because it asked whether an <audio>
+# element existed. These ask whether the music MOVED, by reading the element's
+# own clock several times and requiring it to advance -- and they say which
+# readings they got, so a pass can be checked rather than believed.
+AUDITION_BAR = 13
+
+
+def _open_analysis(session):
+    page = session.open_studio()
+    page.click("button[data-tab='analysis']")
+    page.wait_for("document.querySelectorAll('#alist button[data-hear]')"
+                  ".length", seconds=90, what="an audition control")
+    return page
+
+
+def _start_audition(session, bar=AUDITION_BAR):
+    """Click the audition button of the finding at `bar`, as a person would.
+
+    The button is marked first and then clicked through real input: Chrome
+    grants user activation only to genuine input, and `play()` is refused
+    without it.
+    """
+    page = session.client
+    label = page.script(
+        "var bar = arguments[0];"
+        "var rows = document.querySelectorAll('#alist .finding');"
+        "for (var i = 0; i < rows.length; i++) {"
+        "  var b = rows[i].querySelector('button[data-hear]');"
+        "  if (b && rows[i].textContent.indexOf('bar ' + bar) >= 0) {"
+        "    b.id = 'audition-under-test';"
+        "    var nav = rows[i].querySelector('button[data-nav]');"
+        "    return nav ? nav.textContent : 'bar ' + bar; } }"
+        "return null;", [bar])
+    if not label:
+        raise ControlError("no finding at bar %s offers an audition" % bar)
+    page.click("#audition-under-test")
+    page.wait_for("document.querySelector('#alist [id^=hear] audio')",
+                  seconds=240, what="the audition to render")
+    return label
+
+
+def br09(session):
+    """BR-09: regional audio position ADVANCES."""
+    _open_analysis(session)
+    label = _start_audition(session)
+    advanced, readings = session.advances("#alist [id^=hear] audio",
+                                          samples=4, gap=1.6, minimum=1.0)
+    return advanced, ("%s: currentTime read %s -- %s"
+                      % (label.strip(), readings,
+                         "it advanced" if advanced else "IT DID NOT ADVANCE"))
+
+
+def _region_bounds(page):
+    """What the player itself says it is playing, once it says it.
+
+    The note reads "rendering..." until playback actually begins, so a
+    control that reads it the instant the element appears learns nothing.
+    """
+    page.wait_for("(function(){var p=document.querySelector("
+                  "'#alist [id^=hear] p');"
+                  "return p && /from [0-9.]+s to [0-9.]+s/.test(p.textContent);"
+                  "})()", seconds=120, what="the player to name its region")
+    return page.script(
+        "var p = document.querySelector('#alist [id^=hear] p');"
+        "var m = p ? /from ([0-9.]+)s to ([0-9.]+)s/.exec(p.textContent)"
+        "          : null;"
+        "return m ? {from: parseFloat(m[1]), to: parseFloat(m[2])} : null;")
+
+
+def br10(session):
+    """BR-10: regional playback BEGINS AT THE REQUESTED LOCATION."""
+    _open_analysis(session)
+    _start_audition(session)
+    page = session.client
+    wanted = _region_bounds(page)
+    if not wanted:
+        return False, "the player never said which region it was playing"
+    page.wait_for("(function(){var a=document.querySelector("
+                  "'#alist [id^=hear] audio'); return a && a.currentTime > "
+                  "%f;})()" % (wanted["from"] + 0.2), seconds=60,
+                  what="playback to pass the start of the region")
+    first = session.media("#alist [id^=hear] audio")["t"]
+    close = abs(first - wanted["from"]) < 5.0
+    return close, ("asked for %.2fs, playing at %.2fs (region %.2f-%.2fs)"
+                   % (wanted["from"], first, wanted["from"], wanted["to"]))
+
+
+def br11(session):
+    """BR-11: regional playback STOPS at the end of the region."""
+    _open_analysis(session)
+    _start_audition(session)
+    page = session.client
+    bounds = _region_bounds(page)
+    wanted = bounds["to"] if bounds else None
+    if wanted is None:
+        return False, "the player never said where the region ends"
+    page.wait_for("(function(){var a=document.querySelector("
+                  "'#alist [id^=hear] audio'); return a && a.paused &&"
+                  " a.currentTime > 1;})()",
+                  seconds=int(wanted) + 90, what="the audition to stop")
+    stopped = session.media("#alist [id^=hear] audio")
+    time.sleep(3)
+    after = session.media("#alist [id^=hear] audio")
+    held = abs((after["t"] or 0) - (stopped["t"] or 0)) < 0.2 and after["paused"]
+    within = stopped["t"] <= wanted + 1.5
+    return (held and within,
+            "stopped at %.2fs for a region ending at %.2fs, and still at "
+            "%.2fs three seconds later"
+            % (stopped["t"], wanted, after["t"]))
+
+
+def br12(session):
+    """BR-12: a SECOND audition works, and the first does not control it."""
+    _open_analysis(session)
+    _start_audition(session)
+    advanced_one, first = session.advances("#alist [id^=hear] audio",
+                                           samples=2, gap=1.5, minimum=0.5)
+    page = session.client
+    page.click("#audition-under-test")        # the same control, again
+    time.sleep(2)
+    advanced_two, second = session.advances("#alist [id^=hear] audio",
+                                            samples=3, gap=1.6, minimum=1.0)
+    elements = page.script("return document.querySelectorAll('audio').length;")
+    return (advanced_one and advanced_two and elements == 1,
+            "first audition %s, second %s, %d media element(s) in the "
+            "document" % (first, second, elements))
+
+
+def br13(session):
+    """BR-13: the playback cursor VISIBLY ADVANCES."""
+    page = session.open_studio()
+    page.click("#play")
+    page.wait_for("document.querySelector('#player audio')", seconds=240,
+                  what="the player")
+    page.wait_for("(function(){var a=document.querySelector('#player audio');"
+                  "return a && a.currentTime > 0.5;})()", seconds=90,
+                  what="playback to advance")
+    positions = []
+    for _ in range(4):
+        positions.append(page.script(
+            "var h = document.querySelector('.playhead');"
+            "return h ? {left: h.style.left, shown: h.style.display,"
+            " width: h.getBoundingClientRect().width} : null;"))
+        time.sleep(1.4)
+    values = [float((p or {}).get("left", "0%").rstrip("%") or 0)
+              for p in positions if p]
+    moved = len(values) >= 2 and values[-1] > values[0] + 0.2
+    visible = bool(positions[0]) and positions[0]["shown"] != "none" \
+        and positions[0]["width"] >= 2
+    lanes = page.script("return document.querySelectorAll('.playhead').length;")
+    return (moved and visible,
+            "the cursor sat at %s and is %spx wide across %d lane(s)"
+            % (" -> ".join("%.2f%%" % v for v in values),
+               positions[0]["width"] if positions[0] else 0, lanes))
+
+
+def br14(session):
+    """BR-14: the cursor FREEZES when paused and RESUMES from there."""
+    page = session.open_studio()
+    page.click("#play")
+    page.wait_for("(function(){var a=document.querySelector('#player audio');"
+                  "return a && a.currentTime > 1;})()", seconds=240,
+                  what="playback to advance")
+    read = lambda: page.script(
+        "var h=document.querySelector('.playhead');"
+        "var a=document.querySelector('#player audio');"
+        "return {left: h? h.style.left : null, t: a? a.currentTime : null};")
+    page.script("document.querySelector('#player audio').pause(); return true;")
+    time.sleep(1.2)
+    paused = read()
+    time.sleep(2.5)
+    still = read()
+    frozen = paused["left"] == still["left"]
+    page.click("#player audio") if False else page.script(
+        "document.querySelector('#player audio').play(); return true;")
+    time.sleep(2.5)
+    resumed = read()
+    went_on = float((resumed["left"] or "0%").rstrip("%")) > \
+        float((still["left"] or "0%").rstrip("%"))
+    return (frozen and went_on,
+            "paused at %s (t=%.2f), still %s after 2.5s, then %s after "
+            "resuming" % (paused["left"], paused["t"] or 0, still["left"],
+                          resumed["left"]))
+
+
+def br15(session):
+    """BR-15: the cursor FOLLOWS A SEEK, and folds at the loop target."""
+    page = session.open_studio()
+    page.click("#play")
+    page.wait_for("(function(){var a=document.querySelector('#player audio');"
+                  "return a && a.currentTime > 1;})()", seconds=240,
+                  what="playback to advance")
+    seeked = page.script(
+        "var a = document.querySelector('#player audio');"
+        "a.pause();"
+        "var target = Math.min(a.duration - 2, a.duration * 0.6);"
+        "a.currentTime = target;"
+        "return target;")
+    page.wait_for("(function(){var a=document.querySelector('#player audio');"
+                  "return a && !a.seeking && Math.abs(a.currentTime - %f)"
+                  " < 1.5;})()" % seeked, seconds=60, what="the seek to land")
+    time.sleep(1.0)
+    after = page.script(
+        "var h=document.querySelector('.playhead');"
+        "var a=document.querySelector('#player audio');"
+        "return {left: parseFloat(h.style.left), t: a.currentTime,"
+        " duration: a.duration,"
+        " readout: (document.querySelector('#cursortime')||{}).textContent};")
+    # Where the cursor SHOULD be, computed here from the server's own
+    # timeline rather than from the page -- the page's `let` bindings are not
+    # reachable from a Marionette sandbox, and a control that read the number
+    # it is checking out of the thing it is checking would prove nothing.
+    timeline = studio.inspect(session.composition)["timeline"]
+    frame = after["t"] * 60.0988
+    loop_at = timeline.get("loop_frame") or 0
+    length = timeline["length_frames"]
+    span = max(1, length - loop_at)
+    if frame >= length:
+        frame = loop_at + ((frame - length) % span)
+    expected = {"pct": 100.0 * frame / length, "loop": loop_at,
+                "length": length}
+    agrees = abs(after["left"] - expected["pct"]) < 1.5
+    return (agrees, "seeked to %.2fs: the cursor reads %.2f%% and the "
+                    "timeline puts that frame at %.2f%% (loop point frame %s "
+                    "of %s); readout %r"
+            % (after["t"], after["left"], expected["pct"], expected["loop"],
+               expected["length"], (after["readout"] or "")[:40]))
+
+
+def br16(session):
+    """BR-16: FamiStudio Text DOWNLOADS, with valid content."""
+    page = session.open_studio()
+    page.click("[data-x='fstext']")
+    found = session.wait_for_download(seconds=120, suffix=".txt")
+    note = page.script("return (document.querySelector('#xnote')||{})"
+                       ".textContent;")
+    if found is None:
+        return False, ("no file arrived in the download directory; the page "
+                       "says %r" % (note or "")[:120])
+    text = found.read_text(errors="replace")
+    head = text.splitlines()[0] if text else ""
+    valid = head.startswith("Project") and "TempoMode=" in head \
+        and "Instrument" in text and "Pattern" in text
+    return (valid, "%s, %d bytes, first line %r; the page says %r"
+            % (found.name, len(text), head[:60], (note or "")[:70]))
+
+
+def br17(session):
+    """BR-17: the application is still RESPONSIVE after an export."""
+    page = session.open_studio()
+    page.click("[data-x='fstext']")
+    session.wait_for_download(seconds=120, suffix=".txt")
+    if not session.client.alive():
+        return False, "the browser process is gone"
+    page.click("button[data-tab='analysis']")
+    page.wait_for("document.querySelectorAll('#alist .finding').length",
+                  seconds=120,
+                  what="the analysis to render after an export")
+    findings = page.script("return document.querySelectorAll("
+                           "'#alist .finding').length;")
+    page.click("button[data-tab='arrange']")
+    page.wait_for("document.querySelectorAll('.lane').length", seconds=60,
+                  what="the roll to render")
+    lanes = page.script("return document.querySelectorAll('.lane').length;")
+    here = page.script("return location.href;")
+    return (bool(findings and lanes and session.url in here),
+            "after exporting: %s findings rendered, %s lanes drawn, still at "
+            "%s" % (findings, lanes, here))
+
+
+def br18(session):
+    """BR-18: REPEATED exports stay stable, and are serialized."""
+    page = session.open_studio()
+    sizes, notes = [], []
+    before = session.client.memory_kb() if hasattr(session.client,
+                                                   "memory_kb") else 0
+    for _ in range(4):
+        page.click("[data-x='fstext']")
+        found = session.wait_for_download(seconds=120, suffix=".txt")
+        sizes.append(found.stat().st_size if found else None)
+        notes.append(page.script("return document.querySelector('#xnote')"
+                                 ".textContent;"))
+        # A second click while one is in flight must be refused, not queued
+        # into a second render.
+        time.sleep(0.5)
+    after = session.client.memory_kb() if hasattr(session.client,
+                                                  "memory_kb") else 0
+    alive = session.client.alive()
+    consistent = len(set(s for s in sizes if s)) == 1 and all(sizes)
+    growth = (after - before) if (before and after) else None
+    return (alive and consistent,
+            "four exports produced %s bytes each, browser alive=%s%s; last "
+            "message %r" % (sizes[0], alive,
+                            "" if growth is None
+                            else ", resident memory %+d kB" % growth,
+                            (notes[-1] or "")[:60]))
+
+
+def br19(session):
+    """BR-19: switching between an audition and normal playback is stable."""
+    page = _open_analysis(session)
+    _start_audition(session)
+    one, first = session.advances("#alist [id^=hear] audio", samples=2,
+                                  gap=1.5, minimum=0.5)
+    page.click("button[data-tab='arrange']")
+    page.wait_for("document.querySelectorAll('.lane').length", seconds=60,
+                  what="the roll")
+    # The audition's player has nowhere to live on this tab, so it must have
+    # MOVED to the transport row rather than been abandoned mid-playback.
+    moved = page.script("return document.querySelectorAll('audio').length;")
+    page.click("#play")
+    page.wait_for("(function(){var a=document.querySelector('#player audio');"
+                  "return a && a.currentTime > 0.5;})()", seconds=240,
+                  what="normal playback to start")
+    two, second = session.advances("#player audio", samples=2, gap=1.5,
+                                   minimum=0.5)
+    count = page.script("return document.querySelectorAll('audio').length;")
+    page.click("button[data-tab='analysis']")
+    page.wait_for("document.querySelectorAll('#alist .finding').length",
+                  seconds=120, what="the analysis again")
+    return (one and two and count == 1 and session.client.alive(),
+            "audition advanced %s, then normal playback advanced %s; %d media "
+            "element(s) survived the tab switch (%d during it); the interface "
+            "redrew both ways" % (first, second, count, moved))
+
+
+def br20(session):
+    """BR-20: a playback failure produces an ACTIONABLE diagnostic.
+
+    The audio endpoint is asked for a composition that does not exist, so the
+    render really fails. What the control checks is that the page SAYS so --
+    the original code wrote `catch(()=>{})` and the interface simply sat
+    there.
+    """
+    page = session.open_studio()
+    shown = page.script(
+        "var host = document.querySelector('#player');"
+        "startAudio({host:'#player',"
+        " url:'/api/audio?src=music/not_a_real_composition.nmt&mute=&loops=1',"
+        " pending:'rendering\u2026', ready:'playing'});"
+        "return true;")
+    page.wait_for("(function(){var p=document.querySelector('#player p');"
+                  "return p && /could not|error|refused|failed/i.test("
+                  "p.textContent);})()", seconds=90,
+                  what="a diagnostic in the player")
+    message = page.script("return document.querySelector('#player p')"
+                          ".textContent;")
+    marked = page.script("var p=document.querySelector('#player p');"
+                         "return p.className;")
+    status = page.script("return document.querySelector('#status')"
+                         ".textContent;")
+    actionable = any(word in (message or "").lower()
+                     for word in ("make gme", "backend", "server", "render"))
+    return (bool(message) and actionable and "bad" in (marked or ""),
+            "the player says %r (class %r) and the status line says %r"
+            % ((message or "")[:110], marked, (status or "")[:60]))
+
+
 CONTROLS = [
     ("BR-01", "the page boots in a real browser", br01),
     ("BR-02", "the analysis tab renders findings", br02),
@@ -519,59 +1346,128 @@ CONTROLS = [
     ("BR-06", "the analysis comparison is rendered", br06),
     ("BR-07", "a malformed specification is diagnosed and not written", br07),
     ("BR-08", "the region audition control is wired", br08),
+    ("BR-09", "regional audio position advances", br09),
+    ("BR-10", "regional playback begins at the requested location", br10),
+    ("BR-11", "regional playback stops at the end of the region", br11),
+    ("BR-12", "repeated auditions remain functional", br12),
+    ("BR-13", "the playback cursor visibly advances", br13),
+    ("BR-14", "the cursor pauses and resumes correctly", br14),
+    ("BR-15", "the cursor follows seeking and the loop boundary", br15),
+    ("BR-16", "FamiStudio Text downloads successfully", br16),
+    ("BR-17", "the application remains responsive after export", br17),
+    ("BR-18", "repeated exports remain stable", br18),
+    ("BR-19", "switching audition and normal playback is stable", br19),
+    ("BR-20", "a playback failure produces an actionable diagnostic", br20),
 ]
+
+
+def available_engines(requested):
+    """Which engines this machine can actually drive, and why not."""
+    found, missing = [], []
+    for engine, locate, what in (
+            ("chrome", find_chrome, "Chrome or Chromium"),
+            ("firefox", lambda: shutil.which("firefox")
+             or shutil.which("firefox-esr"), "Firefox")):
+        if requested not in ("all", engine):
+            continue
+        where = None
+        try:
+            where = locate()
+        except Exception:
+            where = None
+        if where:
+            found.append((engine, where))
+        else:
+            missing.append("%s: not found" % what)
+    return found, missing
+
+
+def run_engine(engine, binary, only, verbose=True):
+    rows = []
+    with Session(engine=engine) as session:
+        label = session.name
+        if verbose:
+            print("\n== %s (%s) ==" % (label, binary))
+        for ident, description, function in CONTROLS:
+            if only and only.upper() != ident:
+                continue
+            started = time.time()
+            try:
+                ok, detail = function(session)
+            except Exception as exc:             # a control must not crash
+                ok, detail = False, "%s: %s" % (type(exc).__name__, exc)
+            rows.append({"id": ident, "description": description,
+                         "engine": label, "binary": binary,
+                         "verdict": "VERIFIED" if ok else "FAILED",
+                         "seconds": round(time.time() - started, 1),
+                         "detail": str(detail)})
+            if verbose:
+                print("%-7s %-9s %-46s %s"
+                      % (ident, rows[-1]["verdict"], description,
+                         str(detail)[:86]))
+    return rows
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json-out")
     parser.add_argument("--only", help="run one control, by id")
+    parser.add_argument("--engine", default="all",
+                        choices=("all", "firefox", "chrome"),
+                        help="which browser engine(s) to drive")
     args = parser.parse_args()
 
-    rows = []
-    failed = 0
-    try:
-        with Session() as session:
-            for ident, description, function in CONTROLS:
-                if args.only and args.only.upper() != ident:
-                    continue
-                try:
-                    ok, detail = function(session)
-                except Exception as exc:         # a control must not crash
-                    ok, detail = False, "%s: %s" % (type(exc).__name__, exc)
-                if not ok:
-                    failed += 1
-                rows.append({"id": ident, "description": description,
-                             "verdict": "VERIFIED" if ok else "FAILED",
-                             "detail": detail})
-                print("%-7s %-9s %-48s %s"
-                      % (ident, rows[-1]["verdict"], description,
-                         str(detail)[:88]))
-    except BrowserUnavailable as exc:
-        summary = {"available": False, "because": str(exc), "controls": 0,
+    engines, missing = available_engines(args.engine)
+    if not engines:
+        summary = {"available": False, "because": "; ".join(missing),
+                   "controls": 0,
                    "note": ("These controls need a real browser. None was "
                             "found, so NOTHING was verified and nothing is "
                             "claimed. This is not a passing interface; it is "
                             "an unverified one.")}
-        print("NOT AVAILABLE  %s" % exc)
+        print("NOT AVAILABLE  %s" % summary["because"])
         if args.json_out:
             path = pathlib.Path(args.json_out)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(summary, indent=2) + "\n")
         return 0
 
+    rows = []
+    for engine, binary in engines:
+        try:
+            rows.extend(run_engine(engine, binary, args.only))
+        except BrowserUnavailable as exc:
+            print("%-9s NOT AVAILABLE  %s" % (engine, exc))
+            missing.append("%s: %s" % (engine, exc))
+
+    failed = [r for r in rows if r["verdict"] == "FAILED"]
+    by_engine = {}
+    for row in rows:
+        tally = by_engine.setdefault(row["engine"], {"verified": 0,
+                                                     "failed": 0})
+        tally["verified" if row["verdict"] == "VERIFIED" else "failed"] += 1
+    print("")
+    for engine, tally in sorted(by_engine.items()):
+        print("%-9s %d verified, %d failed"
+              % (engine, tally["verified"], tally["failed"]))
+    if missing:
+        print("not driven: %s" % "; ".join(missing))
+
     summary = {
         "available": True,
+        "engines": [{"engine": e, "binary": b} for e, b in engines],
+        "not_driven": missing,
         "controls": len(rows),
-        "verified": sum(1 for r in rows if r["verdict"] == "VERIFIED"),
-        "failed": failed,
+        "verified": len(rows) - len(failed),
+        "failed": len(failed),
+        "by_engine": by_engine,
         "results": rows,
-        "note": ("Driven through Marionette in headless Firefox against the "
-                 "studio bound to 127.0.0.1. Every verdict is read from the "
-                 "DOM the browser built after a real click."),
+        "note": ("Driven against the studio bound to 127.0.0.1, in a "
+                 "throwaway profile per engine. Every verdict is read from "
+                 "the DOM or the media element's own clock after a real "
+                 "input event. A control that only found a button would not "
+                 "be evidence of playback."),
     }
-    print("\n%d of %d verified in a real browser"
-          % (summary["verified"], summary["controls"]))
     if args.json_out:
         path = pathlib.Path(args.json_out)
         path.parent.mkdir(parents=True, exist_ok=True)

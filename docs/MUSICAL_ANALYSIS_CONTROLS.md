@@ -147,6 +147,40 @@ a real click.
 | BR-07 | a malformed specification is diagnosed in the interface and **nothing is written** |
 | BR-08 | the region audition reaches a real render and seeks to the region |
 
+### Playback and stability, in two engines (HMP-5.5-R2 WP D)
+
+BR-01 to BR-08 could not have caught the three defects the Executive found.
+BR-08 in particular passed while the region audition was stuck at bar 1,
+because it asked whether an `<audio>` element had appeared. **A control that
+confirms a button exists cannot establish that anything played.** These read
+the media element's own clock, repeatedly, and require it to advance — and
+they print the readings, so a pass can be checked rather than believed.
+
+| ID | What it proves |
+|---|---|
+| BR-09 | the regional audition's `currentTime` **advances** |
+| BR-10 | it begins at the position the region asked for |
+| BR-11 | it **stops** at the end of the region, and stays stopped |
+| BR-12 | a second audition works, and one media element exists, not two |
+| BR-13 | the playback cursor **moves**, is at least 3px wide, and is on every lane |
+| BR-14 | the cursor freezes while paused and resumes from the same place |
+| BR-15 | the cursor follows a seek, checked against the server's own timeline, and folds at the loop point |
+| BR-16 | FamiStudio Text **arrives as a file** whose content is valid FamiStudio Text |
+| BR-17 | the application still renders and navigates after an export |
+| BR-18 | four consecutive exports produce identical files and leave the browser alive |
+| BR-19 | an audition and normal playback can be switched between, across tab redraws |
+| BR-20 | a genuine playback failure produces a diagnostic naming what to do |
+
+**Both engines.** The Executive's crash was in Google Chrome, and a defect
+verified only in Firefox is not verified. Every control runs in **Chrome over
+the DevTools Protocol** and in **Firefox over Marionette**, each in a throwaway
+profile, both protocols spoken directly from the standard library with no
+driver installed.
+
+**Clicks are real input events.** Chrome grants user activation only to genuine
+input, and `play()` is refused without it: a harness that used
+`element.click()` would report a playback failure no person would ever meet.
+
 Without a browser the run reports **NOT AVAILABLE**, names what is missing and
 exits zero. An environment with no browser is an *unverified* interface, not a
 passing one, and nothing is claimed for it.

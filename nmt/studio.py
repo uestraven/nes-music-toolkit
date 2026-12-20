@@ -966,6 +966,49 @@ def render_audio(source, mute=(), loops=1):
     return render, info
 
 
+# ------------------------------------------------- rendered audio, cached
+# HMP-5.5-R2 WP C asks about repeated requests and resource consumption. A
+# media element that seeks issues SEVERAL requests for the same audio, and
+# re-rendering a 68-second arrangement through the emulator for each of them
+# is both slow and a way to saturate the machine from the browser. So a WAV is
+# kept, keyed by exactly what produced it, and the cache is BOUNDED by total
+# bytes rather than by entry count -- the thing that actually runs out is
+# memory, and one arrangement's WAV is twelve megabytes.
+_AUDIO_CACHE = {}
+_AUDIO_ORDER = []
+_AUDIO_LOCK = threading.Lock()
+AUDIO_CACHE_BYTES = 64 * 1024 * 1024
+
+
+def audio_wav(source, mute=(), loops=1):
+    """The WAV bytes for one audition, rendered once and reused."""
+    key = (str(source), tuple(sorted(mute)), int(loops))
+    with _AUDIO_LOCK:
+        hit = _AUDIO_CACHE.get(key)
+        if hit is not None:
+            _AUDIO_ORDER.remove(key)
+            _AUDIO_ORDER.append(key)
+            return hit
+    render, _info = render_audio(source, mute=mute, loops=loops)
+    import io
+    import wave as wave_mod
+    buffer = io.BytesIO()
+    with wave_mod.open(buffer, "wb") as out:
+        out.setnchannels(render.channels)
+        out.setsampwidth(2)
+        out.setframerate(render.rate)
+        out.writeframes(render.samples)
+    data = buffer.getvalue()
+    with _AUDIO_LOCK:
+        _AUDIO_CACHE[key] = data
+        _AUDIO_ORDER.append(key)
+        held = sum(len(v) for v in _AUDIO_CACHE.values())
+        while held > AUDIO_CACHE_BYTES and len(_AUDIO_ORDER) > 1:
+            oldest = _AUDIO_ORDER.pop(0)
+            held -= len(_AUDIO_CACHE.pop(oldest, b""))
+    return data
+
+
 # ------------------------------------------------------------------ export
 EXPORT_FORMATS = {
     "wav": ("audio/wav", ".wav", "lossless listening"),
@@ -1063,6 +1106,72 @@ def export_bytes(source, fmt, loops=1, solo=None):
 class Handler(BaseHTTPRequestHandler):
     server_version = "NMTStudio/1.0"
 
+    def _send_media(self, data, content_type):
+        """Audio, with BYTE RANGES honoured.
+
+        HMP-5.5-R2 WP A. A media element seeks by asking for a byte range. A
+        server that answers 200 with the whole body to every request leaves
+        the element unable to seek past what it happens to have buffered: it
+        re-requests from zero, arrives at the start, and a handler that seeks
+        on every `canplay` then does it again -- which is precisely the loop
+        that made the region audition sit at bar 1 forever.
+
+        So ranges are answered properly. It is twenty lines, it is what every
+        audio client expects, and the alternative is a client-side workaround
+        for a server that is simply wrong.
+        """
+        total = len(data)
+        header = self.headers.get("Range") or ""
+        start, end = 0, total - 1
+        partial = False
+        if header.startswith("bytes="):
+            spec = header[6:].split(",")[0].strip()
+            try:
+                first, _, last = spec.partition("-")
+                if first == "":                     # bytes=-N, the last N
+                    start = max(0, total - int(last))
+                else:
+                    start = int(first)
+                    if last:
+                        end = min(total - 1, int(last))
+                partial = start <= end < total
+            except ValueError:
+                partial = False
+            if not partial or start >= total:
+                # An unsatisfiable range is a 416 with the real length, not a
+                # silent whole-body reply that the client cannot interpret.
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % total)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+        body = data[start:end + 1] if partial else data
+        self.send_response(206 if partial else 200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(len(body)))
+        if partial:
+            self.send_header("Content-Range",
+                             "bytes %d-%d/%d" % (start, end, total))
+        self.end_headers()
+        if self.command != "HEAD":
+            self._write_body(body)
+
+    def _write_body(self, body):
+        """Write a response body, tolerating a client that walked away.
+
+        HMP-5.5-R2 WP C asked for server-side exceptions. This is the one that
+        was there: a media element routinely CANCELS a request -- Chrome opens
+        one, learns the length, aborts it and re-asks with a byte range -- and
+        every cancellation raised BrokenPipeError out of `wfile.write`,
+        printing a traceback and taking the connection's thread down with it.
+        It is not an error. It is what media clients do.
+        """
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+
     def log_message(self, fmt, *args):          # quieter console
         return
 
@@ -1078,7 +1187,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
                          "default-src 'self' 'unsafe-inline' data: blob:")
         self.end_headers()
-        self.wfile.write(body)
+        self._write_body(body)
 
     # Routes that WRITE. A GET that writes is still a write, and
     # /api/famistudio-export creates a file, so it is covered too.
@@ -1185,10 +1294,16 @@ class Handler(BaseHTTPRequestHandler):
                 # The header that makes a browser SAVE rather than play it.
                 self.send_header("Content-Disposition",
                                  'attachment; filename="%s"' % filename)
+                # HMP-5.5-R2 WP C. The page downloads through `fetch` and must
+                # name the file itself; parsing Content-Disposition in
+                # JavaScript is error-prone and this is unambiguous.
+                self.send_header("X-NMT-Filename", filename)
+                self.send_header("Access-Control-Expose-Headers",
+                                 "X-NMT-Filename, X-NMT-Note")
                 if notes:
                     self.send_header("X-NMT-Note", " | ".join(notes))
                 self.end_headers()
-                return self.wfile.write(data)
+                return self._write_body(data)
             if route == "/api/export-formats":
                 return self._send(200, {
                     "formats": {k: {"content_type": v[0], "suffix": v[1],
@@ -1224,21 +1339,13 @@ class Handler(BaseHTTPRequestHandler):
                     out.setsampwidth(2)
                     out.setframerate(first.rate)
                     out.writeframes(first.samples + gap + second.samples)
-                return self._send(200, buffer.getvalue(), "audio/wav")
+                return self._send_media(buffer.getvalue(), "audio/wav")
             if route == "/api/audio":
                 mute = [c for c in query.get("mute", [""])[0].split(",") if c]
                 loops = max(1, min(8, int(query.get("loops", ["1"])[0])))
-                render, info = render_audio(query["src"][0], mute=mute,
-                                            loops=loops)
-                import io
-                import wave as wave_mod
-                buffer = io.BytesIO()
-                with wave_mod.open(buffer, "wb") as out:
-                    out.setnchannels(render.channels)
-                    out.setsampwidth(2)
-                    out.setframerate(render.rate)
-                    out.writeframes(render.samples)
-                return self._send(200, buffer.getvalue(), "audio/wav")
+                return self._send_media(
+                    audio_wav(query["src"][0], mute=mute, loops=loops),
+                    "audio/wav")
             return self._send(404, {"error": "no such route", "route": route})
         except ImportRejected as exc:
             return self._send(400, {"error": exc.reason,
@@ -1352,8 +1459,9 @@ PAGE = """<!DOCTYPE html>
    background:#131620;border-radius:3px}
  .n{position:absolute;height:7px;border-radius:2px;top:50%;
     transform:translateY(-50%)}
- .playhead{position:absolute;top:0;bottom:0;width:1px;background:#fff;
-   opacity:.8}
+ .playhead{position:absolute;top:-3px;bottom:-3px;width:3px;
+   background:#fff;box-shadow:0 0 6px 2px rgba(255,255,255,.55);
+   border-radius:2px;z-index:4;pointer-events:none}
  .lane.focus .bars{background:#1b2130;box-shadow:0 0 0 1px var(--p1)}
  .lane.focus .name{color:var(--ink)}
  .n.hit{height:13px;outline:2px solid #fff;z-index:3}
@@ -1413,7 +1521,7 @@ const COLOUR = {pulse1:'var(--p1)',pulse2:'var(--p2)',triangle:'var(--tri)',
                 noise:'var(--noi)'};
 const CHANNELS = ['pulse1','pulse2','triangle','noise'];
 let current=null, info=null, muted=new Set(), soloed=null, tab='arrange',
-    audio=null, compareWith=null;
+    compareWith=null;
 // HMP-5.5-R1 WP B. Where a finding sent us, and the bar index needed to turn
 // its bar into a region. `navTarget` names the composition it belongs to, so
 // a finding reached from the comparison view navigates to the RIGHT score
@@ -1500,6 +1608,7 @@ function draw(){
         c==='pulse1'?'Pulse 1':c==='pulse2'?'Pulse 2':
         c==='triangle'?'Triangle':'Noise'}</button>`).join('')}
      <button class="act" id="clear">All channels</button>
+     <span class="tag" id="cursortime"></span>
    </div>
    <div class="row" id="exportrow">
      <span class="tag">Export</span>
@@ -1527,20 +1636,9 @@ function draw(){
     };
     b.title='click to mute, shift-click to solo';
   });
-  w.querySelectorAll('[data-x]').forEach(b2=>b2.onclick=()=>{
-    const loops = $('#loops') ? $('#loops').value : 1;
-    const solo = soloed ? '&solo='+soloed : '';
-    const url='/api/export?src='+encodeURIComponent(current)+
-      '&format='+b2.dataset.x+'&loops='+loops+solo;
-    // A download, not a navigation: the server sets Content-Disposition and
-    // the browser saves it wherever the Executive's downloads go.
-    const a2=document.createElement('a'); a2.href=url; a2.download='';
-    document.body.appendChild(a2); a2.click(); a2.remove();
-    $('#xnote').textContent = (b2.dataset.x==='wav'||b2.dataset.x==='mp3')
-      ? (soloed? 'downloading '+soloed+' only \u2014 an audition artifact'
-               : 'downloading '+loops+' loop(s) of the full arrangement')
-      : 'downloading\u2026';
-  });
+  w.querySelectorAll('[data-x]').forEach(b2=>
+    b2.onclick=()=>exportAs(b2.dataset.x));
+  reattachAudio();
   if(tab==='arrange') drawArrange();
   if(tab==='instruments') drawInstruments();
   if(tab==='analysis') drawAnalysis();
@@ -1601,35 +1699,31 @@ function auditionRegion(where, t){
   const lead = Math.min(region.start, Math.round(2*NTSC_FPS));
   const from = (region.start - lead)/NTSC_FPS;
   const to = (region.end + Math.round(NTSC_FPS))/NTSC_FPS;
-  stop();
-  const host = $(where);
-  host.innerHTML = '<p class="tag">rendering the whole composition, then '+
-    'listening from bar '+t.bar+'…</p>';
-  const url = '/api/audio?src='+encodeURIComponent(t.src||current)+
-    '&mute='+muteList().join(',')+'&loops=1';
-  audio = new Audio(url);
-  audio.addEventListener('canplay', ()=>{
-    host.innerHTML='';
-    host.appendChild(audio); audio.controls=true;
-    const note=document.createElement('p'); note.className='tag';
-    note.textContent='playing from '+from.toFixed(2)+'s to '+to.toFixed(2)+
-      's. The render starts at the beginning of the piece, so every envelope '+
-      'and instrument is in the state real playback would put it in; only '+
-      'the listening starts here.';
-    host.appendChild(note);
-    try{ audio.currentTime = from; }catch(e){}
-    audio.play().catch(()=>{});
+  startAudio({
+    host: where,
+    url: '/api/audio?src='+encodeURIComponent(t.src||current)+
+         '&mute='+muteList().join(',')+'&loops=1',
+    from: from, to: to,
+    pending: 'rendering the whole composition, then listening from bar '+
+             t.bar+'\u2026',
+    ready: 'playing from '+from.toFixed(2)+'s to '+to.toFixed(2)+
+           's. The render starts at the beginning of the piece, so every '+
+           'envelope and instrument is in the state real playback would put '+
+           'it in; only the listening starts here.',
   });
-  audio.addEventListener('timeupdate', ()=>{
-    if(audio && audio.currentTime >= to) audio.pause();
-  });
-  audio.addEventListener('error', ()=>{
-    host.innerHTML='<p class="bad">the server could not render this audio. '+
-      'Is the playback backend built? <code>make gme</code></p>';
-  });
+  status('auditioning bar '+t.bar);
 }
 
 function drawArrange(){
+  // The cursor reads better in BARS than in frames, and the bar index comes
+  // from the analysis endpoint. Fetched once per composition, in the
+  // background: the roll is drawn immediately either way.
+  if(navBarsFor !== current){
+    api('/api/analysis?src='+encodeURIComponent(current)).then(a=>{
+      navBars = a.bars || []; navBarsFor = current;
+      if(audio) paintCursor(audio.currentTime);
+    }).catch(()=>{});
+  }
   const t=info.timeline, L=t.length_frames;
   const nav = (navTarget && (navTarget.src||current)===current) ? navTarget
                                                                 : null;
@@ -1669,7 +1763,8 @@ function drawArrange(){
         <div class="lane"><div class="name">${
           c==='pulse1'?'Pulse 1':c==='pulse2'?'Pulse 2':
           c==='triangle'?'Triangle':'Noise'}</div>
-          <div class="bars" data-lane="${c}"></div></div>`).join('')}
+          <div class="bars" data-lane="${c}"><div class="playhead"
+            style="display:none"></div></div></div>`).join('')}
       <div class="tag">loop point at frame ${t.loop_frame}${
         t.phrases.length? ' \u00b7 '+t.phrases.length+' reusable phrase(s)':''}</div>
     </div>`;
@@ -1716,6 +1811,10 @@ function drawArrange(){
     $('#navclear').onclick = clearNav;
     $('#navplay').onclick = () => auditionRegion('#navplayer', nav);
   }
+  // Opening this tab mid-playback must not lose the cursor: the roll was
+  // just rebuilt, so the line is painted again at wherever the audio is.
+  if(audio && !audio.paused) startCursor(audioSession);
+  else if(audio) paintCursor(audio.currentTime);
 }
 
 async function drawInstruments(){
@@ -2143,44 +2242,317 @@ async function drawCompare(){
     $('#pa').onclick=()=>playInto('#abplayer',current);
     $('#pb').onclick=()=>playInto('#abplayer',compareWith);
     $('#pab').onclick=()=>{
-      stop();
       const loops=$('#loops')?$('#loops').value:1;
-      const host=$('#abplayer');
-      host.innerHTML='<p class="tag">rendering both\u2026</p>';
-      audio=new Audio('/api/ab?a='+encodeURIComponent(current)+
-        '&b='+encodeURIComponent(compareWith)+'&loops='+loops);
-      audio.addEventListener('canplay',()=>{host.innerHTML='';
-        host.appendChild(audio);audio.controls=true;
-        const n=document.createElement('p');n.className='tag';
-        n.textContent='A, then a short gap, then B. This combined file is an '+
-          'audition artifact \u2014 it is not either composition\u2019s audio.';
-        host.appendChild(n);});
-      audio.addEventListener('error',()=>{host.innerHTML=
-        '<p class="bad">could not render both</p>';});
-      audio.play().catch(()=>{});
+      startAudio({
+        host: '#abplayer',
+        url: '/api/ab?a='+encodeURIComponent(current)+
+             '&b='+encodeURIComponent(compareWith)+'&loops='+loops,
+        pending: 'rendering both\u2026',
+        ready: 'A, then a short gap, then B. This combined file is an '+
+               'audition artifact \u2014 it is not either composition\u2019s '+
+               'audio.',
+      });
     };
   };
 }
 
-function stop(){ if(audio){ audio.pause(); audio=null; } }
+// ----------------------------------------------------- one media session
+// HMP-5.5-R2 WP A. THE DEFECT THIS REPLACES, measured before it was fixed:
+// the region audition set `currentTime` inside a `canplay` handler, and a
+// seek makes `canplay` fire again. Each firing rebuilt the player's DOM and
+// seeked back to the start, so the element never advanced past bar 1 and the
+// loop ran about 140 times a second -- 1,511 canplay/seek/timeupdate cycles
+// in twelve seconds, `currentTime` pinned at 0.000, `play` never once fired.
+// Both engines reproduced it.
+//
+// The rules that replace it:
+//   * ONE session at a time, identified by a token. Every handler checks the
+//     token, so a handler belonging to a cancelled audition can never touch
+//     the element of the next one.
+//   * Listeners are bound to an AbortController and ABORTED on teardown, so
+//     a stale handler is not merely ignored, it is gone.
+//   * The seek happens EXACTLY ONCE, from `loadedmetadata`, guarded by a
+//     flag, and playback begins from `seeked` -- never from `canplay`.
+//   * The DOM is built ONCE, up front, before anything loads. No handler
+//     rebuilds it, so no handler can reset the element it is holding.
+//   * A failure is SHOWN. `play()` rejections and media errors become a
+//     sentence in the interface instead of an empty catch block.
+let audio=null, audioCtl=null, audioSession=0;
+let audioHost=null, audioNote=null;
+let cursorRaf=0, cursorToken=0, cursorSeconds=0, cursorRegion=null;
+
+function teardownAudio(){
+  stopCursor();
+  audioHost = null; audioNote = null;
+  if(audioCtl){ audioCtl.abort(); audioCtl=null; }
+  const el=audio; audio=null;
+  if(el){
+    try{ el.pause(); }catch(e){}
+    // Dropping the source releases the decoded buffer. A rendered WAV is
+    // twelve megabytes and leaving several of them attached to detached
+    // elements is how a browser runs out of memory.
+    try{ el.removeAttribute('src'); el.load(); }catch(e){}
+    if(el.parentNode) el.parentNode.removeChild(el);
+  }
+}
+
+function stop(){
+  audioSession++;
+  teardownAudio();
+  cursorRegion=null;
+  paintCursor(null);
+}
+
+function startAudio(opts){
+  const token = ++audioSession;        // cancels every earlier session
+  teardownAudio();
+  const ctl = new AbortController(); audioCtl = ctl;
+  const on = (el,type,fn)=>el.addEventListener(type,fn,{signal:ctl.signal});
+  const host = $(opts.host);
+  if(!host){ status('nowhere to put the player', true); return null; }
+  host.innerHTML='';
+  const el = document.createElement('audio');
+  el.controls = true; el.preload = 'auto';
+  const note = document.createElement('p'); note.className='tag';
+  note.textContent = opts.pending || 'rendering\u2026';
+  host.appendChild(el); host.appendChild(note);
+  audio = el; audioHost = opts.host; audioNote = note;
+  cursorRegion = (opts.from!=null && opts.to!=null)
+    ? {from: opts.from, to: opts.to} : null;
+  let seeked=false, began=false;
+  const fail = (why)=>{
+    if(token!==audioSession) return;
+    note.className='bad';
+    note.textContent = why;
+    status(why, true);
+  };
+  const begin = ()=>{
+    if(token!==audioSession || began) return;
+    began = true;
+    note.className='tag';
+    note.textContent = opts.ready || '';
+    const started = el.play();
+    if(started && started.catch){
+      started.catch(err=>fail('playback was refused by the browser: '+
+        (err && err.message ? err.message : err)));
+    }
+  };
+  on(el,'loadedmetadata',()=>{
+    if(token!==audioSession) return;
+    if(opts.from > 0){
+      if(seeked) return;
+      seeked = true;                   // EXACTLY ONCE per audition request
+      try{ el.currentTime = opts.from; }
+      catch(err){ fail('could not seek to the region: '+err.message); }
+    } else {
+      begin();
+    }
+  });
+  on(el,'seeked',()=>{
+    if(token!==audioSession) return;
+    if(opts.from > 0 && !began){ begin(); }
+    if(el.paused) paintCursor(el.currentTime);   // follow a manual seek
+  });
+  if(opts.to != null){
+    on(el,'timeupdate',()=>{
+      if(token!==audioSession) return;
+      if(el.currentTime >= opts.to && !el.paused){
+        el.pause();                    // PAUSE, never seek: a seek here is
+        note.textContent = (opts.ready || '') +
+          ' \u2014 reached the end of the region at '+opts.to.toFixed(2)+'s';
+      }                                // what produced the original loop
+    });
+  }
+  on(el,'play',()=>{ if(token===audioSession) startCursor(token); });
+  on(el,'playing',()=>{ if(token===audioSession) startCursor(token); });
+  on(el,'pause',()=>{ if(token===audioSession){ stopCursor();
+                       paintCursor(el.currentTime); } });
+  on(el,'ended',()=>{ if(token===audioSession){ stopCursor();
+                       paintCursor(el.currentTime); } });
+  on(el,'error',()=>{
+    const code = el.error ? el.error.code : 0;
+    fail('the audio could not be played (media error '+code+'). The server '+
+         'may not have rendered it \u2014 is the playback backend built? '+
+         'Run make gme.');
+  });
+  el.src = opts.url;
+  el.load();
+  return el;
+}
+
+// ------------------------------------------------- WP C: exporting a file
+// WHAT THIS REPLACES. The export was an anchor pointed at `/api/export` with
+// an empty `download` attribute, clicked and removed. Three things follow
+// from that, and the Executive met all three in Chrome: the browser decides
+// what the click means, so a `text/plain` response can be NAVIGATED to rather
+// than saved and the session goes with it; an HTTP error arrives as a blank
+// page or a silent nothing because no code ever looks at the status; and
+// nothing bounds how many exports are in flight, so a click repeated while a
+// multi-megabyte render is still being produced starts another one.
+//
+// So an export is now: ONE at a time, fetched so the status can be read,
+// named by the server in a header of its own, handed to the browser as a blob
+// the page revokes afterwards, and reported -- success or failure -- in a
+// sentence. Nothing navigates, and playback is not touched.
+let exporting = false;
+
+async function exportAs(fmt){
+  const note = $('#xnote');
+  if(exporting){
+    if(note) note.textContent = 'an export is already running \u2014 '+
+      'waiting for it to finish';
+    return;
+  }
+  exporting = true;
+  const buttons = document.querySelectorAll('[data-x]');
+  buttons.forEach(b=>{ b.disabled = true; });
+  const loops = $('#loops') ? $('#loops').value : 1;
+  const solo = soloed ? '&solo='+soloed : '';
+  if(note) note.textContent = 'exporting '+fmt+'\u2026'+
+    (fmt==='wav'||fmt==='mp3'
+      ? ' ('+(soloed? soloed+' only, an audition artifact'
+                    : loops+' loop(s) of the full arrangement')+')' : '');
+  let href = null;
+  try{
+    const url='/api/export?src='+encodeURIComponent(current)+
+      '&format='+encodeURIComponent(fmt)+'&loops='+loops+solo;
+    const reply = await fetch(url, {cache:'no-store'});
+    if(!reply.ok){
+      let detail = 'HTTP '+reply.status;
+      try{
+        const body = await reply.json();
+        detail = (body.error||detail)+(body.action? ' \u2014 '+body.action:'');
+      }catch(e){}
+      throw new Error(detail);
+    }
+    const name = reply.headers.get('X-NMT-Filename') ||
+      (current.split('/').pop().replace(/[.][^.]*$/, '')+'.'+fmt);
+    const blob = await reply.blob();
+    if(!blob.size) throw new Error('the server returned an empty file');
+    href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href; link.download = name; link.rel = 'noopener';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    if(note) note.textContent = 'downloaded '+name+' \u2014 '+
+      Math.max(1, Math.round(blob.size/1024))+' kB'+
+      (reply.headers.get('X-NMT-Note')
+        ? ' \u00b7 '+reply.headers.get('X-NMT-Note') : '');
+    status('exported '+name);
+  }catch(err){
+    const why = 'export failed: '+(err && err.message ? err.message : err);
+    if(note) note.textContent = why;
+    status(why, true);
+  }finally{
+    // An object URL holds the blob's bytes until it is revoked. A WAV is
+    // twelve megabytes; several unreleased ones is a browser running out of
+    // memory, which is the failure mode this whole work package is about.
+    if(href) setTimeout(()=>URL.revokeObjectURL(href), 20000);
+    exporting = false;
+    document.querySelectorAll('[data-x]').forEach(b=>{ b.disabled = false; });
+  }
+}
+
+// A REDRAW MUST NOT KILL PLAYBACK. `draw()` rebuilds the whole working area,
+// including the element the player sits in, so switching tabs while something
+// was playing detached the audio element: the sound carried on in a node that
+// was no longer in the document, the controls vanished, and the cursor had
+// nothing to draw on. Measured in Chrome -- `document.contains(audio)` false
+// one second after pressing Play, because opening a tab had redrawn around
+// it. So the live element is MOVED into the newly built host rather than
+// abandoned, and if its own host is gone -- an audition's player lives in the
+// findings list, which the Arrangement tab does not have -- it falls back to
+// the transport row, which always exists.
+function reattachAudio(){
+  if(!audio) return;
+  let host = audioHost ? $(audioHost) : null;
+  if(!host){ host = $('#player'); audioHost = '#player'; }
+  if(!host || audio.parentNode === host) return;
+  host.innerHTML = '';
+  host.appendChild(audio);
+  if(audioNote) host.appendChild(audioNote);
+}
+
+// ------------------------------------------- WP B: the playback cursor
+// A moving line is the only thing in this interface that answers "where am I
+// in the music". It is driven by the audio element's OWN clock, not by a
+// timer counting from when play was pressed: a timer and the audio drift
+// apart within seconds, and then the line is confidently wrong.
+function startCursor(token){
+  if(cursorRaf && cursorToken===token) return;   // never two loops at once
+  stopCursor();
+  cursorToken = token;
+  const step = ()=>{
+    if(token!==audioSession || !audio){ cursorRaf=0; return; }
+    paintCursor(audio.currentTime);
+    cursorRaf = requestAnimationFrame(step);
+  };
+  cursorRaf = requestAnimationFrame(step);
+}
+
+function stopCursor(){
+  if(cursorRaf){ cancelAnimationFrame(cursorRaf); cursorRaf=0; }
+}
+
+// Audio time -> the frame now sounding. Past the end of the piece the render
+// is in its repeat, so the position folds back to the LOOP TARGET rather than
+// to zero -- a composition whose loop point is bar 9 does not restart at bar
+// 1, and a cursor that said it did would be describing different music.
+function frameOfTime(seconds){
+  const t = info && info.timeline ? info.timeline : null;
+  if(!t || !t.length_frames) return null;
+  let frame = seconds * NTSC_FPS;
+  const loopAt = t.loop_frame || 0;
+  const span = Math.max(1, t.length_frames - loopAt);
+  if(frame >= t.length_frames){
+    frame = loopAt + ((frame - t.length_frames) % span);
+  }
+  return frame;
+}
+
+function paintCursor(seconds){
+  const t = info && info.timeline ? info.timeline : null;
+  const heads = document.querySelectorAll('.playhead');
+  const readout = $('#cursortime');
+  if(seconds==null || !t || !t.length_frames){
+    heads.forEach(h=>{ h.style.display='none'; });
+    if(readout) readout.textContent='';
+    cursorSeconds = 0;
+    return;
+  }
+  cursorSeconds = seconds;
+  const frame = frameOfTime(seconds);
+  const pct = Math.max(0, Math.min(100, 100*frame/t.length_frames));
+  heads.forEach(h=>{ h.style.display='block'; h.style.left = pct+'%'; });
+  if(readout){
+    const bar = barOfFrame(frame);
+    readout.textContent = seconds.toFixed(2)+'s \u00b7 frame '+
+      Math.round(frame)+(bar? ' \u00b7 bar '+bar : '')+
+      (cursorRegion? ' \u00b7 region '+cursorRegion.from.toFixed(1)+
+         '\u2013'+cursorRegion.to.toFixed(1)+'s' : '');
+  }
+}
+
+function barOfFrame(frame){
+  let found = null;
+  for(const row of navBars){
+    if(row.frame <= frame) found = row.bar; else break;
+  }
+  return found;
+}
 
 function playInto(where, src){
-  stop();
   const loops = $('#loops') ? $('#loops').value : 1;
-  const url='/api/audio?src='+encodeURIComponent(src)+
-    '&mute='+muteList().join(',')+'&loops='+loops;
-  const host=$(where); host.innerHTML='<p class="tag">rendering\u2026</p>';
-  audio=new Audio(url);
-  audio.addEventListener('canplay',()=>{
-    host.innerHTML=''; host.appendChild(audio); audio.controls=true;
-    status('playing '+src.split('/').pop());
+  startAudio({
+    host: where,
+    url: '/api/audio?src='+encodeURIComponent(src)+
+         '&mute='+muteList().join(',')+'&loops='+loops,
+    pending: 'rendering '+src.split('/').pop()+'\u2026',
+    ready: 'playing '+src.split('/').pop()+', '+loops+' loop(s)',
   });
-  audio.addEventListener('error',()=>{
-    host.innerHTML='<p class="bad">the server could not render this audio. '+
-      'Is the playback backend built? <code>make gme</code></p>';
-    status('render failed',true);
-  });
-  audio.play().catch(()=>{});
+  status('rendering '+src.split('/').pop()+'\u2026');
 }
 
 async function sendFiles(files, overwrite){
