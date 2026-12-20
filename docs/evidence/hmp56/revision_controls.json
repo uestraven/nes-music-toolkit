@@ -1,0 +1,130 @@
+{
+  "controls": 15,
+  "discriminating": 15,
+  "failed": 0,
+  "results": [
+    {
+      "id": "RC-01",
+      "description": "identical compositions report no musical differences",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "the same composition against itself: 0 audible difference(s), 3 bar(s) identical of 3 paired"
+    },
+    {
+      "id": "RC-02",
+      "description": "a single changed pitch is localized",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "bar 3 beat 1 on pulse1: C5 -> D5"
+    },
+    {
+      "id": "RC-03",
+      "description": "a changed note duration is localized",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "bar 1 beat 4 on pulse1: G5 for 1 quarter -> G5 for 1/8 note (2 occurrence(s), the pattern is played twice)"
+    },
+    {
+      "id": "RC-04",
+      "description": "an octave change is identified as one",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "bar 1 beat 3 on pulse1: E5 -> E6, reported as an octave change and not as a new pitch (0 plain pitch change(s) reported)"
+    },
+    {
+      "id": "RC-05",
+      "description": "added and removed notes are distinguished",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the added-note fixture reports 2 addition(s) and the removed-note fixture 2 removal(s), with no category crossing over (bar 1 beat 3.5 / bar 1 beat 3)"
+    },
+    {
+      "id": "RC-06",
+      "description": "an instrument envelope revision is detected",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "instrument 'rc.lead' has a different volume envelope; no note moved, so nothing is reported as a musical event change (0 event difference(s))"
+    },
+    {
+      "id": "RC-07",
+      "description": "equivalent notation produces no false difference",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "renamed pattern, rewritten comments and a phrase written out instead of called: 0 audible difference(s), 3 bar(s) identical"
+    },
+    {
+      "id": "RC-08",
+      "description": "a repeated phrase edit identifies all occurrences",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "one edit at line 13 of pattern 'phrase', heard in bars [1, 2] -- reported as 2 occurrence(s) of ONE modification rather than 2 unrelated edits"
+    },
+    {
+      "id": "RC-09",
+      "description": "a relocated section is recognized",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "an introductory bar moves the body by one bar: shift +1, confidence high, 3 bar(s) identical of 3 paired, and 0 note-level difference(s) -- the relocation is structural, not a rewrite"
+    },
+    {
+      "id": "RC-10",
+      "description": "a non-zero loop point is mapped correctly",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "loop frame 0 maps to bar 1, and frame 120 to bar 2; loop-relative alignment therefore pairs them at +1 bar(s)"
+    },
+    {
+      "id": "RC-11",
+      "description": "unrelated compositions refuse automatic alignment",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "refused: 0% agreement with a 0-point margin, reported as inconclusive; a manual anchor is still accepted and says no search was performed"
+    },
+    {
+      "id": "RC-12",
+      "description": "different tempos remain musically unaltered",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "120 BPM -> 90 BPM, reported as a tempo change; the transport contains no playbackRate, detune or pitch preservation, so neither candidate is altered to make them line up"
+    },
+    {
+      "id": "RC-20",
+      "description": "a stale source or instrument cache is invalidated",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "editing one envelope in an imported library changed the dependency identity and the compiled identity, and restoring the library restored both"
+    },
+    {
+      "id": "RC-29",
+      "description": "comparison consumes no NES runtime resources",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "both candidates emit byte-identical data after a full comparison (1444 and 1435 bytes); the comparison adds 0 bytes of PRG, CHR, RAM or zero page and 0 runtime cycles"
+    },
+    {
+      "id": "RC-30",
+      "description": "original source preservation is maintained",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "aligning, comparing, gridding and identifying two candidates left all 3 watched source(s) byte-identical"
+    }
+  ],
+  "verified_elsewhere": {
+    "RC-13": "BR-23",
+    "RC-14": "BR-24",
+    "RC-15": "BR-25",
+    "RC-16": "BR-26",
+    "RC-17": "WP F",
+    "RC-18": "WP F",
+    "RC-19": "WP F",
+    "RC-21": "WP H",
+    "RC-22": "WP G",
+    "RC-23": "WP G",
+    "RC-24": "WP I",
+    "RC-25": "WP I",
+    "RC-26": "WP I",
+    "RC-27": "WP G / WP I",
+    "RC-28": "BR-17"
+  },
+  "note": "Each control names the finding it expects. The acceptance controls are the ones that keep the rest honest: RC-07 proves a renamed pattern is not a musical change and RC-11 proves an alignment is refused rather than invented."
+}

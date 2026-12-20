@@ -1,0 +1,10 @@
+BR-21   VERIFIED  a revision comparison loads with an authored harmonic grid 64 cells in 7 group(s), aligned by 'musical position +4 bar(s)', authorities {'auth-am
+BR-22   VERIFIED  prepared comparison playback advances          prepared in 3885 ms, started in 0 ms; position read [1.532, 3.03, 4.542, 6.022]
+BR-23   VERIFIED  switching changes the heard revision and holds position a -> b in 0 ms; position 1.0297 -> 1.0994 (+0.0697 s, no jump); gains {'a': 0, 'b': 1}
+BR-24   VERIFIED  rapid switching produces no overlapping playback after twelve switches: 2 live source(s), gains {'a': 1, 'b': 0} summing to 1.000, stil
+BR-25   VERIFIED  comparison pause and resume preserve the position paused at 1.0413, still 1.0413 after 2.5 s, resumed to 3.0753
+BR-26   VERIFIED  the grid cursor follows the playing revision   the reported bar went [1, 2, 3, 3] and the grid marked it on both sides each time (['a
+BR-27   VERIFIED  clicking a bar auditions from that bar         clicked bar 20; playback reports bar 20 at 47.019 s and is playing True
+BR-28   VERIFIED  comparison stop leaves nothing playing         after Stop: playing False, 0 live source(s), position 0.000 and still 0.000 two second
+BR-29   VERIFIED  beat and measure switching land on the boundary the next beat lands 0.00000 s off its boundary and the next measure 0.00000 s off its 
+BR-30   VERIFIED  repeated comparison loads remain stable        three prepared comparisons in one session: 2 live source(s), still playing, browser al
