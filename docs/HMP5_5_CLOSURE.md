@@ -92,9 +92,15 @@ compares the emitted assembly: byte-identical.
 | cache invalidation covers all relevant dependencies | composition, instrument libraries (including directory imports), specification, **and the analyzer modules** |
 | NMT Studio playback remains responsive | analysis endpoint returns in 0.006–0.07 s |
 
-**Unverified target:** audio-assisted analysis is implemented to run separately
-from score inspection, but its wall-clock cost has not been measured across the
-repertoire — only on single compositions. Disclosed per §6.
+**Audio-assisted analysis**, which §6 permits to run separately from immediate
+score inspection: **0.78 s to 1.15 s** per arrangement for the full isolated
+per-channel render and energy measurement, measured on the three MUS-001-B
+arrangements. Record: `docs/evidence/hmp55/audio_performance.json`.
+
+It is reported separately from the score-only figure on purpose. Score analysis
+is what a composer runs constantly and audio analysis is what they run when they
+want balance measured, and collapsing the two into one number would hide which
+is which.
 
 ---
 
@@ -223,8 +229,7 @@ classification.
    unverified, and the report says so.
 9. **No emotional or aesthetic conclusion is drawn** — §H.3.
 10. **Calibrated against 26 compositions**, which is a small corpus.
-11. **Audio-assisted analysis performance is unmeasured** across the repertoire.
-12. **The MUS-001-B specifications are PROPOSED**, derived by engineering from
+11. **The MUS-001-B specifications are PROPOSED**, derived by engineering from
     the arrangements' headers, and await confirmation.
 
 ---

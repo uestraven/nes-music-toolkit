@@ -1,0 +1,225 @@
+{
+  "milestone": "HMP-5.5 musical structure analysis",
+  "revision": "c11471e8683a7593d6cd81bdf77cd4b05d042a14",
+  "baseline": "7cb337a, tag hmp5-r2.1-complete",
+  "branch": "hmp5-r2-instrument-initialization",
+  "commits": [
+    "c11471e HMP-5.5 section 9: the seven documentation deliverables",
+    "e9fcf6a HMP-5.5 WP K: thirty discriminating controls, and four gaps they found",
+    "e7c19bb HMP-5.5 WP J and WP L: the analyzer in the tools, and the Watermill study",
+    "3e4a988 HMP-5.5 WP H and WP I: progressions, arrangement balance, CPU correlation",
+    "81c601e HMP-5.5 WP F and WP G: musical time, metadata, and motif identity",
+    "2c7442c HMP-5.5 WP E: loop and section transition analysis",
+    "9240aae HMP-5.5 WP D: register, accompaniment consistency and the NES timer",
+    "e19bb99 HMP-5.5 WP C: findings vocabulary, voice leading, suspensions, cadences",
+    "5522d7d HMP-5.5 WP A and WP B: intent specification, chords, chord-tone reading",
+    "0101cfa HMP-5.5 WP A foundation: authored-time analysis representation"
+  ],
+  "preservation": {
+    "approved_sources": {
+      "mus001_01_periodI": {
+        "path": "music/mus001_01_periodI.nmt",
+        "sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68",
+        "bytes": 9123,
+        "note": "approved MUS-001-B source, unmodified",
+        "matches_delivered_package": true,
+        "delivered_sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68"
+      },
+      "mus001_02_periodII": {
+        "path": "music/mus001_02_periodII.nmt",
+        "sha256": "f50f32dca278813172f2aec145800e3caa5873fb23bcd7abb74bda421189c736",
+        "bytes": 9917,
+        "note": "approved MUS-001-B source, unmodified",
+        "matches_delivered_package": true,
+        "delivered_sha256": "f50f32dca278813172f2aec145800e3caa5873fb23bcd7abb74bda421189c736"
+      },
+      "mus001_03_periodIII": {
+        "path": "music/mus001_03_periodIII.nmt",
+        "sha256": "c6b1bc00d7e61c4df1576daeb49a384ee24aa484134f2674024b99e6c8ac6b50",
+        "bytes": 7804,
+        "note": "approved MUS-001-B source, unmodified",
+        "matches_delivered_package": true,
+        "delivered_sha256": "c6b1bc00d7e61c4df1576daeb49a384ee24aa484134f2674024b99e6c8ac6b50"
+      }
+    },
+    "all_approved_sources_match_delivery": true,
+    "instrument_libraries": [
+      {
+        "path": "instruments/noise.nmtinst",
+        "sha256": "4a34da2c783e7a72b0d10fdfa3edde8888d301917cf02fafd30c10cd428cd362",
+        "bytes": 5953,
+        "note": "instrument library, unmodified"
+      },
+      {
+        "path": "instruments/pulse.nmtinst",
+        "sha256": "9caebf3824e01d4665d735b27e955310cee180cae9e00938b2e2cd565e0618f7",
+        "bytes": 8366,
+        "note": "instrument library, unmodified"
+      },
+      {
+        "path": "instruments/triangle.nmtinst",
+        "sha256": "30f03919c2fad52f37f279f1a940f34867e8a8c78b3ea3646095063faa7269ce",
+        "bytes": 4493,
+        "note": "instrument library, unmodified"
+      }
+    ],
+    "restoration_candidate": {
+      "path": "music/mus001_01_periodI_intro_candidate.nmt",
+      "sha256": "44afbe7c28e8042c3e00f55387e7bb6e6d2338297d8c34f3434952644e9f797a",
+      "bytes": 7088,
+      "note": "restoration candidate: separate asset, technically qualified, artistically unaccepted"
+    },
+    "analysis_specifications": [
+      {
+        "path": "music/demo_dungeon.nmtanalysis.json",
+        "sha256": "c7da399b2e4d5a39cdc5c107067b51c6ac52d3cfe0cebe3ecdfa42d98d465fd2",
+        "bytes": 1376,
+        "note": "PROPOSED analysis specification, awaiting confirmation"
+      },
+      {
+        "path": "music/mus001_01_periodI.nmtanalysis.json",
+        "sha256": "d8b5120b7f5de27542b6b7ae116a58d7379648af5667a3ee6c26ce2a459d724c",
+        "bytes": 2827,
+        "note": "PROPOSED analysis specification, awaiting confirmation"
+      },
+      {
+        "path": "music/mus001_02_periodII.nmtanalysis.json",
+        "sha256": "6b9aa4ff1a7b3f03cd868b5a843556b4be5697213e68e15d142920557b20914d",
+        "bytes": 2453,
+        "note": "PROPOSED analysis specification, awaiting confirmation"
+      },
+      {
+        "path": "music/mus001_03_periodIII.nmtanalysis.json",
+        "sha256": "c7d93f0ab773147a4ad298ecf4a6ce72e292ca42008057b561aefc8944c82033",
+        "bytes": 2599,
+        "note": "PROPOSED analysis specification, awaiting confirmation"
+      }
+    ],
+    "statement": "No composition, instrument library or reference render was modified by HMP-5.5. The three approved MUS-001-B sources remain byte-identical to the delivered package. The analysis specifications are NEW FILES alongside them, marked PROPOSED, and change nothing."
+  },
+  "analysis_subsystem": {
+    "modules": [
+      {
+        "path": "nmt/analysis.py",
+        "sha256": "e0444739360148042f845188dd25f21a8a41204474e34de534c71857fa76e800",
+        "bytes": 19220
+      },
+      {
+        "path": "nmt/analysis_model.py",
+        "sha256": "f424e091026d3aca5d51a0fe1f06c1efecb4e8cb4b435a9d8ccfaa16990d37e4",
+        "bytes": 16079
+      },
+      {
+        "path": "nmt/arrangement.py",
+        "sha256": "8d82c1be6aae13c87b90a78136be13fa6e79618a49911d1e22a0d612f9dc0389",
+        "bytes": 16066
+      },
+      {
+        "path": "nmt/findings.py",
+        "sha256": "db606f3c7ace3bb690151ec23d8385c924a74b8ba6e49abc12c32ab44949aa88",
+        "bytes": 15510
+      },
+      {
+        "path": "nmt/harmony.py",
+        "sha256": "36916e25343fcb213b2989a0c8c0038ff0884ea760f9c26be48b7f171ffc0fe6",
+        "bytes": 18722
+      },
+      {
+        "path": "nmt/intent.py",
+        "sha256": "42f2773e20fd5ad0b4da65ea7c05c73c8041535034ed4c1881d2e0a89bd68053",
+        "bytes": 29020
+      },
+      {
+        "path": "nmt/motifs.py",
+        "sha256": "9b0942684d682744046aa07b7326360c16eeb014f2d25652307e0c368d329f7d",
+        "bytes": 22881
+      },
+      {
+        "path": "nmt/progressions.py",
+        "sha256": "0dc5d7ece078f83e033b5176f6f4a1afca08d1ff7ff1307c00005e07bab960e2",
+        "bytes": 23200
+      },
+      {
+        "path": "nmt/register.py",
+        "sha256": "31bc6129751723480748d03247a5c9f979e1b5aa949d3a735e32bd589b97800d",
+        "bytes": 20773
+      },
+      {
+        "path": "nmt/timing.py",
+        "sha256": "aeb533d6b1ebbd2d79c2d42d774edff88663d67ad67a742467bf82f62bacacc3",
+        "bytes": 21383
+      },
+      {
+        "path": "nmt/transitions.py",
+        "sha256": "b3a4940f4a4162dbe7800c1d4a274a6cccba6c90b60308924731479903f3c0c6",
+        "bytes": 20451
+      },
+      {
+        "path": "nmt/voice_leading.py",
+        "sha256": "5e75f851b55caa05846f2f53e06939acb50cfbf8a19bde4f676b6a7d486be9cb",
+        "bytes": 25135
+      }
+    ],
+    "tools": [
+      {
+        "path": "tools/verify_analysis.py",
+        "sha256": "2f3784715d784eab464b6a488885a346ff0bc2530bf75f96ac8047430ca552f6",
+        "bytes": 19415
+      },
+      {
+        "path": "tools/analyze_repertoire.py",
+        "sha256": "7e13cd15840de59a278559fcbf2b9cc87127f9d6a84116d51b7a1f7a8cd5ec29",
+        "bytes": 5043
+      }
+    ],
+    "fixtures": 30
+  },
+  "documentation": [
+    {
+      "path": "docs/HMP5_5_CLOSURE.md",
+      "sha256": "fa37a56872641c3d756a23f0fba2a02f9bb5f3e842fd9797e203d462d409e1e1",
+      "bytes": 11514
+    },
+    {
+      "path": "docs/MAINTENANCE_DEFECTS.md",
+      "sha256": "c0799ad73cf42e5a819bc2953818b85641c5c0bb4bdf7d8ef91ad3927fb1898c",
+      "bytes": 4503
+    },
+    {
+      "path": "docs/MOTIF_ANALYSIS.md",
+      "sha256": "f0e0e26e0b40e06bedd21b89bf6412d81e3ce519b9a234e9f7128fd42965965e",
+      "bytes": 6690
+    },
+    {
+      "path": "docs/MUS001_MUSICAL_ANALYSIS.md",
+      "sha256": "f7c88ba19f0a5878b9d30f2c74c3f7bd2ea44a61176ea8c66657c17eacc9bfab",
+      "bytes": 11761
+    },
+    {
+      "path": "docs/MUSICAL_ANALYSIS_ARCHITECTURE.md",
+      "sha256": "7f3c91a1b7032256588b0d225a1722dcda6c81bb0fcb620b3e79b5274b3e991e",
+      "bytes": 9121
+    },
+    {
+      "path": "docs/MUSICAL_ANALYSIS_CONTROLS.md",
+      "sha256": "6241c9e59d591fc1a264dce0d8241be02e058c56ba15c83cc38d9d41535b67de",
+      "bytes": 10457
+    },
+    {
+      "path": "docs/MUSICAL_ANALYSIS_RULES.md",
+      "sha256": "7d4f4c95aa659f1a2875baa4b3aa89e832eff61a6734bfb677ba66b8ae1c4824",
+      "bytes": 11160
+    },
+    {
+      "path": "docs/MUSICAL_INTENT_SPECIFICATION.md",
+      "sha256": "977631f80a15925ebc5350839368463850d35eb9e1b16da5f16f8a872aee572d",
+      "bytes": 10696
+    },
+    {
+      "path": "docs/NMT_STUDIO_USER_GUIDE.md",
+      "sha256": "df817927ec993c9ab6bfedf2263e564b6e857a0189ed2eea39ba7416a4f1d7c1",
+      "bytes": 11556
+    }
+  ],
+  "production_output_compatibility": "Control MA-30 compiles every composition in music/ with and without analysis enabled and compares the emitted assembly. Byte-identical. NES resource consumption: 0 PRG, 0 CHR, 0 RAM, 0 zero page, 0 runtime cycles, no mapper resources."
+}

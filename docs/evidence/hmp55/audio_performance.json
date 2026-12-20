@@ -1,0 +1,37 @@
+{
+  "audio_assisted_performance": [
+    {
+      "composition": "mus001_01_periodI",
+      "seconds": 1.03,
+      "relative_energy": {
+        "pulse1": 0.5249,
+        "pulse2": 0.2642,
+        "triangle": 0.2104,
+        "noise": 0.0005
+      },
+      "channels_silent_in_isolation": []
+    },
+    {
+      "composition": "mus001_02_periodII",
+      "seconds": 1.15,
+      "relative_energy": {
+        "pulse1": 0.3876,
+        "pulse2": 0.2454,
+        "triangle": 0.3669,
+        "noise": 0.0001
+      },
+      "channels_silent_in_isolation": []
+    },
+    {
+      "composition": "mus001_03_periodIII",
+      "seconds": 0.78,
+      "relative_energy": {
+        "pulse1": 0.3894,
+        "pulse2": 0.2526,
+        "triangle": 0.358
+      },
+      "channels_silent_in_isolation": []
+    }
+  ],
+  "note": "section 6 permits audio-assisted analysis to run separately from immediate score inspection; these are its measured costs."
+}
