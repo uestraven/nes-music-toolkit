@@ -1,0 +1,25 @@
+; HMP-5.6 control fixture -- NOT a production composition.
+; A, against rc_base.nmt. note removed
+#FORMAT 3
+#TITLE "RC rc05_removed"
+#ASSET_ID "rc05-removed"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+@pattern phrase
+  o5 c4 d4 r4 g4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  phrase
+  phrase
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 g1 | o3 c1 |

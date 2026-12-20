@@ -1,0 +1,26 @@
+; HMP-5.6 control fixture -- NOT a production composition.
+; RC-08 ONE edit inside the reused pattern: e4 becomes f4. The pattern is
+; called twice, so the single source change is heard in bars 1 AND 2.
+#FORMAT 3
+#TITLE "RC repeated phrase edit"
+#ASSET_ID "rc08-repeated"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+@pattern phrase
+  o5 c4 d4 f4 g4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  phrase
+  phrase
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 g1 | o3 c1 |

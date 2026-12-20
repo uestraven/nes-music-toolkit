@@ -1,0 +1,19 @@
+; HMP-5.6 control fixture -- NOT a production instrument library.
+; RC-06 side A. Its only purpose is to differ from rc06_lib_b.nmtinst in ONE
+; envelope value list, so that a pair of compositions can differ in how every
+; note sounds while no note moves.
+@instrument rc.lead
+  name         = "RC lead"
+  role         = "control fixture lead"
+  channels     = pulse1 pulse2
+  volume       = 4 7 9 11 12 12 9 6 3 0 | loop 4 | release 6
+  duty         = 2
+  range        = c4 c7
+end
+@instrument rc.bass
+  name         = "RC bass"
+  role         = "control fixture bass"
+  channels     = triangle
+  volume       = 15 | loop 0
+  range        = c1 c4
+end

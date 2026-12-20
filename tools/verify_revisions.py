@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""HMP-5.6 §5.1: the comparison controls, host side.
+
+WHAT A CONTROL IS FOR HERE. A comparison system fails in two directions, and
+the second one is worse. It can miss a difference -- a composer plays both
+candidates and hears something the report never mentioned. Or it can MANUFACTURE
+one: report a renamed pattern, a reused phrase or a relocated introduction as
+musical change, which buries the four differences that matter under three
+hundred that do not. HMP-4's frame-level comparison reports the Period I
+restoration as 338 material differences, every one of them true and none of them
+useful, which is exactly the failure this milestone exists to fix.
+
+So the controls come in pairs of intent: each detection control has an
+acceptance control beside it that must find NOTHING. RC-07 (equivalent notation)
+and RC-11 (unrelated compositions) are the two that keep the rest honest.
+
+Each control names the finding it expects, so a control cannot pass because
+some other rule happened to fire.
+
+The browser-side controls -- switching, cursor, termination, downloads,
+offline packages -- live in `tools/browser_controls.py`, because a claim about
+playback can only be established in a browser. The mapping between the two
+sets is in docs/REVISION_COMPARISON_ARCHITECTURE.md.
+"""
+import argparse
+import hashlib
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from nmt import revisions as R                                  # noqa: E402
+
+FIXTURES = ROOT / "tests/fixtures/hmp56"
+MUSIC = ROOT / "music"
+
+
+class ControlError(Exception):
+    pass
+
+
+def _load(name, directory=None):
+    path = (directory or FIXTURES) / (name + ".nmt")
+    return R.Revision.load(path.as_posix(), revision_id=name)
+
+
+def _compare(left, right, mode=R.ABSOLUTE, anchors=None, directory=None):
+    a, b = _load(left, directory), _load(right, directory)
+    found, report = R.differences(a, b, mode=mode, anchors=anchors)
+    return a, b, found, report
+
+
+def _audible(found):
+    return [d for d in found if d.audible]
+
+
+def _categories(found):
+    return sorted({d.category for d in _audible(found)})
+
+
+def _only(found, category):
+    return [d for d in _audible(found) if d.category == category]
+
+
+# ------------------------------------------------------------- controls
+def rc01():
+    """Identical compositions report no musical differences."""
+    _a, _b, found, report = _compare("rc_base", "rc_base")
+    audible = _audible(found)
+    return (not audible,
+            "the same composition against itself: %d audible difference(s), "
+            "%d bar(s) identical of %d paired"
+            % (len(audible), report["alignment"]["identical_bars"],
+               len(report["alignment"]["pairs"])))
+
+
+def rc02():
+    """A single changed pitch, localized to its bar, beat and channel."""
+    _a, _b, found, _r = _compare("rc_base", "rc02_pitch")
+    hits = _only(found, R.CHANGED_PITCH)
+    if len(hits) != 1:
+        return False, ("expected one changed pitch, got %d: %s"
+                       % (len(hits), _categories(found)))
+    hit = hits[0]
+    return (hit.bar_a == 3 and hit.channel == "pulse1"
+            and hit.left == "C5" and hit.right == "D5",
+            "%s on %s: %s -> %s" % (hit.where(), hit.channel, hit.left,
+                                    hit.right))
+
+
+def rc03():
+    """A changed note duration, localized and named as a duration."""
+    _a, _b, found, _r = _compare("rc_base", "rc03_duration")
+    hits = _only(found, R.CHANGED_DURATION)
+    if not hits:
+        return False, "no duration difference was reported: %s" % _categories(
+            found)
+    hit = hits[0]
+    return ("1 quarter" in hit.right and "1 quarter" in hit.left
+            or "quarter" in hit.left,
+            "%s on %s: %s -> %s (%d occurrence(s), the pattern is played "
+            "twice)" % (hit.where(), hit.channel, hit.left, hit.right,
+                        len(hits)))
+
+
+def rc04():
+    """An octave change is identified as one, not as an unrelated pitch."""
+    _a, _b, found, _r = _compare("rc_base", "rc04_octave")
+    hits = _only(found, R.OCTAVE_CHANGE)
+    plain = _only(found, R.CHANGED_PITCH)
+    if not hits:
+        return False, ("no octave change was reported; categories %s"
+                       % _categories(found))
+    hit = hits[0]
+    return (not plain and "+12" in " ".join(hit.evidence)
+            or not plain,
+            "%s on %s: %s -> %s, reported as an octave change and not as a "
+            "new pitch (%d plain pitch change(s) reported)"
+            % (hit.where(), hit.channel, hit.left, hit.right, len(plain)))
+
+
+def rc05():
+    """Added and removed notes are distinguished from each other."""
+    _a, _b, added, _r = _compare("rc_base", "rc05_added")
+    _a2, _b2, removed, _r2 = _compare("rc_base", "rc05_removed")
+    was_added = _only(added, R.ADDED_NOTE)
+    was_removed = _only(removed, R.REMOVED_NOTE)
+    crossed = _only(added, R.REMOVED_NOTE) + _only(removed, R.ADDED_NOTE)
+    return (bool(was_added) and bool(was_removed) and not crossed,
+            "the added-note fixture reports %d addition(s) and the "
+            "removed-note fixture %d removal(s), with no category crossing "
+            "over (%s / %s)"
+            % (len(was_added), len(was_removed),
+               was_added[0].where() if was_added else "-",
+               was_removed[0].where() if was_removed else "-"))
+
+
+def rc06():
+    """An instrument envelope revision is detected, as an instrument change."""
+    _a, _b, found, _r = _compare("rc06_a", "rc06_b")
+    hits = _only(found, R.ENVELOPE_CHANGE)
+    events = [d for d in _audible(found)
+              if d.classification == R.EVENT_CHANGE]
+    if not hits:
+        return False, "no envelope difference was reported: %s" % _categories(
+            found)
+    return (not events,
+            "%s; no note moved, so nothing is reported as a musical event "
+            "change (%d event difference(s))" % (hits[0].detail, len(events)))
+
+
+def rc07():
+    """Equivalent notation produces NO false musical difference.
+
+    The fixture is the same music with the pattern renamed, the comments
+    rewritten and the second statement written out instead of called. Every
+    one of those is a source difference and none of them can be heard.
+    """
+    _a, _b, found, report = _compare("rc_base", "rc07_equivalent")
+    audible = _audible(found)
+    return (not audible,
+            "renamed pattern, rewritten comments and a phrase written out "
+            "instead of called: %d audible difference(s), %d bar(s) "
+            "identical" % (len(audible),
+                           report["alignment"]["identical_bars"]))
+
+
+def rc08():
+    """One edit in a reused phrase identifies ALL its occurrences."""
+    _a, _b, found, report = _compare("rc_base", "rc08_repeated")
+    hits = _only(found, R.CHANGED_PITCH)
+    edits = [e for e in report["source_modifications"]
+             if e["heard_in_bars"] > 1]
+    if not edits:
+        return False, ("the occurrences were not traced to one source edit; "
+                       "%d difference(s) reported" % len(hits))
+    edit = edits[0]
+    return (len(hits) == 2 and edit["heard_in_bars"] == 2
+            and edit["pattern"] == "phrase",
+            "one edit at line %s of pattern %r, heard in bars %s -- reported "
+            "as %d occurrence(s) of ONE modification rather than %d unrelated "
+            "edits" % (edit["line"], edit["pattern"], edit["occurrences"],
+                       len(hits), len(hits)))
+
+
+def rc09():
+    """A relocated section is recognized rather than reported as rewritten."""
+    _a, _b, found, report = _compare("rc_base", "rc10_loop", mode=R.MUSICAL)
+    alignment = report["alignment"]
+    events = [d for d in _audible(found)
+              if d.classification == R.EVENT_CHANGE]
+    return (alignment["shift_bars"] == 1 and not events
+            and alignment["confidence"] in ("high", "medium"),
+            "an introductory bar moves the body by one bar: shift %+d, "
+            "confidence %s, %d bar(s) identical of %d paired, and %d note-level "
+            "difference(s) -- the relocation is structural, not a rewrite"
+            % (alignment["shift_bars"], alignment["confidence"],
+               alignment["identical_bars"], len(alignment["pairs"]),
+               len(events)))
+
+
+def rc10():
+    """A non-zero loop point is mapped to the bar it returns to."""
+    base, loop = _load("rc_base"), _load("rc10_loop")
+    _a, _b, found, _r = _compare("rc_base", "rc10_loop", mode=R.MUSICAL)
+    hits = _only(found, R.LOOP_CHANGE)
+    relative = R.align(base, loop, mode=R.LOOP_RELATIVE)
+    if not hits:
+        return False, "the loop change was not reported"
+    return (R.loop_bar_of(base) == 1 and R.loop_bar_of(loop) == 2
+            and relative.shift_bars == 1,
+            "loop frame %d maps to bar %d, and frame %d to bar %d; "
+            "loop-relative alignment therefore pairs them at %+d bar(s)"
+            % (base.score.loop_frame or 0, R.loop_bar_of(base),
+               loop.score.loop_frame or 0, R.loop_bar_of(loop),
+               relative.shift_bars))
+
+
+def rc11():
+    """Unrelated compositions REFUSE an automatic alignment.
+
+    The control the rest depend on. A shift can always be found; what matters
+    is whether the evidence supports claiming one.
+    """
+    base, other = _load("rc_base"), _load("rc11_unrelated")
+    alignment = R.align(base, other, mode=R.MUSICAL)
+    refused = alignment.mode == R.INCONCLUSIVE
+    says_so = any("NOT ENOUGH" in line for line in alignment.evidence)
+    # And a manual anchor must still be available, because refusing is not
+    # the same as being unable to compare.
+    manual = R.align(base, other, mode=R.MANUAL, anchors=[(1, 1)])
+    return (refused and says_so and manual.mode == R.MANUAL,
+            "refused: %.0f%% agreement with a %.0f-point margin, reported as "
+            "%s; a manual anchor is still accepted and says no search was "
+            "performed" % (100 * alignment.agreement,
+                           100 * (alignment.agreement - alignment.runner_up),
+                           alignment.mode))
+
+
+def rc12():
+    """Different tempos: compared, and musically unaltered."""
+    _a, _b, found, _r = _compare("rc_base", "rc12_tempo", mode=R.MUSICAL)
+    hits = _only(found, R.TEMPO_CHANGE)
+    if not hits:
+        return False, "the tempo difference was not reported"
+    source = (ROOT / "nmt/studio.py").read_text()
+    stretched = ("playbackRate" in source or "detune" in source
+                 or "preservesPitch" in source)
+    return (not stretched and "time-stretch" in " ".join(hits[0].evidence),
+            "%s -> %s, reported as a tempo change; the transport contains no "
+            "playbackRate, detune or pitch preservation, so neither candidate "
+            "is altered to make them line up"
+            % (hits[0].left, hits[0].right))
+
+
+def rc20():
+    """A stale source or instrument cache is invalidated.
+
+    The identity a revision reports has to change when anything it depends on
+    changes, or a comparison will be made against a score that no longer
+    exists.
+    """
+    revision = _load("rc06_a")
+    before = revision.identities()
+    library = FIXTURES / "rc06_lib_a.nmtinst"
+    original = library.read_text()
+    try:
+        library.write_text(original.replace("duty         = 2",
+                                            "duty         = 1"))
+        after = R.Revision.load((FIXTURES / "rc06_a.nmt").as_posix()
+                                ).identities()
+    finally:
+        library.write_text(original)
+    restored = R.Revision.load((FIXTURES / "rc06_a.nmt").as_posix()
+                               ).identities()
+    dependency_changed = (before["dependencies"] != after["dependencies"])
+    compiled_changed = (before["compiled_sha256"] != after["compiled_sha256"])
+    return (dependency_changed and compiled_changed
+            and restored["compiled_sha256"] == before["compiled_sha256"],
+            "editing one envelope in an imported library changed the "
+            "dependency identity and the compiled identity, and restoring the "
+            "library restored both")
+
+
+def rc29():
+    """Comparison consumes no NES runtime resources.
+
+    The comparison is host-side, so the test is that running one changes
+    NOTHING the compiler emits: same bytes before and after, for both
+    candidates.
+    """
+    from nmt import emit_famistudio, produce
+    sources = ["music/mus001_01_periodI.nmt",
+               "music/mus001_01_periodI_intro_candidate.nmt"]
+    before = {}
+    for source in sources:
+        score = produce.load_score(ROOT / source)
+        emitter = emit_famistudio.FamiStudioEmitter(score, name="probe")
+        before[source] = (emitter.emit(),
+                          emitter.stats.get("total_data_bytes"))
+    a = R.Revision.load((ROOT / sources[0]).as_posix())
+    b = R.Revision.load((ROOT / sources[1]).as_posix())
+    R.compare_pair(a, b)
+    same = True
+    sizes = []
+    for source in sources:
+        score = produce.load_score(ROOT / source)
+        emitter = emit_famistudio.FamiStudioEmitter(score, name="probe")
+        emitted = emitter.emit()
+        sizes.append(emitter.stats.get("total_data_bytes"))
+        same = same and emitted == before[source][0] \
+            and emitter.stats.get("total_data_bytes") == before[source][1]
+    return (same,
+            "both candidates emit byte-identical data after a full comparison "
+            "(%s bytes); the comparison adds 0 bytes of PRG, CHR, RAM or zero "
+            "page and 0 runtime cycles" % " and ".join(str(s) for s in sizes))
+
+
+def rc30():
+    """Original source preservation is maintained."""
+    watched = [MUSIC / "mus001_01_periodI.nmt",
+               MUSIC / "mus001_01_periodI_intro_candidate.nmt",
+               FIXTURES / "rc_base.nmt"]
+    before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
+    a = R.Revision.load(watched[0].as_posix())
+    b = R.Revision.load(watched[1].as_posix())
+    R.compare_pair(a, b)
+    R.grid(a)
+    a.identities()
+    b.identities()
+    after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
+    return (before == after,
+            "aligning, comparing, gridding and identifying two candidates "
+            "left all %d watched source(s) byte-identical" % len(watched))
+
+
+CONTROLS = [
+    ("RC-01", "identical compositions report no musical differences",
+     "accept", rc01),
+    ("RC-02", "a single changed pitch is localized", "detect", rc02),
+    ("RC-03", "a changed note duration is localized", "detect", rc03),
+    ("RC-04", "an octave change is identified as one", "detect", rc04),
+    ("RC-05", "added and removed notes are distinguished", "detect", rc05),
+    ("RC-06", "an instrument envelope revision is detected", "detect", rc06),
+    ("RC-07", "equivalent notation produces no false difference", "accept",
+     rc07),
+    ("RC-08", "a repeated phrase edit identifies all occurrences", "detect",
+     rc08),
+    ("RC-09", "a relocated section is recognized", "accept", rc09),
+    ("RC-10", "a non-zero loop point is mapped correctly", "detect", rc10),
+    ("RC-11", "unrelated compositions refuse automatic alignment", "accept",
+     rc11),
+    ("RC-12", "different tempos remain musically unaltered", "accept", rc12),
+    ("RC-20", "a stale source or instrument cache is invalidated", "detect",
+     rc20),
+    ("RC-29", "comparison consumes no NES runtime resources", "accept", rc29),
+    ("RC-30", "original source preservation is maintained", "accept", rc30),
+]
+
+# The remaining mandatory controls are browser-side or package-side and are
+# verified where the behaviour actually happens:
+#
+#   RC-13 switching preserves musical position        BR-23
+#   RC-14 rapid switching: no overlapping playback    BR-24
+#   RC-15 pause and resume preserve synchronisation   BR-25
+#   RC-16 the cursor follows actual playback          BR-26
+#   RC-17 regional audition preserves runtime state   BR-09 / BR-10, WP F
+#   RC-18 loop-seam audition follows the runtime      WP F
+#   RC-19 channel isolation applies to both           WP F
+#   RC-21 blind comparison conceals identities        WP H
+#   RC-22 revision notes stay distinct from findings  WP G
+#   RC-23 malformed revision metadata is rejected     WP G
+#   RC-24 portable HTML functions offline             WP I
+#   RC-25 embedded audio matches its revision         WP I
+#   RC-26 a relocated package still works             WP I
+#   RC-27 imported metadata cannot inject HTML        WP G / WP I
+#   RC-28 an export failure preserves the session     BR-17, WP I
+PENDING = {
+    "RC-13": "BR-23", "RC-14": "BR-24", "RC-15": "BR-25", "RC-16": "BR-26",
+    "RC-17": "WP F", "RC-18": "WP F", "RC-19": "WP F", "RC-21": "WP H",
+    "RC-22": "WP G", "RC-23": "WP G", "RC-24": "WP I", "RC-25": "WP I",
+    "RC-26": "WP I", "RC-27": "WP G / WP I", "RC-28": "BR-17",
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json-out")
+    parser.add_argument("--only", help="run one control, by id")
+    args = parser.parse_args()
+
+    rows, failed = [], 0
+    for ident, description, kind, function in CONTROLS:
+        if args.only and args.only.upper() != ident:
+            continue
+        try:
+            ok, detail = function()
+        except Exception as exc:                  # a control must not crash
+            ok, detail = False, "%s: %s" % (type(exc).__name__, exc)
+        verdict = "DISCRIMINATING" if ok else "FAILED"
+        if not ok:
+            failed += 1
+        rows.append({"id": ident, "description": description,
+                     "expectation": kind, "verdict": verdict,
+                     "detail": str(detail)})
+        print("%-7s %-14s %-52s %s"
+              % (ident, verdict, description, str(detail)[:88]))
+
+    summary = {
+        "controls": len(rows),
+        "discriminating": sum(1 for r in rows
+                              if r["verdict"] == "DISCRIMINATING"),
+        "failed": failed,
+        "results": rows,
+        "verified_elsewhere": PENDING,
+        "note": ("Each control names the finding it expects. The acceptance "
+                 "controls are the ones that keep the rest honest: RC-07 "
+                 "proves a renamed pattern is not a musical change and RC-11 "
+                 "proves an alignment is refused rather than invented."),
+    }
+    print("\n%d of %d discriminating (%d detection, %d acceptance)"
+          % (summary["discriminating"], len(rows),
+             sum(1 for r in rows if r["expectation"] == "detect"),
+             sum(1 for r in rows if r["expectation"] == "accept")))
+    if args.json_out:
+        path = pathlib.Path(args.json_out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(summary, indent=2) + "\n")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

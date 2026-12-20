@@ -1,0 +1,28 @@
+; HMP-5.6 control fixture -- NOT a production composition.
+; RC-07 the SAME MUSIC as rc_base.nmt, written differently: the pattern has
+; another name, the comments differ, and the repeated phrase is written out
+; twice instead of being called twice. Nothing here can be heard.
+#FORMAT 3
+#TITLE "RC equivalent notation"
+#ASSET_ID "rc07-equivalent"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+; a differently named pattern, used once
+@pattern opening_figure
+  o5 c4 d4 e4 g4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  opening_figure
+  o5 c4 d4 e4 g4 |      ; the second statement, written out
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 g1 | o3 c1 |

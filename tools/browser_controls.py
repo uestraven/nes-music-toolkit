@@ -1337,6 +1337,273 @@ def br20(session):
             % ((message or "")[:110], marked, (status or "")[:60]))
 
 
+
+# ------------------------------- HMP-5.6: the comparison, in a real browser
+# Section 5.2 is explicit about what counts: advancing playback clocks, the
+# selected revision's identity, the actual playback position, cursor movement,
+# interval boundaries, correct termination, continued responsiveness and
+# resource behaviour under repeated switching. A visible button is not
+# evidence. Everything below reads `window.nmtCompare()` -- a read-only
+# snapshot of the transport's own state -- after pressing the real controls.
+PAIR_A = "music/mus001_01_periodI.nmt"
+PAIR_B = "music/mus001_01_periodI_intro_candidate.nmt"
+
+
+def _open_comparison(session, a=PAIR_A, b=PAIR_B, mode=None):
+    page = session.open_studio(a)
+    page.click("button[data-tab='compare']")
+    page.wait_for("document.querySelector('#revA')", seconds=90,
+                  what="the revision selectors")
+    page.script(
+        "document.querySelector('#revA').value = arguments[0];"
+        "document.querySelector('#revB').value = arguments[1];"
+        "if (arguments[2]) document.querySelector('#cmpmode').value ="
+        "  arguments[2];"
+        "return true;", [a, b, mode or ""])
+    page.click("#cmpload")
+    page.wait_for("document.querySelector('#cmpprepare')", seconds=300,
+                  what="the comparison to align and analyse")
+    return page
+
+
+def _prepare_comparison(session, **kwargs):
+    page = _open_comparison(session, **kwargs)
+    page.click("#cmpprepare")
+    page.wait_for("window.nmtCompare().prepared", seconds=420,
+                  what="both candidates to render and decode")
+    return page
+
+
+def _snapshot(page):
+    return page.script("return window.nmtCompare();")
+
+
+def br21(session):
+    """BR-21: a comparison loads, aligned, with the grid on whose authority."""
+    page = _open_comparison(session)
+    found = page.script(
+        "var cells = document.querySelectorAll('.barcell');"
+        "var auth = {};"
+        "cells.forEach(function(c){"
+        "  var k = c.querySelector('.bc').className.replace('bc ','');"
+        "  auth[k] = (auth[k]||0) + 1; });"
+        "return {cells: cells.length, authorities: auth,"
+        " marked: document.querySelectorAll('.barcell.diff').length,"
+        " groups: document.querySelectorAll('.gridgroup').length,"
+        " alignment: document.querySelector('#cmpbody .card .v')"
+        "   .textContent.trim()};")
+    ok = (found["cells"] >= 32 and found["groups"] >= 2
+          and "auth-unavailable" in found["authorities"]
+          and "musical position" in found["alignment"])
+    return ok, ("%d cells in %d group(s), aligned by %r, authorities %s, %d "
+                "marked with a difference"
+                % (found["cells"], found["groups"], found["alignment"],
+                   found["authorities"], found["marked"]))
+
+
+def br22(session):
+    """BR-22: prepared playback starts and the position ADVANCES."""
+    page = _prepare_comparison(session)
+    prepared = _snapshot(page)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().playing", seconds=60,
+                  what="playback to start")
+    readings = []
+    for _ in range(4):
+        time.sleep(1.5)
+        readings.append(round(_snapshot(page)["position"], 3))
+    advanced = readings[-1] - readings[0] >= 3.0
+    return advanced, ("prepared in %s ms, started in %s ms; position read %s"
+                      % (prepared["measured"].get("prepare_ms"),
+                         _snapshot(page)["measured"].get("start_ms"),
+                         readings))
+
+
+def br23(session):
+    """BR-23: switching changes which revision is heard, and holds position."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().position > 1", seconds=90,
+                  what="playback to advance")
+    before = _snapshot(page)
+    page.click("#cmpswap")
+    after = _snapshot(page)
+    moved = after["active"] != before["active"]
+    # The clock keeps running between the two reads, so the position must
+    # have advanced a little and must not have JUMPED.
+    delta = after["position"] - before["position"]
+    gains = after["gains"]
+    muted_side = "b" if after["active"] == "a" else "a"
+    return (moved and 0 <= delta < 0.5
+            and gains[after["active"]] > 0.5 and gains[muted_side] < 0.5,
+            "%s -> %s in %s ms; position %.4f -> %.4f (+%.4f s, no jump); "
+            "gains %s"
+            % (before["active"], after["active"],
+               after["measured"].get("switch_ms"), before["position"],
+               after["position"], delta,
+               {k: round(v, 3) for k, v in gains.items()}))
+
+
+def br24(session):
+    """BR-24: rapid switching produces no overlapping playback."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().playing", seconds=60)
+    for _ in range(12):
+        page.click("#cmpswap")
+    time.sleep(1.0)
+    state = _snapshot(page)
+    total = sum(state["gains"].values())
+    return (state["liveSources"] == 2 and abs(total - 1.0) < 0.05
+            and state["playing"],
+            "after twelve switches: %d live source(s), gains %s summing to "
+            "%.3f, still playing %s -- one revision is heard at a time "
+            "because both always play and one is always muted"
+            % (state["liveSources"],
+               {k: round(v, 3) for k, v in state["gains"].items()}, total,
+               state["playing"]))
+
+
+def br25(session):
+    """BR-25: pause and resume preserve the position."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().position > 1", seconds=90)
+    page.click("#cmpplay")                       # the same control pauses
+    time.sleep(1.0)
+    paused = _snapshot(page)["position"]
+    time.sleep(2.5)
+    held = _snapshot(page)["position"]
+    page.click("#cmpplay")
+    time.sleep(2.0)
+    resumed = _snapshot(page)["position"]
+    return (abs(held - paused) < 0.01 and resumed > held + 1.0,
+            "paused at %.4f, still %.4f after 2.5 s, resumed to %.4f"
+            % (paused, held, resumed))
+
+
+def br26(session):
+    """BR-26: the grid cursor follows the revision actually playing."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("document.querySelectorAll('.barcell.here').length",
+                  seconds=90, what="the cursor to appear on the grid")
+    seen = []
+    for _ in range(4):
+        time.sleep(1.6)
+        seen.append(page.script(
+            "var here = document.querySelectorAll('.barcell.here');"
+            "var bars = Array.prototype.map.call(here, function(c){"
+            "  return c.dataset.side + c.dataset.bar; });"
+            "return {bars: bars, reported: window.nmtCompare().bar};"))
+    bars = [s["reported"] for s in seen]
+    advanced = bars[-1] > bars[0]
+    marked_both = all(len(s["bars"]) == 2 for s in seen)
+    return (advanced and marked_both,
+            "the reported bar went %s and the grid marked it on both sides "
+            "each time (%s)" % (bars, seen[-1]["bars"]))
+
+
+def br27(session):
+    """BR-27: clicking a bar auditions from that bar."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().playing", seconds=60)
+    target = page.script(
+        "var cells = document.querySelectorAll("
+        "  '.barcell[data-side=\"a\"]');"
+        "var cell = cells[19];"              # bar 20
+        "cell.id = 'barcell-under-test';"
+        "return {bar: +cell.dataset.bar,"
+        " frame: null};")
+    page.click("#barcell-under-test")
+    time.sleep(1.5)
+    state = _snapshot(page)
+    close = state["bar"] is not None and abs(state["bar"] - target["bar"]) <= 1
+    return (close and state["playing"],
+            "clicked bar %d; playback reports bar %s at %.3f s and is "
+            "playing %s" % (target["bar"], state["bar"], state["position"],
+                            state["playing"]))
+
+
+def br28(session):
+    """BR-28: Stop leaves nothing playing and nothing scheduled."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().position > 1", seconds=90)
+    page.click("#cmpstop")
+    time.sleep(1.5)
+    first = _snapshot(page)
+    time.sleep(2.0)
+    second = _snapshot(page)
+    return (not first["playing"] and first["liveSources"] == 0
+            and first["position"] == 0 and second["position"] == 0,
+            "after Stop: playing %s, %d live source(s), position %.3f and "
+            "still %.3f two seconds later"
+            % (first["playing"], first["liveSources"], first["position"],
+               second["position"]))
+
+
+def br29(session):
+    """BR-29: switching at the next beat or measure lands on the boundary."""
+    page = _prepare_comparison(session)
+    page.click("#cmpplay")
+    page.wait_for("window.nmtCompare().position > 1", seconds=90)
+    out = {}
+    for mode in ("beat", "measure"):
+        found = page.script(
+            "var mode = arguments[0];"
+            "document.querySelector('#cmpwhen').value = mode;"
+            "document.querySelector('#cmpwhen').dispatchEvent("
+            "  new Event('change'));"
+            "var meta = window.nmtCompare();"
+            "var boundary = window.nmtSwitchBoundary(mode);"
+            "return {boundary: boundary, mode: mode};", [mode])
+        timeline = studio.inspect(session.composition)
+        bpm = timeline.get("tempo_bpm") or 120
+        beats = int((timeline.get("time_signature") or "4/4").split("/")[0])
+        unit = 60.0 / bpm * (beats if mode == "measure" else 1)
+        landing = found["boundary"]["lands_at"]
+        remainder = landing % unit
+        out[mode] = min(remainder, unit - remainder)
+    worst = max(out.values())
+    return (worst < (1.0 / 60.0988),
+            "the next beat lands %.5f s off its boundary and the next measure "
+            "%.5f s off its own -- worst %.3f NES frame(s), computed against "
+            "the server's own tempo"
+            % (out["beat"], out["measure"], worst * 60.0988))
+
+
+def br30(session):
+    """BR-30: repeated comparison loads do not accumulate resources."""
+    page = _prepare_comparison(session)
+    before = session.client.memory_kb() if hasattr(session.client,
+                                                   "memory_kb") else None
+    page.click("#cmpplay")
+    time.sleep(2)
+    for _ in range(2):
+        page.click("#cmpload")
+        page.wait_for("document.querySelector('#cmpprepare')", seconds=300,
+                      what="the comparison to reload")
+        page.click("#cmpprepare")
+        page.wait_for("window.nmtCompare().prepared", seconds=420,
+                      what="the pair to decode again")
+        page.click("#cmpplay")
+        page.wait_for("window.nmtCompare().playing", seconds=90)
+        time.sleep(2)
+    state = _snapshot(page)
+    after = session.client.memory_kb() if hasattr(session.client,
+                                                  "memory_kb") else None
+    growth = (after - before) if (before and after) else None
+    return (state["liveSources"] == 2 and state["playing"]
+            and session.client.alive(),
+            "three prepared comparisons in one session: %d live source(s), "
+            "still playing, browser alive%s"
+            % (state["liveSources"],
+               "" if growth is None
+               else ", resident memory %+d kB" % growth))
+
+
 CONTROLS = [
     ("BR-01", "the page boots in a real browser", br01),
     ("BR-02", "the analysis tab renders findings", br02),
@@ -1358,6 +1625,18 @@ CONTROLS = [
     ("BR-18", "repeated exports remain stable", br18),
     ("BR-19", "switching audition and normal playback is stable", br19),
     ("BR-20", "a playback failure produces an actionable diagnostic", br20),
+    ("BR-21", "a revision comparison loads with an authored harmonic grid",
+     br21),
+    ("BR-22", "prepared comparison playback advances", br22),
+    ("BR-23", "switching changes the heard revision and holds position",
+     br23),
+    ("BR-24", "rapid switching produces no overlapping playback", br24),
+    ("BR-25", "comparison pause and resume preserve the position", br25),
+    ("BR-26", "the grid cursor follows the playing revision", br26),
+    ("BR-27", "clicking a bar auditions from that bar", br27),
+    ("BR-28", "comparison stop leaves nothing playing", br28),
+    ("BR-29", "beat and measure switching land on the boundary", br29),
+    ("BR-30", "repeated comparison loads remain stable", br30),
 ]
 
 

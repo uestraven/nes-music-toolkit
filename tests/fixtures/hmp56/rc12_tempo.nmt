@@ -1,0 +1,26 @@
+; HMP-5.6 control fixture -- NOT a production composition.
+; RC-12 the same music as rc_base.nmt at a different TEMPO. Nothing may be
+; time-stretched or pitch-shifted to compare them.
+#FORMAT 3
+#TITLE "RC different tempo"
+#ASSET_ID "rc12-tempo"
+#TEMPO 90
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+@pattern phrase
+  o5 c4 d4 e4 g4 |
+end
+
+PULSE1:
+  @lead.flute
+  $
+  phrase
+  phrase
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 g1 | o3 c1 |

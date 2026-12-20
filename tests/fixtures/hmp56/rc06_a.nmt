@@ -1,0 +1,21 @@
+; HMP-5.6 control fixture -- NOT a production composition.
+; RC-06 the SAME NOTES as rc06_b.nmt, playing an instrument whose VOLUME
+; ENVELOPE differs. No note moves; every note sounds different.
+#FORMAT 3
+#TITLE "RC envelope revision a"
+#ASSET_ID "rc06-envelope-a"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT rc06_lib_a.nmtinst
+
+PULSE1:
+  @rc.lead
+  $
+  o5 c4 d4 e4 g4 |
+  o5 c1 |
+TRIANGLE:
+  @rc.bass
+  $
+  o3 c1 | o3 c1 |
