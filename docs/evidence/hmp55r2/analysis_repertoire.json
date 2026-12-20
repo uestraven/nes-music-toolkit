@@ -1,0 +1,522 @@
+{
+  "compositions": 26,
+  "severity_totals": {
+    "WARNING": 26,
+    "ADVISORY": 101,
+    "INCONCLUSIVE": 3,
+    "PASS": 135,
+    "NOT APPLICABLE": 12
+  },
+  "compositions_with_actionable_findings": 11,
+  "host_performance": {
+    "slowest_seconds": 0.088,
+    "median_seconds": 0.012,
+    "target": "section 6: ordinary score-only analysis within one second where practical",
+    "met": true
+  },
+  "false_positive_note": "Severity counts across the existing repertoire. A WARNING here is not necessarily a defect: section 2.4 permits intentional dissonance and stylistic deviation, and deciding which is which is a musical judgement reserved to the Executive by section 2.8. What this number is for is noticing when the analyzer starts reporting healthy music.",
+  "rows": [
+    {
+      "source": "music/bench1_quartet.nmt",
+      "asset_id": "dia-001-quartet",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.005,
+      "by_severity": {
+        "WARNING": 4,
+        "ADVISORY": 2,
+        "PASS": 4
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 1 beat 3, pulse2",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 3 beat 3, pulse1",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, pulse1",
+          "reason": "a leap of 13 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, pulse2",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/bench2_envelopes.nmt",
+      "asset_id": "dia-002-envelopes",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.004,
+      "by_severity": {
+        "WARNING": 4,
+        "ADVISORY": 2,
+        "PASS": 4
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 1 beat 3, pulse2",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 3 beat 3, pulse1",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, pulse1",
+          "reason": "a leap of 13 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, pulse2",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/bench3_patterns.nmt",
+      "asset_id": "dia-003-patterns",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.006,
+      "by_severity": {
+        "WARNING": 4,
+        "ADVISORY": 1,
+        "PASS": 4,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 5,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 3 beat 3, pulse1",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, pulse1",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 6 beat 3, pulse1",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 8 beat 3, pulse1",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/bench4_vibrato.nmt",
+      "asset_id": "dia-004-vibrato",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.002,
+      "by_severity": {
+        "WARNING": 1,
+        "ADVISORY": 3,
+        "PASS": 4,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 3 beat 1, pulse2+triangle",
+          "reason": "a dissonance is held for 2 beats and not resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/bench6_stress.nmt",
+      "asset_id": "dia-006-stress",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.009,
+      "by_severity": {
+        "WARNING": 2,
+        "ADVISORY": 5,
+        "PASS": 4
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 3 beat 3, triangle",
+          "reason": "a leap of 14 semitones is neither prepared nor resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-LEAP-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, triangle",
+          "reason": "a leap of 13 semitones is neither prepared nor resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/bench7_expression.nmt",
+      "asset_id": "dia-007-expression",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.002,
+      "by_severity": {
+        "WARNING": 1,
+        "ADVISORY": 1,
+        "PASS": 4,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 4 beat 3, pulse1+pulse2",
+          "reason": "a dissonance is held for 2 beats and not resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/bench8_relative.nmt",
+      "asset_id": "dia-008-relative",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.002,
+      "by_severity": {
+        "ADVISORY": 1,
+        "PASS": 4,
+        "NOT APPLICABLE": 2
+      },
+      "checks_not_applicable": 5,
+      "actionable": []
+    },
+    {
+      "source": "music/demo_battle.nmt",
+      "asset_id": "demo-004-battle",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.02,
+      "by_severity": {
+        "ADVISORY": 3,
+        "PASS": 4
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/demo_character.nmt",
+      "asset_id": "demo-005-character",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.014,
+      "by_severity": {
+        "ADVISORY": 2,
+        "PASS": 4,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/demo_dungeon.nmt",
+      "asset_id": "demo-006-dungeon",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.005,
+      "by_severity": {
+        "ADVISORY": 1,
+        "PASS": 6,
+        "NOT APPLICABLE": 2
+      },
+      "checks_not_applicable": 8,
+      "actionable": []
+    },
+    {
+      "source": "music/demo_overworld.nmt",
+      "asset_id": "demo-003-overworld",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.016,
+      "by_severity": {
+        "ADVISORY": 2,
+        "PASS": 4
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/demo_village.nmt",
+      "asset_id": "demo-002-village",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.014,
+      "by_severity": {
+        "ADVISORY": 2,
+        "PASS": 4
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/demo_wayfarer.nmt",
+      "asset_id": "demo-001-wayfarer",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.005,
+      "by_severity": {
+        "ADVISORY": 4,
+        "PASS": 4
+      },
+      "checks_not_applicable": 7,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001_01_periodI_intro_candidate.nmt",
+      "asset_id": "mus-001-01-intro",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.088,
+      "by_severity": {
+        "ADVISORY": 8,
+        "PASS": 5
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001_01_periodI.nmt",
+      "asset_id": "mus-001-01",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.077,
+      "by_severity": {
+        "ADVISORY": 12,
+        "PASS": 16
+      },
+      "checks_not_applicable": 5,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001_02_periodII.nmt",
+      "asset_id": "mus-001-02",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.046,
+      "by_severity": {
+        "ADVISORY": 11,
+        "INCONCLUSIVE": 2,
+        "PASS": 14
+      },
+      "checks_not_applicable": 5,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001_03_periodIII.nmt",
+      "asset_id": "mus-001-03",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.022,
+      "by_severity": {
+        "ADVISORY": 11,
+        "PASS": 14,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 5,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001a_candA_p1.nmt",
+      "asset_id": "mus001a-candA-p1",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.011,
+      "by_severity": {
+        "WARNING": 3,
+        "ADVISORY": 3,
+        "PASS": 4
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "REGISTER-ACCOMPANIMENT-001",
+          "severity": "WARNING",
+          "where": "bar 2 beat 4, triangle",
+          "reason": "this repetition displaces a note by 1 octave(s) where 3 related figures keep it in place"
+        },
+        {
+          "finding_id": "REGISTER-ACCOMPANIMENT-001",
+          "severity": "WARNING",
+          "where": "bar 6 beat 4, triangle",
+          "reason": "this repetition displaces a note by 1 octave(s) where 3 related figures keep it in place"
+        },
+        {
+          "finding_id": "REGISTER-ACCOMPANIMENT-001",
+          "severity": "WARNING",
+          "where": "bar 8 beat 4, triangle",
+          "reason": "this repetition displaces a note by 1 octave(s) where 3 related figures keep it in place"
+        }
+      ]
+    },
+    {
+      "source": "music/mus001a_candA_p2.nmt",
+      "asset_id": "mus001a-candA-p2",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.009,
+      "by_severity": {
+        "WARNING": 2,
+        "ADVISORY": 4,
+        "PASS": 4
+      },
+      "checks_not_applicable": 7,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 1 beat 1, pulse1+triangle",
+          "reason": "a dissonance is held for 2 beats and not resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 5 beat 1, pulse1+triangle",
+          "reason": "a dissonance is held for 2 beats and not resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/mus001a_candA_p3.nmt",
+      "asset_id": "mus001a-candA-p3",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.012,
+      "by_severity": {
+        "WARNING": 2,
+        "ADVISORY": 5,
+        "PASS": 3,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 6,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 2 beat 4, pulse1+pulse2",
+          "reason": "a dissonance is held for 3 beats and not resolved by step"
+        },
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 2 beat 4, pulse1+triangle",
+          "reason": "a dissonance is held for 3 beats and not resolved by step"
+        }
+      ]
+    },
+    {
+      "source": "music/mus001a_candB_p1.nmt",
+      "asset_id": "mus001a-candB-p1",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.017,
+      "by_severity": {
+        "ADVISORY": 2,
+        "PASS": 4
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001a_candB_p2.nmt",
+      "asset_id": "mus001a-candB-p2",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.02,
+      "by_severity": {
+        "ADVISORY": 2,
+        "PASS": 4
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001a_candB_p3.nmt",
+      "asset_id": "mus001a-candB-p3",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.012,
+      "by_severity": {
+        "ADVISORY": 2,
+        "PASS": 3,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001a_candC_p1.nmt",
+      "asset_id": "mus001a-candC-p1",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.013,
+      "by_severity": {
+        "WARNING": 2,
+        "ADVISORY": 3,
+        "PASS": 4
+      },
+      "checks_not_applicable": 6,
+      "actionable": [
+        {
+          "finding_id": "REGISTER-ACCOMPANIMENT-001",
+          "severity": "WARNING",
+          "where": "bar 2 beat 2, triangle",
+          "reason": "this repetition displaces a note by 1 octave(s) where 6 related figures keep it in place"
+        },
+        {
+          "finding_id": "REGISTER-ACCOMPANIMENT-001",
+          "severity": "WARNING",
+          "where": "bar 5 beat 2, triangle",
+          "reason": "this repetition displaces a note by 1 octave(s) where 6 related figures keep it in place"
+        }
+      ]
+    },
+    {
+      "source": "music/mus001a_candC_p2.nmt",
+      "asset_id": "mus001a-candC-p2",
+      "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+      "seconds": 0.023,
+      "by_severity": {
+        "ADVISORY": 4,
+        "INCONCLUSIVE": 1,
+        "PASS": 3
+      },
+      "checks_not_applicable": 6,
+      "actionable": []
+    },
+    {
+      "source": "music/mus001a_candC_p3.nmt",
+      "asset_id": "mus001a-candC-p3",
+      "verdict": "REVIEW RECOMMENDED",
+      "seconds": 0.012,
+      "by_severity": {
+        "WARNING": 1,
+        "ADVISORY": 5,
+        "PASS": 3,
+        "NOT APPLICABLE": 1
+      },
+      "checks_not_applicable": 6,
+      "actionable": [
+        {
+          "finding_id": "VOICE-LEADING-SUSTAINED-DISSONANCE-001",
+          "severity": "WARNING",
+          "where": "bar 6 beat 1, pulse1+triangle",
+          "reason": "a dissonance is held for 2 beats and not resolved by step"
+        }
+      ]
+    }
+  ]
+}

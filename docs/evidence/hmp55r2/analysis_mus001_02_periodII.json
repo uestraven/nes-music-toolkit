@@ -1,0 +1,2422 @@
+{
+  "asset_id": "mus-001-02",
+  "source": "music/mus001_02_periodII.nmt",
+  "source_revision": "",
+  "analyzer_version": 1,
+  "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
+  "verdict_meaning": "what the analysis found. This is not artistic approval: section 2.10 is explicit that the absence of detected problems does not constitute it, and section 2.8 keeps final artistic authority with the Executive.",
+  "totals": {
+    "by_severity": {
+      "ERROR": 0,
+      "INTENT VIOLATION": 0,
+      "WARNING": 0,
+      "ADVISORY": 11,
+      "INCONCLUSIVE": 2,
+      "PASS": 14,
+      "NOT APPLICABLE": 0
+    },
+    "applicable": 27,
+    "actionable": 0
+  },
+  "findings": [
+    {
+      "finding_id": "ARRANGEMENT-REGISTER-OVERLAP-001",
+      "severity": "ADVISORY",
+      "category": "arrangement",
+      "reason": "pulse1 and pulse2 share a register for 84% of the melody",
+      "confidence": "medium",
+      "where": "pulse1+pulse2",
+      "asset_id": "mus-001-02",
+      "channel": "pulse1+pulse2",
+      "observed": "84% shared",
+      "evidence": [
+        "their ranges overlap by 10 semitones",
+        "84% of the melody's notes fall inside the shared span",
+        "close voicing is a choice; this is reported so it is a choice that was noticed"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "pulse1 plays 1 note(s) before the end to loop target and 2 after, measured over the final 2 beats against first 2 beats",
+      "confidence": "medium",
+      "where": "bar 1, pulse1, section A",
+      "asset_id": "mus-001-02",
+      "section": "A",
+      "bar": 1,
+      "tick": 0,
+      "frame": 0,
+      "channel": "pulse1",
+      "observed": "2 against 1 notes",
+      "evidence": [
+        "before: 1 note(s); after: 2",
+        "a change of 100%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "pulse2 plays 1 note(s) before the end to loop target and 2 after, measured over the final 1 bar(s) against first 1 bar(s)",
+      "confidence": "medium",
+      "where": "bar 1, pulse2, section A",
+      "asset_id": "mus-001-02",
+      "section": "A",
+      "bar": 1,
+      "tick": 0,
+      "frame": 0,
+      "channel": "pulse2",
+      "observed": "2 against 1 notes",
+      "evidence": [
+        "before: 1 note(s); after: 2",
+        "a change of 100%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "triangle plays 1 note(s) before the end to loop target and 2 after, measured over the final 1 bar(s) against first 1 bar(s)",
+      "confidence": "medium",
+      "where": "bar 1, triangle, section A",
+      "asset_id": "mus-001-02",
+      "section": "A",
+      "bar": 1,
+      "tick": 0,
+      "frame": 0,
+      "channel": "triangle",
+      "observed": "2 against 1 notes",
+      "evidence": [
+        "before: 1 note(s); after: 2",
+        "a change of 100%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "pulse1 plays 1 note(s) before the into section A' and 2 after, measured over the final 2 beats against first 2 beats",
+      "confidence": "medium",
+      "where": "bar 9, pulse1, section A'",
+      "asset_id": "mus-001-02",
+      "section": "A'",
+      "bar": 9,
+      "tick": 1536,
+      "frame": 1408,
+      "channel": "pulse1",
+      "observed": "2 against 1 notes",
+      "evidence": [
+        "before: 1 note(s); after: 2",
+        "a change of 100%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "pulse1 plays 2 note(s) before the into section A' and 4 after, measured over the final 1 bar(s) against first 1 bar(s)",
+      "confidence": "medium",
+      "where": "bar 9, pulse1, section A'",
+      "asset_id": "mus-001-02",
+      "section": "A'",
+      "bar": 9,
+      "tick": 1536,
+      "frame": 1408,
+      "channel": "pulse1",
+      "observed": "4 against 2 notes",
+      "evidence": [
+        "before: 2 note(s); after: 4",
+        "a change of 100%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-SILENCE-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "noise is silent for 35 beats across the into section B, where its longer rests elsewhere run to 3 beats",
+      "confidence": "medium",
+      "where": "bar 25 beat 3, noise, section A''",
+      "asset_id": "mus-001-02",
+      "section": "A''",
+      "bar": 25,
+      "beat": 3.0,
+      "tick": 4704,
+      "frame": 4312,
+      "channel": "noise",
+      "observed": "35 beats of silence",
+      "remedy": "if the breath is intended, nothing need change; if not, extend the last note or bring the first one forward",
+      "evidence": [
+        "the last note before the seam ends at tick 3024",
+        "the first note after it attacks at tick 4704 (bar 25 beat 3)",
+        "a gap of 1680 ticks, 35 beats",
+        "the channel's longer rests elsewhere reach 3 beats, and the threshold is 6",
+        "a texture change is often the point of a section boundary, so this is reported for inspection"
+      ],
+      "source_location": {
+        "line": 297,
+        "col": 4,
+        "pattern": "tick_bar",
+        "pattern_path": [
+          "tick_four",
+          "tick_bar"
+        ]
+      }
+    },
+    {
+      "finding_id": "TRANSITION-SILENCE-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "noise is silent for 35 beats across the into section A'', where its longer rests elsewhere run to 3 beats",
+      "confidence": "medium",
+      "where": "bar 25 beat 3, noise, section A''",
+      "asset_id": "mus-001-02",
+      "section": "A''",
+      "bar": 25,
+      "beat": 3.0,
+      "tick": 4704,
+      "frame": 4312,
+      "channel": "noise",
+      "observed": "35 beats of silence",
+      "remedy": "if the breath is intended, nothing need change; if not, extend the last note or bring the first one forward",
+      "evidence": [
+        "the last note before the seam ends at tick 3024",
+        "the first note after it attacks at tick 4704 (bar 25 beat 3)",
+        "a gap of 1680 ticks, 35 beats",
+        "the channel's longer rests elsewhere reach 3 beats, and the threshold is 6",
+        "a texture change is often the point of a section boundary, so this is reported for inspection"
+      ],
+      "source_location": {
+        "line": 297,
+        "col": 4,
+        "pattern": "tick_bar",
+        "pattern_path": [
+          "tick_four",
+          "tick_bar"
+        ]
+      }
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "pulse2 plays 1 note(s) before the into section A'' and 2 after, measured over the final 1 bar(s) against first 1 bar(s)",
+      "confidence": "medium",
+      "where": "bar 25, pulse2, section A''",
+      "asset_id": "mus-001-02",
+      "section": "A''",
+      "bar": 25,
+      "tick": 4608,
+      "frame": 4224,
+      "channel": "pulse2",
+      "observed": "2 against 1 notes",
+      "evidence": [
+        "before: 1 note(s); after: 2",
+        "a change of 100%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "TRANSITION-DENSITY-001",
+      "severity": "ADVISORY",
+      "category": "transitions",
+      "reason": "pulse2 plays 4 note(s) before the into section A'' and 7 after, measured over the final 4 bar(s) against first 4 bar(s)",
+      "confidence": "medium",
+      "where": "bar 25, pulse2, section A''",
+      "asset_id": "mus-001-02",
+      "section": "A''",
+      "bar": 25,
+      "tick": 4608,
+      "frame": 4224,
+      "channel": "pulse2",
+      "observed": "7 against 4 notes",
+      "evidence": [
+        "before: 4 note(s); after: 7",
+        "a change of 75%",
+        "a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect"
+      ]
+    },
+    {
+      "finding_id": "ARRANGEMENT-COINCIDENT-001",
+      "severity": "ADVISORY",
+      "category": "arrangement",
+      "reason": "19 point(s) in the composition attack on 3 or more channels at once",
+      "confidence": "high",
+      "where": "bar 27, section A''",
+      "asset_id": "mus-001-02",
+      "section": "A''",
+      "bar": 27,
+      "tick": 4992,
+      "frame": 4576,
+      "observed": "19 coincident points",
+      "evidence": [
+        "the busiest moment attacks 3 channels together, at bar 27",
+        "coincident attacks are where the engine's per-frame cost peaks, so these are the locations to compare against measured CPU evidence",
+        "this is a structural observation and NOT a CPU verdict"
+      ]
+    },
+    {
+      "finding_id": "PROGRESSION-ABSENT-001",
+      "severity": "INCONCLUSIVE",
+      "category": "progressions",
+      "reason": "the declared progression 'Royal Road' was not identified",
+      "confidence": "medium",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "evidence": [
+        "looked for degrees IV, V, iii, vi in C major",
+        "the chord readings are inferences from the sounding pitches, so a thin texture can hide a progression that is really there",
+        "18 of 28 units produced a chord reading"
+      ]
+    },
+    {
+      "finding_id": "PROGRESSION-OCCURRENCE-001",
+      "severity": "INCONCLUSIVE",
+      "category": "progressions",
+      "reason": "Royal Road retrograde appears at bars 17 to 20 as an interrupted statement",
+      "confidence": "low",
+      "where": "bar 17, section B",
+      "asset_id": "mus-001-02",
+      "section": "B",
+      "bar": 17,
+      "tick": 3072,
+      "frame": 2816,
+      "observed": "Em7, Fmaj7, G7",
+      "evidence": [
+        "bars 17 to 20 match the declared Royal Road retrograde at every position that could be read",
+        "bar(s) 17 could not be spelled from the sounding pitches",
+        "this is reported as INTERRUPTED rather than as an occurrence: the progression may be there in full and the analyzer cannot confirm it"
+      ]
+    },
+    {
+      "finding_id": "METADATA-ASSET-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the specification and the composition agree on asset id",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "observed": "mus-001-02",
+      "expected": "mus-001-02",
+      "evidence": [
+        "both declare mus-001-02"
+      ]
+    },
+    {
+      "finding_id": "METADATA-FORM-002",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the declared loop is 28 bar(s) and the music loops over 28",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "observed": "28 bar(s)",
+      "expected": "28 bar(s)",
+      "evidence": [
+        "the loop runs from tick 0 to the final barline at 5376"
+      ]
+    },
+    {
+      "finding_id": "METADATA-KEY-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the specification declares C major and the composition declares 'C major'",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "observed": "C major",
+      "expected": "C major",
+      "evidence": [
+        "#KEY is 'C major'"
+      ]
+    },
+    {
+      "finding_id": "METADATA-METER-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the specification declares 4/4 and the composition 4/4",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "observed": "4/4",
+      "expected": "4/4",
+      "evidence": [
+        "both declare 4/4"
+      ]
+    },
+    {
+      "finding_id": "METADATA-TEMPO-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "#TEMPO 82 BPM is realised as 81.95, within the 0.94 BPM the frame grid can account for at this tempo",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "evidence": [
+        "the difference is frame quantisation, which is the frame grid working as designed"
+      ]
+    },
+    {
+      "finding_id": "METADATA-TEMPO-002",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the specification declares 82 BPM and the composition 82",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "observed": "82",
+      "expected": "82",
+      "evidence": [
+        "#TEMPO is 82"
+      ]
+    },
+    {
+      "finding_id": "TIMING-BAR-LENGTH-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "a bar of 4/4 at 48 ticks to the quarter is 192 ticks",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "evidence": [
+        "computed as numerator x 4 x ticks-per-quarter / denominator, which is the parser's own formula"
+      ]
+    },
+    {
+      "finding_id": "TIMING-CHANNEL-LENGTH-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "every active channel covers 28 bar(s)",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "evidence": [
+        "measured from each channel's last sounding note"
+      ]
+    },
+    {
+      "finding_id": "TIMING-LOOP-MARKER-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the loop point is bar 1, declared once and inherited by the rest",
+      "confidence": "high",
+      "where": "whole composition",
+      "asset_id": "mus-001-02",
+      "evidence": [
+        "pulse1 declares the loop at tick 0, bar 1",
+        "noise, pulse2, triangle inherit it, which the canonical semantics already share -- a redundant marker on every channel is not required"
+      ]
+    },
+    {
+      "finding_id": "METADATA-FORM-001",
+      "severity": "PASS",
+      "category": "metadata",
+      "reason": "the declared introduction is 0 bar(s) and the loop point is after bar 0",
+      "confidence": "high",
+      "where": "bar 1, section A",
+      "asset_id": "mus-001-02",
+      "section": "A",
+      "bar": 1,
+      "tick": 0,
+      "frame": 0,
+      "observed": "0 bar(s)",
+      "expected": "0 bar(s)",
+      "evidence": [
+        "the loop marker sits at tick 0, which is 0 whole bar(s) in"
+      ]
+    },
+    {
+      "finding_id": "MOTIF-MATCH-001",
+      "severity": "PASS",
+      "category": "motifs",
+      "reason": "motif WATERMILL_MAIN appears as exact repetition",
+      "confidence": "high",
+      "where": "bar 1 beat 1, pulse1, section A",
+      "asset_id": "mus-001-02",
+      "section": "A",
+      "bar": 1,
+      "beat": 1.0,
+      "tick": 0,
+      "frame": 0,
+      "channel": "pulse1",
+      "observed": "exact repetition",
+      "evidence": [
+        "the scale degrees are the motif's own: [3, 2, 1, 6]",
+        "and the intervals are identical: [-2, -2, -3]",
+        "identity rests on the scale degrees the motif declares",
+        "the contour played no part in the match",
+        "the intervals are identical and the rhythm agrees",
+        "the candidate runs bar 1 beat 1 to bar 1 beat 4",
+        "pitches E5, D5, C5, A4",
+        "contour descending, which is CONTEXT and not grounds for identity"
+      ],
+      "source_location": {
+        "line": 88,
+        "col": 4,
+        "pattern": "mel_a1",
+        "pattern_path": [
+          "mel_a1"
+        ]
+      }
+    },
+    {
+      "finding_id": "MOTIF-MATCH-001",
+      "severity": "PASS",
+      "category": "motifs",
+      "reason": "motif WATERMILL_MAIN appears as exact repetition",
+      "confidence": "high",
+      "where": "bar 5 beat 1, pulse1, section A",
+      "asset_id": "mus-001-02",
+      "section": "A",
+      "bar": 5,
+      "beat": 1.0,
+      "tick": 768,
+      "frame": 704,
+      "channel": "pulse1",
+      "observed": "exact repetition",
+      "evidence": [
+        "the scale degrees are the motif's own: [3, 2, 1, 6]",
+        "and the intervals are identical: [-2, -2, -3]",
+        "identity rests on the scale degrees the motif declares",
+        "the contour played no part in the match",
+        "the intervals are identical and the rhythm agrees",
+        "the candidate runs bar 5 beat 1 to bar 5 beat 4",
+        "pitches E5, D5, C5, A4",
+        "contour descending, which is CONTEXT and not grounds for identity"
+      ],
+      "source_location": {
+        "line": 98,
+        "col": 4,
+        "pattern": "mel_a2",
+        "pattern_path": [
+          "mel_a2"
+        ]
+      }
+    },
+    {
+      "finding_id": "MOTIF-MATCH-001",
+      "severity": "PASS",
+      "category": "motifs",
+      "reason": "motif WATERMILL_MAIN appears as exact repetition",
+      "confidence": "high",
+      "where": "bar 9 beat 1, pulse1, section A'",
+      "asset_id": "mus-001-02",
+      "section": "A'",
+      "bar": 9,
+      "beat": 1.0,
+      "tick": 1536,
+      "frame": 1408,
+      "channel": "pulse1",
+      "observed": "exact repetition",
+      "evidence": [
+        "the scale degrees are the motif's own: [3, 2, 1, 6]",
+        "and the intervals are identical: [-2, -2, -3]",
+        "identity rests on the scale degrees the motif declares",
+        "the contour played no part in the match",
+        "the intervals are identical and the rhythm agrees",
+        "the candidate runs bar 9 beat 1 to bar 9 beat 4",
+        "pitches E5, D5, C5, A4",
+        "contour descending, which is CONTEXT and not grounds for identity"
+      ],
+      "source_location": {
+        "line": 108,
+        "col": 4,
+        "pattern": "mel_a3",
+        "pattern_path": [
+          "mel_a3"
+        ]
+      }
+    },
+    {
+      "finding_id": "MOTIF-MATCH-001",
+      "severity": "PASS",
+      "category": "motifs",
+      "reason": "motif WATERMILL_MAIN appears as exact repetition",
+      "confidence": "high",
+      "where": "bar 25 beat 1, pulse1, section A''",
+      "asset_id": "mus-001-02",
+      "section": "A''",
+      "bar": 25,
+      "beat": 1.0,
+      "tick": 4608,
+      "frame": 4224,
+      "channel": "pulse1",
+      "observed": "exact repetition",
+      "evidence": [
+        "the scale degrees are the motif's own: [3, 2, 1, 6]",
+        "and the intervals are identical: [-2, -2, -3]",
+        "identity rests on the scale degrees the motif declares",
+        "the contour played no part in the match",
+        "the intervals are identical and the rhythm agrees",
+        "the candidate runs bar 25 beat 1 to bar 25 beat 4",
+        "pitches E5, D5, C5, A4",
+        "contour descending, which is CONTEXT and not grounds for identity"
+      ],
+      "source_location": {
+        "line": 146,
+        "col": 4,
+        "pattern": "mel_out",
+        "pattern_path": [
+          "mel_out"
+        ]
+      }
+    }
+  ],
+  "checks_not_applicable": [
+    {
+      "check": "VOICE-LEADING-PARALLEL (pulse1 against pulse2)",
+      "because": "no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them."
+    },
+    {
+      "check": "VOICE-LEADING-PARALLEL (pulse1 against triangle)",
+      "because": "no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them."
+    },
+    {
+      "check": "VOICE-LEADING-PARALLEL (pulse2 against triangle)",
+      "because": "no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them."
+    },
+    {
+      "check": "SUSPENSION verification",
+      "because": "the specification declares no suspensions"
+    },
+    {
+      "check": "HARMONY chord-chart comparison",
+      "because": "the specification declares no chord chart, so the inferred harmony has nothing to be compared with"
+    }
+  ],
+  "limitations": [
+    "This composition carries 3 #NOTE comment(s). They are context for human review and are NOT interpreted as musical requirements: section A.2 forbids silently converting ambiguous prose into mandatory rules. Any intention stated only in prose is therefore unverified by this analysis."
+  ],
+  "details": {
+    "intent": {
+      "present": true,
+      "source": "companion",
+      "declared": {
+        "path": "music/mus001_02_periodII.nmtanalysis.json",
+        "schema_version": 1,
+        "asset_id": "mus-001-02",
+        "status": "proposed",
+        "status_note": "The intentions in this specification are PROPOSED and NOT APPROVED. They were offered for confirmation, so a finding against one may mean the music is wrong or that the proposal is. Neither reading is assumed here.",
+        "declared_fields": [
+          "asset_id",
+          "channels",
+          "form",
+          "key",
+          "meter",
+          "motifs",
+          "notes",
+          "progressions",
+          "status",
+          "tempo",
+          "title"
+        ],
+        "contradictions": []
+      }
+    },
+    "register_profiles": {
+      "pulse1": {
+        "channel": "pulse1",
+        "notes": 104,
+        "lowest": "G4",
+        "highest": "A5",
+        "median_midi": 74.0,
+        "tessitura_semitones": 14,
+        "largest_leap_semitones": 7,
+        "largest_leap_at": "bar 5 beat 1 (A4 to E5)",
+        "interval_distribution": {
+          "0": 3,
+          "1": 19,
+          "2": 48,
+          "3": 21,
+          "4": 8,
+          "5": 3,
+          "7": 1
+        },
+        "by_section": {}
+      },
+      "pulse2": {
+        "channel": "pulse2",
+        "notes": 48,
+        "lowest": "C4",
+        "highest": "E5",
+        "median_midi": 67.0,
+        "tessitura_semitones": 16,
+        "largest_leap_semitones": 14,
+        "largest_leap_at": "bar 13 beat 2 (E5 to D4)",
+        "interval_distribution": {
+          "0": 5,
+          "1": 3,
+          "2": 15,
+          "3": 4,
+          "4": 7,
+          "5": 5,
+          "6": 1,
+          "7": 4,
+          "8": 1,
+          "9": 1,
+          "14": 1
+        },
+        "by_section": {}
+      },
+      "triangle": {
+        "channel": "triangle",
+        "notes": 57,
+        "lowest": "D2",
+        "highest": "E3",
+        "median_midi": 45,
+        "tessitura_semitones": 14,
+        "largest_leap_semitones": 12,
+        "largest_leap_at": "bar 18 beat 1 (E3 to E2)",
+        "interval_distribution": {
+          "0": 1,
+          "1": 1,
+          "2": 8,
+          "3": 1,
+          "5": 9,
+          "6": 1,
+          "7": 27,
+          "9": 2,
+          "10": 3,
+          "11": 2,
+          "12": 1
+        },
+        "by_section": {}
+      }
+    },
+    "seams": [
+      {
+        "name": "end to loop target",
+        "kind": "loop",
+        "from_bar": 28,
+        "to_bar": 1,
+        "from_tick": 5376,
+        "to_tick": 0,
+        "once_only": false
+      },
+      {
+        "name": "into section A'",
+        "kind": "section",
+        "from_bar": 8,
+        "to_bar": 9,
+        "from_tick": 1536,
+        "to_tick": 1536,
+        "once_only": false
+      },
+      {
+        "name": "into section B",
+        "kind": "section",
+        "from_bar": 16,
+        "to_bar": 17,
+        "from_tick": 3072,
+        "to_tick": 3072,
+        "once_only": false
+      },
+      {
+        "name": "into section A''",
+        "kind": "section",
+        "from_bar": 24,
+        "to_bar": 25,
+        "from_tick": 4608,
+        "to_tick": 4608,
+        "once_only": false
+      }
+    ],
+    "harmony": {
+      "key": "C major",
+      "key_source": "the specification",
+      "harmonic_units": 28,
+      "units_with_a_reading": 18,
+      "readings": [
+        {
+          "bar": 1,
+          "beat": 1.0,
+          "tick": 0,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "C",
+            "E",
+            "F",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "F2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, F, G, A sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 2,
+          "beat": 1.0,
+          "tick": 192,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "D",
+            "E",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, E, F, G, B sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 3,
+          "beat": 1.0,
+          "tick": 384,
+          "chord": "Em7",
+          "confidence": "high",
+          "sounding": [
+            "D",
+            "E",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "E2",
+          "alternatives": [],
+          "evidence": [
+            "D, E, G, B sound over this unit",
+            "which spell the E minor seventh",
+            "the lowest sounding voice is E2",
+            "its root is degree 3 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 4,
+          "beat": 1.0,
+          "tick": 576,
+          "chord": "C6",
+          "confidence": "medium",
+          "sounding": [
+            "C",
+            "E",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [
+            "Am7"
+          ],
+          "evidence": [
+            "C, E, G, A sound over this unit",
+            "which spell the C added sixth",
+            "the lowest sounding voice is G2",
+            "equally supported: Am7",
+            "its root is degree 1 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 5,
+          "beat": 1.0,
+          "tick": 768,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "C",
+            "E",
+            "F",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "F2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, F, G, A sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 6,
+          "beat": 1.0,
+          "tick": 960,
+          "chord": "G7",
+          "confidence": "high",
+          "sounding": [
+            "D",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, F, G, B sound over this unit",
+            "which spell the G dominant seventh",
+            "the lowest sounding voice is G2",
+            "its root is degree 5 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 7,
+          "beat": 1.0,
+          "tick": 1152,
+          "chord": "Cmaj7",
+          "confidence": "high",
+          "sounding": [
+            "C",
+            "E",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "E2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, G, B sound over this unit",
+            "which spell the C major seventh",
+            "the lowest sounding voice is E2",
+            "its root is degree 1 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 8,
+          "beat": 1.0,
+          "tick": 1344,
+          "chord": "Am7",
+          "confidence": "high",
+          "sounding": [
+            "C",
+            "E",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "A2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, G, A sound over this unit",
+            "which spell the A minor seventh",
+            "the lowest sounding voice is A2",
+            "its root is degree 6 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 9,
+          "beat": 1.0,
+          "tick": 1536,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "C",
+            "E",
+            "F",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "F2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, F, G, A sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 10,
+          "beat": 1.0,
+          "tick": 1728,
+          "chord": "G7",
+          "confidence": "high",
+          "sounding": [
+            "D",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, F, G, B sound over this unit",
+            "which spell the G dominant seventh",
+            "the lowest sounding voice is G2",
+            "its root is degree 5 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 11,
+          "beat": 1.0,
+          "tick": 1920,
+          "chord": "E",
+          "confidence": "medium",
+          "sounding": [
+            "E",
+            "G#",
+            "B"
+          ],
+          "lowest_sounding": "E2",
+          "alternatives": [
+            "E7",
+            "Emaj7",
+            "E6"
+          ],
+          "evidence": [
+            "E, G#, B sound over this unit",
+            "which spell the E major triad",
+            "the lowest sounding voice is E2",
+            "equally supported: E7, Emaj7, E6",
+            "its root is degree 3 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 12,
+          "beat": 1.0,
+          "tick": 2112,
+          "chord": "A7",
+          "confidence": "low",
+          "sounding": [
+            "E",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "A2",
+          "alternatives": [
+            "Am7"
+          ],
+          "evidence": [
+            "E, G, A sound over this unit",
+            "which spell the A dominant seventh",
+            "the lowest sounding voice is A2",
+            "the third is absent, so the quality is not determined by the music: major and minor are both available readings",
+            "equally supported: Am7",
+            "its root is degree 6 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 13,
+          "beat": 1.0,
+          "tick": 2304,
+          "chord": "Dm7",
+          "confidence": "high",
+          "sounding": [
+            "C",
+            "D",
+            "F",
+            "A"
+          ],
+          "lowest_sounding": "D2",
+          "alternatives": [],
+          "evidence": [
+            "C, D, F, A sound over this unit",
+            "which spell the D minor seventh",
+            "the lowest sounding voice is D2",
+            "its root is degree 2 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 14,
+          "beat": 1.0,
+          "tick": 2496,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "D",
+            "E",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, E, F, G, B sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 15,
+          "beat": 1.0,
+          "tick": 2688,
+          "chord": "C",
+          "confidence": "medium",
+          "sounding": [
+            "C",
+            "E",
+            "G"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [
+            "C7",
+            "Cmaj7",
+            "C6"
+          ],
+          "evidence": [
+            "C, E, G sound over this unit",
+            "which spell the C major triad",
+            "the lowest sounding voice is G2",
+            "equally supported: C7, Cmaj7, C6",
+            "its root is degree 1 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 16,
+          "beat": 1.0,
+          "tick": 2880,
+          "chord": "E",
+          "confidence": "medium",
+          "sounding": [
+            "E",
+            "G#",
+            "B"
+          ],
+          "lowest_sounding": "G#2",
+          "alternatives": [
+            "E7",
+            "Emaj7",
+            "E6"
+          ],
+          "evidence": [
+            "E, G#, B sound over this unit",
+            "which spell the E major triad",
+            "the lowest sounding voice is G#2",
+            "equally supported: E7, Emaj7, E6",
+            "its root is degree 3 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 17,
+          "beat": 1.0,
+          "tick": 3072,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "C",
+            "D",
+            "E",
+            "A"
+          ],
+          "lowest_sounding": "A2",
+          "alternatives": [],
+          "evidence": [
+            "C, D, E, A sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 18,
+          "beat": 1.0,
+          "tick": 3264,
+          "chord": "Em7",
+          "confidence": "high",
+          "sounding": [
+            "D",
+            "E",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "E2",
+          "alternatives": [],
+          "evidence": [
+            "D, E, G, B sound over this unit",
+            "which spell the E minor seventh",
+            "the lowest sounding voice is E2",
+            "its root is degree 3 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 19,
+          "beat": 1.0,
+          "tick": 3456,
+          "chord": "Fmaj7",
+          "confidence": "high",
+          "sounding": [
+            "C",
+            "E",
+            "F",
+            "A"
+          ],
+          "lowest_sounding": "F2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, F, A sound over this unit",
+            "which spell the F major seventh",
+            "the lowest sounding voice is F2",
+            "its root is degree 4 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 20,
+          "beat": 1.0,
+          "tick": 3648,
+          "chord": "G7",
+          "confidence": "high",
+          "sounding": [
+            "D",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, F, G, B sound over this unit",
+            "which spell the G dominant seventh",
+            "the lowest sounding voice is G2",
+            "its root is degree 5 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 21,
+          "beat": 1.0,
+          "tick": 3840,
+          "chord": "A7",
+          "confidence": "low",
+          "sounding": [
+            "E",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "A2",
+          "alternatives": [
+            "Am7"
+          ],
+          "evidence": [
+            "E, G, A sound over this unit",
+            "which spell the A dominant seventh",
+            "the lowest sounding voice is A2",
+            "the third is absent, so the quality is not determined by the music: major and minor are both available readings",
+            "equally supported: Am7",
+            "its root is degree 6 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 22,
+          "beat": 1.0,
+          "tick": 4032,
+          "chord": "Fm6",
+          "confidence": "high",
+          "sounding": [
+            "C",
+            "D",
+            "F",
+            "G#"
+          ],
+          "lowest_sounding": "F2",
+          "alternatives": [],
+          "evidence": [
+            "C, D, F, G# sound over this unit",
+            "which spell the F minor added sixth",
+            "the lowest sounding voice is F2",
+            "its root is degree 4 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 23,
+          "beat": 1.0,
+          "tick": 4224,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "C",
+            "D",
+            "E",
+            "G"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "C, D, E, G sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 24,
+          "beat": 1.0,
+          "tick": 4416,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "D",
+            "E",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, E, F, G, B sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 25,
+          "beat": 1.0,
+          "tick": 4608,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "C",
+            "E",
+            "F",
+            "G",
+            "A"
+          ],
+          "lowest_sounding": "F2",
+          "alternatives": [],
+          "evidence": [
+            "C, E, F, G, A sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 26,
+          "beat": 1.0,
+          "tick": 4800,
+          "chord": null,
+          "confidence": "low",
+          "sounding": [
+            "D",
+            "E",
+            "F",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [],
+          "evidence": [
+            "D, E, F, G, B sound here and spell no chord this analyzer reads"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 27,
+          "beat": 1.0,
+          "tick": 4992,
+          "chord": "C",
+          "confidence": "medium",
+          "sounding": [
+            "C",
+            "E",
+            "G"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [
+            "C7",
+            "Cmaj7",
+            "C6"
+          ],
+          "evidence": [
+            "C, E, G sound over this unit",
+            "which spell the C major triad",
+            "the lowest sounding voice is G2",
+            "equally supported: C7, Cmaj7, C6",
+            "its root is degree 1 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        },
+        {
+          "bar": 28,
+          "beat": 1.0,
+          "tick": 5184,
+          "chord": "G",
+          "confidence": "medium",
+          "sounding": [
+            "D",
+            "G",
+            "B"
+          ],
+          "lowest_sounding": "G2",
+          "alternatives": [
+            "G7",
+            "Gmaj7",
+            "G6"
+          ],
+          "evidence": [
+            "D, G, B sound over this unit",
+            "which spell the G major triad",
+            "the lowest sounding voice is G2",
+            "equally supported: G7, Gmaj7, G6",
+            "its root is degree 5 in C major"
+          ],
+          "inference_note": "the chord is INFERRED from the sounding pitches, not declared by the composition"
+        }
+      ],
+      "progressions": [
+        {
+          "name": "Royal Road retrograde",
+          "classification": "interrupted",
+          "from_bar": 17,
+          "to_bar": 20,
+          "degrees_observed": [
+            null,
+            "iii",
+            "IV",
+            "V"
+          ],
+          "degrees_declared": [
+            "vi",
+            "iii",
+            "IV",
+            "V"
+          ],
+          "chords": [
+            "Em7",
+            "Fmaj7",
+            "G7"
+          ],
+          "confidence": "low",
+          "unreadable_positions": [
+            17
+          ],
+          "evidence": [
+            "bars 17 to 20 match the declared Royal Road retrograde at every position that could be read",
+            "bar(s) 17 could not be spelled from the sounding pitches",
+            "this is reported as INTERRUPTED rather than as an occurrence: the progression may be there in full and the analyzer cannot confirm it"
+          ]
+        }
+      ],
+      "harmonic_rhythm": {
+        "changes_at_bars": [
+          4,
+          5,
+          7,
+          8,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          22,
+          23,
+          28
+        ],
+        "changes": 17,
+        "median_bars_between_changes": 1
+      },
+      "tonal_centres": {
+        "units_outside_the_key": 0,
+        "at_bars": [],
+        "note": "chords whose root is not a degree of the declared key. This is an observation, not a modulation: it may be borrowed harmony, a secondary dominant, or a texture too thin to spell."
+      },
+      "emotional_characteristics": {
+        "tempo_bpm_declared": 82.0,
+        "mode_declared": "C major",
+        "minor_quality_units": 4,
+        "units_with_a_chord_reading": 18,
+        "median_pitch": 69,
+        "notes_per_bar": 7.46,
+        "harmonic_rhythm": {
+          "changes_at_bars": [
+            4,
+            5,
+            7,
+            8,
+            9,
+            11,
+            12,
+            13,
+            14,
+            16,
+            17,
+            19,
+            20,
+            21,
+            22,
+            23,
+            28
+          ],
+          "changes": 17,
+          "median_bars_between_changes": 1
+        },
+        "DISCLAIMER": "These are measurements. HMP-5.5 section H.3 forbids concluding from them that a composition is nostalgic, tragic, heroic or emotionally successful, and section 2.8 leaves final artistic authority with the Executive. No such conclusion is offered here, and none should be derived by combining these figures."
+      },
+      "inference_note": "Every chord here is inferred from sounding pitches weighted by duration. A unit whose third is absent cannot have its quality determined from the music, and says so in its evidence."
+    },
+    "motifs": {
+      "WATERMILL_MAIN": [
+        {
+          "motif_id": "WATERMILL_MAIN",
+          "channel": "pulse1",
+          "bar": 1,
+          "beat": 1.0,
+          "tick": 0,
+          "end_tick": 192,
+          "transformation": "exact repetition",
+          "transposition_semitones": 0,
+          "interval_similarity": 1.0,
+          "rhythm_similarity": 1.0,
+          "confidence": "high",
+          "evidence": [
+            "the scale degrees are the motif's own: [3, 2, 1, 6]",
+            "and the intervals are identical: [-2, -2, -3]",
+            "identity rests on the scale degrees the motif declares",
+            "the contour played no part in the match",
+            "the intervals are identical and the rhythm agrees",
+            "the candidate runs bar 1 beat 1 to bar 1 beat 4",
+            "pitches E5, D5, C5, A4",
+            "contour descending, which is CONTEXT and not grounds for identity"
+          ],
+          "source_location": {
+            "line": 88,
+            "col": 4,
+            "pattern": "mel_a1",
+            "pattern_path": [
+              "mel_a1"
+            ]
+          },
+          "measurement_note": "interval_similarity is the proportion of interval positions that agree exactly. It is a count, not a probability, and no statistical claim is made of it."
+        },
+        {
+          "motif_id": "WATERMILL_MAIN",
+          "channel": "pulse1",
+          "bar": 5,
+          "beat": 1.0,
+          "tick": 768,
+          "end_tick": 960,
+          "transformation": "exact repetition",
+          "transposition_semitones": 0,
+          "interval_similarity": 1.0,
+          "rhythm_similarity": 1.0,
+          "confidence": "high",
+          "evidence": [
+            "the scale degrees are the motif's own: [3, 2, 1, 6]",
+            "and the intervals are identical: [-2, -2, -3]",
+            "identity rests on the scale degrees the motif declares",
+            "the contour played no part in the match",
+            "the intervals are identical and the rhythm agrees",
+            "the candidate runs bar 5 beat 1 to bar 5 beat 4",
+            "pitches E5, D5, C5, A4",
+            "contour descending, which is CONTEXT and not grounds for identity"
+          ],
+          "source_location": {
+            "line": 98,
+            "col": 4,
+            "pattern": "mel_a2",
+            "pattern_path": [
+              "mel_a2"
+            ]
+          },
+          "measurement_note": "interval_similarity is the proportion of interval positions that agree exactly. It is a count, not a probability, and no statistical claim is made of it."
+        },
+        {
+          "motif_id": "WATERMILL_MAIN",
+          "channel": "pulse1",
+          "bar": 9,
+          "beat": 1.0,
+          "tick": 1536,
+          "end_tick": 1728,
+          "transformation": "exact repetition",
+          "transposition_semitones": 0,
+          "interval_similarity": 1.0,
+          "rhythm_similarity": 1.0,
+          "confidence": "high",
+          "evidence": [
+            "the scale degrees are the motif's own: [3, 2, 1, 6]",
+            "and the intervals are identical: [-2, -2, -3]",
+            "identity rests on the scale degrees the motif declares",
+            "the contour played no part in the match",
+            "the intervals are identical and the rhythm agrees",
+            "the candidate runs bar 9 beat 1 to bar 9 beat 4",
+            "pitches E5, D5, C5, A4",
+            "contour descending, which is CONTEXT and not grounds for identity"
+          ],
+          "source_location": {
+            "line": 108,
+            "col": 4,
+            "pattern": "mel_a3",
+            "pattern_path": [
+              "mel_a3"
+            ]
+          },
+          "measurement_note": "interval_similarity is the proportion of interval positions that agree exactly. It is a count, not a probability, and no statistical claim is made of it."
+        },
+        {
+          "motif_id": "WATERMILL_MAIN",
+          "channel": "pulse1",
+          "bar": 25,
+          "beat": 1.0,
+          "tick": 4608,
+          "end_tick": 4800,
+          "transformation": "exact repetition",
+          "transposition_semitones": 0,
+          "interval_similarity": 1.0,
+          "rhythm_similarity": 1.0,
+          "confidence": "high",
+          "evidence": [
+            "the scale degrees are the motif's own: [3, 2, 1, 6]",
+            "and the intervals are identical: [-2, -2, -3]",
+            "identity rests on the scale degrees the motif declares",
+            "the contour played no part in the match",
+            "the intervals are identical and the rhythm agrees",
+            "the candidate runs bar 25 beat 1 to bar 25 beat 4",
+            "pitches E5, D5, C5, A4",
+            "contour descending, which is CONTEXT and not grounds for identity"
+          ],
+          "source_location": {
+            "line": 146,
+            "col": 4,
+            "pattern": "mel_out",
+            "pattern_path": [
+              "mel_out"
+            ]
+          },
+          "measurement_note": "interval_similarity is the proportion of interval positions that agree exactly. It is a count, not a probability, and no statistical claim is made of it."
+        }
+      ]
+    },
+    "arrangement": {
+      "score_metrics": {
+        "bars": 28,
+        "channels": {
+          "pulse1": {
+            "channel": "pulse1",
+            "notes": 104,
+            "bars_occupied": 28,
+            "notes_per_bar": 3.71,
+            "rest_fraction": 0.009,
+            "median_duration_ticks": 48.0,
+            "longest_duration_ticks": 144,
+            "instrument_changes": 0,
+            "instruments": [
+              "lead.clear"
+            ]
+          },
+          "pulse2": {
+            "channel": "pulse2",
+            "notes": 48,
+            "bars_occupied": 28,
+            "notes_per_bar": 1.71,
+            "rest_fraction": 0.259,
+            "median_duration_ticks": 96.0,
+            "longest_duration_ticks": 144,
+            "instrument_changes": 2,
+            "instruments": [
+              "harmony.warm",
+              "pad.strings"
+            ]
+          },
+          "triangle": {
+            "channel": "triangle",
+            "notes": 57,
+            "bars_occupied": 28,
+            "notes_per_bar": 2.04,
+            "rest_fraction": 0.018,
+            "median_duration_ticks": 96,
+            "longest_duration_ticks": 96,
+            "instrument_changes": 0,
+            "instruments": [
+              "bass.sustained"
+            ]
+          },
+          "noise": {
+            "channel": "noise",
+            "notes": 20,
+            "bars_occupied": 20,
+            "notes_per_bar": 0.71,
+            "rest_fraction": 0.821,
+            "median_duration_ticks": 48.0,
+            "longest_duration_ticks": 48,
+            "instrument_changes": 0,
+            "instruments": [
+              "perc.tick"
+            ]
+          }
+        },
+        "density_by_bar": {
+          "pulse1": [
+            4,
+            4,
+            4,
+            3,
+            4,
+            4,
+            4,
+            2,
+            4,
+            4,
+            4,
+            2,
+            4,
+            4,
+            3,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            3,
+            3
+          ],
+          "pulse2": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            1
+          ],
+          "triangle": [
+            2,
+            2,
+            2,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "noise": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "coincident_attacks": {
+          "ticks": {
+            "96": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "288": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "480": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "672": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "864": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "1056": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "1248": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "1440": [
+              "noise",
+              "pulse2",
+              "triangle"
+            ],
+            "1632": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "1824": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "2016": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "2256": [
+              "pulse1",
+              "pulse2",
+              "triangle"
+            ],
+            "2400": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "2592": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "2784": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "2976": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "4704": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "4896": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ],
+            "5088": [
+              "noise",
+              "pulse1",
+              "triangle"
+            ]
+          },
+          "count": 19,
+          "busiest": [
+            3,
+            5088
+          ]
+        },
+        "register_overlap": [
+          {
+            "melody": "pulse1",
+            "accompaniment": "pulse2",
+            "overlap_semitones": 10,
+            "shared_fraction": 0.837,
+            "separated": false
+          },
+          {
+            "melody": "pulse1",
+            "accompaniment": "triangle",
+            "overlap_semitones": 0,
+            "shared_fraction": 0.0,
+            "separated": true
+          }
+        ],
+        "triangle_activity": {
+          "channel": "triangle",
+          "notes": 57,
+          "bars_occupied": 28,
+          "notes_per_bar": 2.04,
+          "rest_fraction": 0.018,
+          "median_duration_ticks": 96,
+          "longest_duration_ticks": 96,
+          "instrument_changes": 0,
+          "instruments": [
+            "bass.sustained"
+          ]
+        },
+        "noise_density": {
+          "channel": "noise",
+          "notes": 20,
+          "bars_occupied": 20,
+          "notes_per_bar": 0.71,
+          "rest_fraction": 0.821,
+          "median_duration_ticks": 48.0,
+          "longest_duration_ticks": 48,
+          "instrument_changes": 0,
+          "instruments": [
+            "perc.tick"
+          ]
+        },
+        "measurement_note": "counts over the authored material. These are certain; whether a channel is AUDIBLE is a different question, answered from rendered audio in audio_metrics()."
+      }
+    },
+    "exceptions_applied": 0,
+    "bars": [
+      {
+        "bar": 1,
+        "tick": 0,
+        "frame": 0
+      },
+      {
+        "bar": 2,
+        "tick": 192,
+        "frame": 176
+      },
+      {
+        "bar": 3,
+        "tick": 384,
+        "frame": 352
+      },
+      {
+        "bar": 4,
+        "tick": 576,
+        "frame": 528
+      },
+      {
+        "bar": 5,
+        "tick": 768,
+        "frame": 704
+      },
+      {
+        "bar": 6,
+        "tick": 960,
+        "frame": 880
+      },
+      {
+        "bar": 7,
+        "tick": 1152,
+        "frame": 1056
+      },
+      {
+        "bar": 8,
+        "tick": 1344,
+        "frame": 1232
+      },
+      {
+        "bar": 9,
+        "tick": 1536,
+        "frame": 1408
+      },
+      {
+        "bar": 10,
+        "tick": 1728,
+        "frame": 1584
+      },
+      {
+        "bar": 11,
+        "tick": 1920,
+        "frame": 1760
+      },
+      {
+        "bar": 12,
+        "tick": 2112,
+        "frame": 1936
+      },
+      {
+        "bar": 13,
+        "tick": 2304,
+        "frame": 2112
+      },
+      {
+        "bar": 14,
+        "tick": 2496,
+        "frame": 2288
+      },
+      {
+        "bar": 15,
+        "tick": 2688,
+        "frame": 2464
+      },
+      {
+        "bar": 16,
+        "tick": 2880,
+        "frame": 2640
+      },
+      {
+        "bar": 17,
+        "tick": 3072,
+        "frame": 2816
+      },
+      {
+        "bar": 18,
+        "tick": 3264,
+        "frame": 2992
+      },
+      {
+        "bar": 19,
+        "tick": 3456,
+        "frame": 3168
+      },
+      {
+        "bar": 20,
+        "tick": 3648,
+        "frame": 3344
+      },
+      {
+        "bar": 21,
+        "tick": 3840,
+        "frame": 3520
+      },
+      {
+        "bar": 22,
+        "tick": 4032,
+        "frame": 3696
+      },
+      {
+        "bar": 23,
+        "tick": 4224,
+        "frame": 3872
+      },
+      {
+        "bar": 24,
+        "tick": 4416,
+        "frame": 4048
+      },
+      {
+        "bar": 25,
+        "tick": 4608,
+        "frame": 4224
+      },
+      {
+        "bar": 26,
+        "tick": 4800,
+        "frame": 4400
+      },
+      {
+        "bar": 27,
+        "tick": 4992,
+        "frame": 4576
+      },
+      {
+        "bar": 28,
+        "tick": 5184,
+        "frame": 4752
+      },
+      {
+        "bar": 29,
+        "tick": 5376,
+        "frame": 4928
+      }
+    ],
+    "coverage": {
+      "harmonic": {
+        "units": 28,
+        "classified": 18,
+        "unclassified": 10,
+        "percent_classified": 64.3,
+        "denominator_note": "A harmonic unit is one place the harmony could change -- 28 of them here, one per declared chord position or per bar where none is declared. 18 could be read from the sounding pitches and 10 could not, usually because the third is absent and the quality cannot be determined from the music."
+      },
+      "bars": 28,
+      "pitched_channels": [
+        "pulse1",
+        "pulse2",
+        "triangle"
+      ],
+      "sections": [
+        {
+          "section": "A",
+          "from_bar": 1,
+          "to_bar": 8,
+          "findings": 6,
+          "actionable": 0,
+          "declared": true
+        },
+        {
+          "section": "A'",
+          "from_bar": 9,
+          "to_bar": 16,
+          "findings": 3,
+          "actionable": 0,
+          "declared": true
+        },
+        {
+          "section": "B",
+          "from_bar": 17,
+          "to_bar": 24,
+          "findings": 1,
+          "actionable": 0,
+          "declared": true
+        },
+        {
+          "section": "A''",
+          "from_bar": 25,
+          "to_bar": 28,
+          "findings": 6,
+          "actionable": 0,
+          "declared": true
+        },
+        {
+          "section": "(no section declared)",
+          "from_bar": null,
+          "to_bar": null,
+          "findings": 11,
+          "actionable": 0,
+          "declared": false
+        }
+      ],
+      "categories": {
+        "metadata": {
+          "findings": 10,
+          "actionable": 0,
+          "pass": 10
+        },
+        "transitions": {
+          "findings": 9,
+          "actionable": 0,
+          "pass": 0
+        },
+        "progressions": {
+          "findings": 2,
+          "actionable": 0,
+          "pass": 0
+        },
+        "motifs": {
+          "findings": 4,
+          "actionable": 0,
+          "pass": 4
+        },
+        "arrangement": {
+          "findings": 2,
+          "actionable": 0,
+          "pass": 0
+        }
+      },
+      "unavailable_categories": [
+        {
+          "check": "VOICE-LEADING-PARALLEL (pulse1 against pulse2)",
+          "because": "no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them."
+        },
+        {
+          "check": "VOICE-LEADING-PARALLEL (pulse1 against triangle)",
+          "because": "no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them."
+        },
+        {
+          "check": "VOICE-LEADING-PARALLEL (pulse2 against triangle)",
+          "because": "no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them."
+        },
+        {
+          "check": "SUSPENSION verification",
+          "because": "the specification declares no suspensions"
+        },
+        {
+          "check": "HARMONY chord-chart comparison",
+          "because": "the specification declares no chord chart, so the inferred harmony has nothing to be compared with"
+        }
+      ],
+      "specification": {
+        "present": true,
+        "status": "proposed",
+        "declared_fields": [
+          "asset_id",
+          "channels",
+          "form",
+          "key",
+          "meter",
+          "motifs",
+          "notes",
+          "progressions",
+          "status",
+          "tempo",
+          "title"
+        ],
+        "intentions": "PROPOSED, awaiting confirmation",
+        "note": "The intentions in this specification are PROPOSED and NOT APPROVED. They were offered for confirmation, so a finding against one may mean the music is wrong or that the proposal is. Neither reading is assumed here."
+      },
+      "note": "Coverage is a count over a named total, never a score. A check that did not run is listed by name above; a category with no findings had nothing to report, which is not the same as not having been examined."
+    },
+    "seconds": 0.046,
+    "analysis_model": {
+      "asset_id": "mus-001-02",
+      "title": "The Watermill Village -- Period II",
+      "source": "music/mus001_02_periodII.nmt",
+      "source_revision": "",
+      "ticks_per_quarter": 48,
+      "time_signature": "4/4",
+      "bar_ticks": 192,
+      "declared_tempo": 82.0,
+      "realised_tempo": 81.95294053002955,
+      "key": "C major",
+      "bars": 28,
+      "end_tick": 5328,
+      "loop_tick": 0,
+      "loop_marks": {
+        "pulse1": 0,
+        "pulse2": null,
+        "triangle": null,
+        "noise": null
+      },
+      "channels": {
+        "pulse1": {
+          "bar_ticks": 192,
+          "end_tick": 5328,
+          "loop_tick": 0,
+          "bars": 28,
+          "moments": 106,
+          "voices": 104,
+          "pitched": 104,
+          "invocations": [
+            {
+              "pattern": "mel_a1",
+              "channel": "pulse1",
+              "start_tick": 0,
+              "end_tick": 768
+            },
+            {
+              "pattern": "mel_a2",
+              "channel": "pulse1",
+              "start_tick": 768,
+              "end_tick": 1536
+            },
+            {
+              "pattern": "mel_a3",
+              "channel": "pulse1",
+              "start_tick": 1536,
+              "end_tick": 2304
+            },
+            {
+              "pattern": "mel_a4",
+              "channel": "pulse1",
+              "start_tick": 2304,
+              "end_tick": 3072
+            },
+            {
+              "pattern": "mel_b1",
+              "channel": "pulse1",
+              "start_tick": 3072,
+              "end_tick": 3840
+            },
+            {
+              "pattern": "mel_b2",
+              "channel": "pulse1",
+              "start_tick": 3840,
+              "end_tick": 4608
+            },
+            {
+              "pattern": "mel_out",
+              "channel": "pulse1",
+              "start_tick": 4608,
+              "end_tick": 5376
+            }
+          ]
+        },
+        "pulse2": {
+          "bar_ticks": 192,
+          "end_tick": 5328,
+          "loop_tick": null,
+          "bars": 28,
+          "moments": 80,
+          "voices": 48,
+          "pitched": 48,
+          "invocations": [
+            {
+              "pattern": "ctr_a1",
+              "channel": "pulse2",
+              "start_tick": 0,
+              "end_tick": 768
+            },
+            {
+              "pattern": "ctr_a2",
+              "channel": "pulse2",
+              "start_tick": 768,
+              "end_tick": 1536
+            },
+            {
+              "pattern": "ctr_a3",
+              "channel": "pulse2",
+              "start_tick": 1536,
+              "end_tick": 2304
+            },
+            {
+              "pattern": "ctr_a4",
+              "channel": "pulse2",
+              "start_tick": 2304,
+              "end_tick": 3072
+            },
+            {
+              "pattern": "pad_b1",
+              "channel": "pulse2",
+              "start_tick": 3072,
+              "end_tick": 3840
+            },
+            {
+              "pattern": "pad_b2",
+              "channel": "pulse2",
+              "start_tick": 3840,
+              "end_tick": 4608
+            },
+            {
+              "pattern": "ctr_out",
+              "channel": "pulse2",
+              "start_tick": 4608,
+              "end_tick": 5376
+            }
+          ]
+        },
+        "triangle": {
+          "bar_ticks": 192,
+          "end_tick": 5280,
+          "loop_tick": null,
+          "bars": 28,
+          "moments": 59,
+          "voices": 57,
+          "pitched": 57,
+          "invocations": [
+            {
+              "pattern": "bass_a1",
+              "channel": "triangle",
+              "start_tick": 0,
+              "end_tick": 768
+            },
+            {
+              "pattern": "bass_a2",
+              "channel": "triangle",
+              "start_tick": 768,
+              "end_tick": 1536
+            },
+            {
+              "pattern": "bass_a3",
+              "channel": "triangle",
+              "start_tick": 1536,
+              "end_tick": 2304
+            },
+            {
+              "pattern": "bass_a4",
+              "channel": "triangle",
+              "start_tick": 2304,
+              "end_tick": 3072
+            },
+            {
+              "pattern": "bass_b1",
+              "channel": "triangle",
+              "start_tick": 3072,
+              "end_tick": 3840
+            },
+            {
+              "pattern": "bass_b2",
+              "channel": "triangle",
+              "start_tick": 3840,
+              "end_tick": 4608
+            },
+            {
+              "pattern": "bass_out",
+              "channel": "triangle",
+              "start_tick": 4608,
+              "end_tick": 5376
+            }
+          ]
+        },
+        "noise": {
+          "bar_ticks": 192,
+          "end_tick": 5328,
+          "loop_tick": null,
+          "bars": 28,
+          "moments": 69,
+          "voices": 20,
+          "pitched": 0,
+          "invocations": [
+            {
+              "pattern": "tick_four",
+              "channel": "noise",
+              "start_tick": 0,
+              "end_tick": 768
+            },
+            {
+              "pattern": "tick_four",
+              "channel": "noise",
+              "start_tick": 768,
+              "end_tick": 1536
+            },
+            {
+              "pattern": "tick_four",
+              "channel": "noise",
+              "start_tick": 1536,
+              "end_tick": 2304
+            },
+            {
+              "pattern": "tick_four",
+              "channel": "noise",
+              "start_tick": 2304,
+              "end_tick": 3072
+            },
+            {
+              "pattern": "tick_silent_eight",
+              "channel": "noise",
+              "start_tick": 3072,
+              "end_tick": 4608
+            },
+            {
+              "pattern": "tick_four",
+              "channel": "noise",
+              "start_tick": 4608,
+              "end_tick": 5376
+            }
+          ]
+        }
+      }
+    },
+    "scope": "This is MUSICAL analysis. It is independent of runtime qualification (section 2.1): a composition may be production-qualified and still need musical review, or need none and not be qualified. The production verdict comes from tools/cpu_budget.py and the silent-channel gate, not from here."
+  }
+}

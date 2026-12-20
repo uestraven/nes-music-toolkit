@@ -1,0 +1,105 @@
+MUSICAL ANALYSIS — mus-001-01
+========================================
+Verdict: NO PROBLEMS DETECTED, REFINEMENTS NOTED
+This is not artistic approval.
+
+  advisory 12  pass 16
+
+ARRANGEMENT
+----------------------------------------
+  ADVISORY         bar 27, section A''          ARRANGEMENT-COINCIDENT-001
+      22 point(s) in the composition attack on 3 or more channels at once
+        - the busiest moment attacks 3 channels together, at bar 27
+        - coincident attacks are where the engine's per-frame cost peaks, so these are the locations to compare against measured CPU evidence
+        - this is a structural observation and NOT a CPU verdict
+
+METADATA
+----------------------------------------
+  ADVISORY         whole composition            TIMING-CHANNEL-LENGTH-001
+      the channels cover different numbers of bars: noise 28 against 32
+        - noise covers 28 bar(s)
+        - pulse1 covers 32 bar(s)
+        - pulse2 covers 32 bar(s)
+        - triangle covers 32 bar(s)
+
+TRANSITIONS
+----------------------------------------
+  ADVISORY         bar 1, pulse1, section A     TRANSITION-DENSITY-001
+      pulse1 plays 2 note(s) before the end to loop target and 4 after, measured over the final 1 bar(s) against first 1 bar(s)
+        - before: 2 note(s); after: 4
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 1, pulse1, section A     TRANSITION-DENSITY-001
+      pulse1 plays 2 note(s) before the end to loop target and 15 after, measured over the final 4 bar(s) against first 4 bar(s)
+        - before: 2 note(s); after: 15
+        - a change of 650%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 1, triangle, section A   TRANSITION-DENSITY-001
+      triangle plays 1 note(s) before the end to loop target and 2 after, measured over the final 2 beats against first 2 beats
+        - before: 1 note(s); after: 2
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 1, triangle, section A   TRANSITION-DENSITY-001
+      triangle plays 2 note(s) before the end to loop target and 4 after, measured over the final 1 bar(s) against first 1 bar(s)
+        - before: 2 note(s); after: 4
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 1, triangle, section A   TRANSITION-DENSITY-001
+      triangle plays 8 note(s) before the end to loop target and 16 after, measured over the final 4 bar(s) against first 4 bar(s)
+        - before: 8 note(s); after: 16
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 9, pulse1, section A'    TRANSITION-DENSITY-001
+      pulse1 plays 1 note(s) before the into section A' and 2 after, measured over the final 2 beats against first 2 beats
+        - before: 1 note(s); after: 2
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 9, triangle, section A'  TRANSITION-DENSITY-001
+      triangle plays 1 note(s) before the into section A' and 2 after, measured over the final 2 beats against first 2 beats
+        - before: 1 note(s); after: 2
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 17, pulse1, section B    TRANSITION-DENSITY-001
+      pulse1 plays 1 note(s) before the into section B and 2 after, measured over the final 2 beats against first 2 beats
+        - before: 1 note(s); after: 2
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 25, pulse1, section A''  TRANSITION-DENSITY-001
+      pulse1 plays 1 note(s) before the into section A'' and 2 after, measured over the final 2 beats against first 2 beats
+        - before: 1 note(s); after: 2
+        - a change of 100%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+  ADVISORY         bar 29, pulse1, section transition TRANSITION-DENSITY-001
+      pulse1 plays 15 note(s) before the into section transition and 2 after, measured over the final 4 bar(s) against first 4 bar(s)
+        - before: 15 note(s); after: 2
+        - a change of 87%
+        - a texture change is often the point of a section boundary, so this is reported for inspection and not as a defect
+
+CHECKS THAT DID NOT RUN
+----------------------------------------
+  VOICE-LEADING-PARALLEL (pulse1 against pulse2) no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them.
+  VOICE-LEADING-PARALLEL (pulse1 against triangle) no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them.
+  VOICE-LEADING-PARALLEL (pulse2 against triangle) no specification forbids parallel fifths or octaves. They are a standard thickening device in NES arrangements, so they are not reported by default; set harmony.allow_parallel_fifths or allow_parallel_octaves to false to check them.
+  SUSPENSION verification                      the specification declares no suspensions
+  HARMONY chord-chart comparison               the specification declares no chord chart, so the inferred harmony has nothing to be compared with
+
+LIMITATIONS
+----------------------------------------
+  - This composition carries 3 #NOTE comment(s). They are context for human review and are NOT interpreted as musical requirements: section A.2 forbids silently converting ambiguous prose into mandatory rules. Any intention stated only in prose is therefore unverified by this analysis.
+COVERAGE
+----------------------------------------
+  harmony classified      28 of 32 unit(s)  (87.5%)
+  unclassified units      4
+  bars examined           32
+  pitched voices          pulse1, pulse2, triangle
+  checks unavailable      5
+  declared intentions     PROPOSED, awaiting confirmation
+    A              bars 1-8       8 finding(s), 0 actionable
+    A'             bars 9-16      4 finding(s), 0 actionable
+    B              bars 17-24     3 finding(s), 0 actionable
+    A''            bars 25-28     3 finding(s), 0 actionable
+    transition     bars 29-32     1 finding(s), 0 actionable
+    (no section declared) bars -         9 finding(s), 0 actionable
+
+  The intentions in this specification are PROPOSED and NOT APPROVED. They were offered for confirmation, so a finding against one may mean the music is wrong or that the proposal is. Neither reading is assumed here.
+  Coverage is a count over a named total, never a score. A check that did not run is listed by name above; a category with no findings had nothing to report, which is not the same as not having been examined.

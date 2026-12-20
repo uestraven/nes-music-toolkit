@@ -1,0 +1,47 @@
+
+== Chrome (/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome) ==
+BR-01   VERIFIED  the page boots in a real browser               27 composition(s) listed and 5 tab(s) built in the real DOM, heading 'NMT Studio'
+BR-02   VERIFIED  the analysis tab renders findings              26 finding(s) rendered, verdict 'NO PROBLEMS DETECTED, REFINEMENTS NOTED'
+BR-03   VERIFIED  a finding navigates, highlights and names bar and beat 'Go to bar 1 · pulse1' -> the card reads 'bar 1' on 'pulse1': 4 region(s), 4 marker(s)
+BR-04   VERIFIED  the section filter filters by section          filtered to section 'A': 1 of the 4 section(s) shown, 4 finding(s) listed
+BR-05   VERIFIED  coverage is shown with its denominator         coverage reads '10 of 16 · 62.5%', intentions 'PROPOSED, awaiting confirmation', the e
+BR-06   VERIFIED  the analysis comparison is rendered            resolved, introduced, unchanged and the structural, harmonic and thematic differences 
+BR-07   VERIFIED  a malformed specification is diagnosed and not written the interface said 'br07_malformed.nmtanalysis.json: motifs[0].transformations: unknow
+BR-08   VERIFIED  the region audition control is wired           the control answered: an <audio> element and 'rendering the whole composition, then li
+BR-09   VERIFIED  regional audio position advances               Go to bar 13 · pulse1: currentTime read [0, 49.119, 49.469, 51.07, 52.67] -- it advanc
+BR-10   VERIFIED  regional playback begins at the requested location asked for 49.12s, playing at 49.50s (region 49.12-56.37s)
+BR-11   VERIFIED  regional playback stops at the end of the region stopped at 56.46s for a region ending at 56.37s, and still at 56.46s three seconds lat
+BR-12   VERIFIED  repeated auditions remain functional           first audition [0, 50.52, 52.021], second [50.998, 52.599, 54.203, 55.804], 1 media el
+BR-13   VERIFIED  the playback cursor visibly advances           the cursor sat at 0.95% -> 3.01% -> 5.07% -> 7.12% and is 3px wide across 4 lane(s)
+BR-14   VERIFIED  the cursor pauses and resumes correctly        paused at 1.66179% (t=1.13), still 1.66179% after 2.5s, then 5.30031% after resuming
+BR-15   VERIFIED  the cursor follows seeking and the loop boundary seeked to 40.89s: the cursor reads 60.00% and the timeline puts that frame at 60.00% (
+BR-16   VERIFIED  FamiStudio Text downloads successfully         mus001_03_periodIII_famistudio.txt, 9484 bytes, first line 'Project Version="4.5.5" Te
+BR-17   VERIFIED  the application remains responsive after export after exporting: 26 findings rendered, 4 lanes drawn, still at http://127.0.0.1:37281/
+BR-18   VERIFIED  repeated exports remain stable                 four exports produced 9484 bytes each, browser alive=True, resident memory -16400 kB; 
+BR-19   VERIFIED  switching audition and normal playback is stable audition advanced [0, 50.527, 52.028], then normal playback advanced [0.693, 2.194, 3.
+BR-20   VERIFIED  a playback failure produces an actionable diagnostic the player says 'the audio could not be played (media error 4). The server may not hav
+
+== Firefox (/usr/bin/firefox) ==
+BR-01   VERIFIED  the page boots in a real browser               27 composition(s) listed and 5 tab(s) built in the real DOM, heading 'NMT Studio'
+BR-02   VERIFIED  the analysis tab renders findings              26 finding(s) rendered, verdict 'NO PROBLEMS DETECTED, REFINEMENTS NOTED'
+BR-03   VERIFIED  a finding navigates, highlights and names bar and beat 'Go to bar 1 · pulse1' -> the card reads 'bar 1' on 'pulse1': 4 region(s), 4 marker(s)
+BR-04   VERIFIED  the section filter filters by section          filtered to section 'A': 1 of the 4 section(s) shown, 4 finding(s) listed
+BR-05   VERIFIED  coverage is shown with its denominator         coverage reads '10 of 16 · 62.5%', intentions 'PROPOSED, awaiting confirmation', the e
+BR-06   VERIFIED  the analysis comparison is rendered            resolved, introduced, unchanged and the structural, harmonic and thematic differences 
+BR-07   VERIFIED  a malformed specification is diagnosed and not written the interface said 'br07_malformed.nmtanalysis.json: motifs[0].transformations: unknow
+BR-08   VERIFIED  the region audition control is wired           the control answered: an <audio> element and 'playing from 0.00s to 5.26s. The render 
+BR-09   VERIFIED  regional audio position advances               Go to bar 13 · pulse1: currentTime read [49.119, 49.119, 50.18, 51.787, 53.393] -- it 
+BR-10   VERIFIED  regional playback begins at the requested location asked for 49.12s, playing at 49.45s (region 49.12-56.37s)
+BR-11   VERIFIED  regional playback stops at the end of the region stopped at 56.45s for a region ending at 56.37s, and still at 56.45s three seconds lat
+BR-12   VERIFIED  repeated auditions remain functional           first audition [49.119, 49.168, 50.696], second [49.119, 50.679, 52.286, 53.892], 1 me
+BR-13   VERIFIED  the playback cursor visibly advances           the cursor sat at 0.75% -> 2.81% -> 4.88% -> 6.89% and is 3px wide across 4 lane(s)
+BR-14   VERIFIED  the cursor pauses and resumes correctly        paused at 1.48206% (t=1.01), still 1.48206% after 2.5s, then 5.17203% after resuming
+BR-15   VERIFIED  the cursor follows seeking and the loop boundary seeked to 40.89s: the cursor reads 60.00% and the timeline puts that frame at 60.00% (
+BR-16   VERIFIED  FamiStudio Text downloads successfully         mus001_03_periodIII_famistudio.txt, 9484 bytes, first line 'Project Version="4.5.5" Te
+BR-17   VERIFIED  the application remains responsive after export after exporting: 26 findings rendered, 4 lanes drawn, still at http://127.0.0.1:57505/
+BR-18   VERIFIED  repeated exports remain stable                 four exports produced 9484 bytes each, browser alive=True; last message 'downloaded mu
+BR-19   VERIFIED  switching audition and normal playback is stable audition advanced [49.119, 49.119, 50.057], then normal playback advanced [0.741, 2.22
+BR-20   VERIFIED  a playback failure produces an actionable diagnostic the player says 'the audio could not be played (media error 4). The server may not hav
+
+Chrome    20 verified, 0 failed
+Firefox   20 verified, 0 failed

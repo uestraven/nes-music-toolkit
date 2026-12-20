@@ -1,0 +1,184 @@
+{
+ "milestone": "HMP-5.5 closure preservation index",
+ "revision": "c9b808ed21e80ea9ba08c80d584a3b7527437219",
+ "recorded": "2026-12-20",
+ "what_this_is": "A checksum of every record this acceptance rests on, so the set can be shown to be complete and unaltered without trusting a directory listing. The browser-control report is included in full because it carries the measurements -- media clock readings and cursor positions -- that the stability corrections are accepted on.",
+ "evidence": [
+  {
+   "path": "docs/evidence/hmp55r2/regression_suite.log",
+   "sha256": "a4c90cfe2571d00f53251063b49523541ec9855a72fa62f847a40d01e155bf75",
+   "bytes": 101191,
+   "from": "/tmp/suite_r2_final.log",
+   "note": "615 tests, OK, zero skips -- the accepted run"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/browser_controls.log",
+   "sha256": "4e830c521a42433f80ef16d04d0c87fb2251a1fe27da42c1e72fdca4869c009e",
+   "bytes": 6208,
+   "from": "/tmp/browser_final.log",
+   "note": "20 controls in Chrome and 20 in Firefox, all verified"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/browser_controls.json",
+   "sha256": "46d1bcd80884a9fa2159b0a7bd51bae4e54da2c3c9995443ce4c4a6c03423cc3",
+   "bytes": 16095,
+   "from": "build/gen/browser_controls.json",
+   "note": "every browser-control verdict with the DOM and clock readings behind it"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_controls.json",
+   "sha256": "104f0497a9afca7643df2d631f92fbd9684f60befc206b75e7ab1e205219b853",
+   "bytes": 10984,
+   "from": "build/gen/analysis_controls.json",
+   "note": "40 of 40 musical analysis controls discriminating"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_repertoire.json",
+   "sha256": "4bc7a12aaeab097a42ecdabe182c1629c69c994ecc75945df8366976a40c97ce",
+   "bytes": 15620,
+   "from": "build/gen/analysis_repertoire.json",
+   "note": "26 compositions re-analysed after the corrections"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/studio_controls.json",
+   "sha256": "7910310f672074e7648b0d8b68c230a19a23f07666e4af0e4e14a6ca975ca132",
+   "bytes": 2782,
+   "from": "build/gen/studio_controls.json",
+   "note": "10 of 10 studio negative controls"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/distribution.json",
+   "sha256": "556c3b94b304bda29a8547da4997c52a8213e5c7e45ecfb6dcb675b93516822d",
+   "bytes": 171034,
+   "from": "build/gen/distribution.json",
+   "note": "NMT Studio distribution, three platforms"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_mus001_01_periodI.json",
+   "sha256": "ffd6cde3017b888dc988864a50a62a3a1520ea2f654fd573c11611695ec52b6a",
+   "bytes": 80967,
+   "from": "build/analysis/mus001_01_periodI.json",
+   "note": "machine-readable analysis of the approved arrangement"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_mus001_01_periodI.txt",
+   "sha256": "7fd4fbddcb3ee8a075d5aa60569d73d952ce4cf73d02335b9e5015dd26812d9e",
+   "bytes": 7513,
+   "from": "build/analysis/mus001_01_periodI.txt",
+   "note": "the same analysis as written for review, with its coverage"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_mus001_02_periodII.json",
+   "sha256": "2d4d7fb62f8ff75977276fb7e6bf379c3ebb38ba96264a43bcff05fa75ed07bc",
+   "bytes": 71176,
+   "from": "build/analysis/mus001_02_periodII.json",
+   "note": "machine-readable analysis of the approved arrangement"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_mus001_02_periodII.txt",
+   "sha256": "cac0a81d37b35c4f69d3ec71c564e3f1184d6f8bd87da77e3bbe74117814a665",
+   "bytes": 8455,
+   "from": "build/analysis/mus001_02_periodII.txt",
+   "note": "the same analysis as written for review, with its coverage"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_mus001_03_periodIII.json",
+   "sha256": "d41d8df8c4a43e6118d38e1d7b5e981701658a375b26acacb459d5cc6c22889a",
+   "bytes": 53939,
+   "from": "build/analysis/mus001_03_periodIII.json",
+   "note": "machine-readable analysis of the approved arrangement"
+  },
+  {
+   "path": "docs/evidence/hmp55r2/analysis_mus001_03_periodIII.txt",
+   "sha256": "390f366e8c199764ef1adfb8b5dc71908eab5403dfb27ae6ed0ee4337d6fb995",
+   "bytes": 7275,
+   "from": "build/analysis/mus001_03_periodIII.txt",
+   "note": "the same analysis as written for review, with its coverage"
+  }
+ ],
+ "reports": [
+  {
+   "path": "docs/HMP5_5_SUBMISSION.md",
+   "sha256": "9d242fddc198076c09094b7ba57d7a4fd27ccbfb66d22da4b4567f2ee4cccbb3",
+   "bytes": 16766
+  },
+  {
+   "path": "docs/HMP5_5_CLOSURE.md",
+   "sha256": "646e2a5a26d0af39f27580e84cce0faa5376d8a0ba7cd22f15802fb037e69236",
+   "bytes": 12051
+  },
+  {
+   "path": "docs/HMP5_5_R1_CORRECTION.md",
+   "sha256": "a0f925ed15a148b0c73984de309300a45acb2fa2e9fc2333fb58eeeb24bb9eb7",
+   "bytes": 13814
+  },
+  {
+   "path": "docs/HMP5_5_R2_CORRECTION.md",
+   "sha256": "0ab5abd4a5a72113dbbde19b77e6cce5e679cfdfa0b6348eccdf0471f2c332a9",
+   "bytes": 12185
+  },
+  {
+   "path": "docs/MUS001_MUSICAL_ANALYSIS.md",
+   "sha256": "6883dd9ace7f5e62d41dde8a27effe9e22370e553f2ad9d7e5197e569c2a0566",
+   "bytes": 14054
+  },
+  {
+   "path": "docs/MUSICAL_ANALYSIS_CONTROLS.md",
+   "sha256": "befbad25b6c5fb1b339e455cfd064fa8939080c394c0718dce9a0d3567b1c498",
+   "bytes": 16195
+  },
+  {
+   "path": "docs/NMT_STUDIO_USER_GUIDE.md",
+   "sha256": "01ae42b78e5649899af5e5b2c08f2f85ad9ec3fcee715db3f332533cdfef03ff",
+   "bytes": 18275
+  }
+ ],
+ "distributions": [
+  {
+   "platform": "macos",
+   "manifest": "build/dist-macos/MANIFEST.json",
+   "manifest_sha256": "36a339ff8b7e098676739ea6ab3ab36ef77d5e7e82fc44823d4267aa4c3cde8f",
+   "files": 354,
+   "checksums_sha256": "c8fd2b3dc6ca04b46f3ead34f59372ce379bd279a5fe1bec282f6a59c9b92069"
+  },
+  {
+   "platform": "linux",
+   "manifest": "build/dist-linux/MANIFEST.json",
+   "manifest_sha256": "3018cd264dc4da172b22bca56d66fa011fcb609c406869a4f0f3a3043e737dd7",
+   "files": 354,
+   "checksums_sha256": "ce207ba3141c880b5ded157af57c17478edfe5025248f6e506dfd75cc2ee6074"
+  },
+  {
+   "platform": "windows",
+   "manifest": "build/dist-windows/MANIFEST.json",
+   "manifest_sha256": "3cc641fc4bc5ac53e5ddc8c4754b8ecec6ef69f79edd33018add2251f4e488a1",
+   "files": 354,
+   "checksums_sha256": "17d66988a54af06820f1ac856cb89d2cb1aefd774cd0981f10c1fce894e72cd3"
+  }
+ ],
+ "approved_sources": [
+  {
+   "path": "music/mus001_01_periodI.nmt",
+   "sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68",
+   "delivered_copy": "_mus001b/source/mus001_01_periodI.nmt",
+   "identical_to_delivery": true
+  },
+  {
+   "path": "music/mus001_02_periodII.nmt",
+   "sha256": "f50f32dca278813172f2aec145800e3caa5873fb23bcd7abb74bda421189c736",
+   "delivered_copy": "_mus001b/source/mus001_02_periodII.nmt",
+   "identical_to_delivery": true
+  },
+  {
+   "path": "music/mus001_03_periodIII.nmt",
+   "sha256": "c6b1bc00d7e61c4df1576daeb49a384ee24aa484134f2674024b99e6c8ac6b50",
+   "delivered_copy": "_mus001b/source/mus001_03_periodIII.nmt",
+   "identical_to_delivery": true
+  }
+ ],
+ "delivered_package": {
+  "path": "../_mus001b/SHA256SUMS",
+  "entries_verified": 39,
+  "result": "all OK"
+ }
+}

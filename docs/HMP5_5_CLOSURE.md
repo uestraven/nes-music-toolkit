@@ -211,11 +211,16 @@ classification.
 
 ---
 
-## 8. Known limitations
+## 8. Retained limitations
 
-1. **Fragmented motif statements are not found.** MUS-001-03 documents one at
-   bars 13–14.
-2. **Ornamented statements are not found.**
+Two of the limitations this document originally listed were **closed by
+HMP-5.5-R1**: fragmented motif statements and ornamented statements are now
+recognised, bounded and capped in confidence (§11). What remains:
+
+1. **A relaxation not declared is not searched for**, and a statement outside
+   its declared bound is not found. That is the bound doing its job;
+   `MOTIF-ABSENT-001` names it as a reason a theme might not be reported.
+2. **Inversion remains opt-in and contiguous only.**
 3. **Chromatic statements are not claimed** — degrees cannot be read, and
    interval-only inference there is what §G.3 warns against.
 4. **Thin textures do not spell chords** — 13–38% of harmonic units in the
@@ -230,19 +235,44 @@ classification.
 9. **No emotional or aesthetic conclusion is drawn** — §H.3.
 10. **Calibrated against 26 compositions**, which is a small corpus.
 11. **The MUS-001-B specifications are PROPOSED**, derived by engineering from
-    the arrangements' headers, and await confirmation.
+    the arrangements' headers, and await confirmation. Since HMP-5.5-R1 that
+    is a `status` field the toolkit reads and every report states, rather than
+    prose in a `notes` array.
+12. **The Chrome browser crash of HMP55-008 was never reproduced here.** The
+    mechanism behind it was reproduced, measured and corrected; the crash
+    itself needs headed Chrome, which this host cannot run. Executive
+    validation in Chrome is what closed it.
+13. **Browser qualification needs a browser.** Without one the control run
+    reports NOT AVAILABLE and claims nothing.
 
 ---
 
 ## 9. Final verification
 
-`make qualify` from a clean tree: **exit 0**, 529 tests OK, zero skips, 30 of 30
-analysis controls discriminating, 26 of 26 compositions AUDIBLE and musical
-activity VERIFIED, `bench6_stress` correctly REJECTED.
+At submission, `make qualify` from a clean tree: **exit 0**, 529 tests OK, zero
+skips, 30 of 30 analysis controls discriminating, 26 of 26 compositions AUDIBLE
+and musical activity VERIFIED, `bench6_stress` correctly REJECTED.
+
+At closure, after two correction rounds:
+
+| Measure | HMP-5.5 | HMP-5.5-R1 | HMP-5.5-R2 |
+|---|--:|--:|--:|
+| Regression tests | 529 | 584 | **615** |
+| Skips | 0 | 0 | **0** |
+| Analysis controls | 30 of 30 | 40 of 40 | **40 of 40** |
+| Browser controls | — | 8, Firefox | **20 × 2 engines = 40** |
+| Studio controls | 10 of 10 | 10 of 10 | **10 of 10** |
+| Compositions analysed | 26 | 26 | **26** |
+| WARNING / ADVISORY / INCONCLUSIVE | 26 / 101 / 3 | 26 / 101 / 3 | **26 / 101 / 3** |
+| PASS | 134 | 135 | **135** |
+| Warnings in the approved MUS-001-B arrangements | 0 | 0 | **0** |
+| Analysis speed | 0.087 s slowest | 0.088 s | **0.088 s** |
 
 Full step-by-step results, the artifact manifests and the engineering
 recommendation are in the consolidated submission,
 `docs/HMP5_5_SUBMISSION.md`. Gate log: `docs/evidence/hmp55/qualify_gate.log`.
+Correction evidence: `docs/evidence/hmp55r2/`, indexed with SHA-256 in
+`CLOSURE_PRESERVATION.json`.
 
 ---
 
@@ -252,4 +282,41 @@ No automatic rewriting of compositions. No artistic approval. No replacement of
 the music compiler. No change to the FamiStudio Sound Engine, production CPU
 limits, the JRPG engine, or NES memory allocation. No new soundtrack assets. No
 model training, dataset ingestion, external AI APIs, cloud hosting or paid
-services. No remote publication. Main not advanced; no milestone tag.
+services. No remote publication.
+
+---
+
+## 11. Executive validation and the closure of HMP55-001 … HMP55-008
+
+**Validation outcome: accepted.** The eight defects raised against HMP-5.5 are
+closed. Two engineering correction rounds answered them, and each correction is
+pinned by a control or a test that would fail if it regressed.
+
+| Round | Defects answered | What was wrong | What closed it |
+|---|---|---|---|
+| **HMP-5.5-R1** `d8fe4b5` | the five engineering corrections of the R1 delegation | fragmentation and ornamentation declared but not implemented; `Inspect location` that only switched tabs; the §J.3 analysis comparison computed and never shown; specifications importable only by hand; verdicts without a denominator, a filter labelled "section" that filtered by category, and "PROPOSED" recorded only in prose | 10 analysis controls (MA-31…MA-40), 8 browser controls, 55 regression tests |
+| **HMP-5.5-R2** `96d4c20` | the three application defects: region audition, playback cursor, and **HMP55-008**, the FamiStudio Text export crash | a seek inside a `canplay` handler, measured at 1,511 cycles in twelve seconds with `currentTime` pinned at 0.000 and `play` never firing; no cursor implementation at all; an export that let the browser decide what the click meant, swallowed HTTP errors and bounded nothing | 12 browser controls (BR-09…BR-20) run in **Chrome and Firefox**, 31 regression tests |
+
+**On the identifiers.** Only **HMP55-008** was named to engineering in the
+delegations, as the Chrome export crash. The defect register is Headquarters',
+not this repository's, so no mapping of HMP55-001 to HMP55-007 onto individual
+findings is asserted here. What engineering can state is what it corrected and
+what proves each correction: the five findings of the R1 delegation and the
+three application defects of the R2 delegation, itemised above and in
+`docs/HMP5_5_R1_CORRECTION.md` and `docs/HMP5_5_R2_CORRECTION.md`. Headquarters
+holds which number belongs to which.
+
+**What the closure rests on.** Both engines, every control, read from the DOM
+or the media element's own clock after a real input event:
+
+```
+Chrome    20 verified, 0 failed
+Firefox   20 verified, 0 failed
+```
+
+**Preservation.** The three approved MUS-001-B sources remain byte-identical to
+the delivered package; all 39 entries of `../_mus001b/SHA256SUMS` verify. No
+`.nmt`, instrument library or reference render was modified in either
+correction round. The four `.nmtanalysis.json` specifications gained a `status`
+field, and MUS-001-03's gained the transformation and bound its own header
+documents; those are analysis declarations, not music.
