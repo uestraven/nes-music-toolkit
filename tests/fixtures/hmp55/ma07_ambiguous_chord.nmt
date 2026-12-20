@@ -1,0 +1,20 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-07 bare fifths throughout: major and minor are both available readings and neither may be asserted
+#FORMAT 3
+#TITLE "MA-07 bare fifths throughout: major and minor are both available readings and neither may be asserted"
+#ASSET_ID "ma-07"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 g1 | o5 g1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 |

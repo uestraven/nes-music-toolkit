@@ -1,0 +1,38 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-10 the introduction leads into the body and the loop does not
+#FORMAT 3
+#TITLE "MA-10 the introduction leads into the body and the loop does not"
+#ASSET_ID "ma-10"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+@pattern body_x
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern body_y
+  o5 g4 f4 e4 d4 |
+end
+
+@pattern lead_in
+  o5 g8 a8 b8 o6 c8 r2 |
+end
+
+@pattern quiet_bar
+  r1 |
+end
+
+PULSE1:
+  @lead.flute
+  lead_in
+  $
+  body_x body_y body_x quiet_bar
+TRIANGLE:
+  @bass.sustained
+  o3 g1 |
+  $
+  o3 c1 | o3 g1 | o3 c1 | o3 g1 |

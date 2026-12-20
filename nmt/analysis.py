@@ -274,6 +274,42 @@ def _chart_findings(model, spec, readings):
         same_root = reading.chord.root_pc == declared.root_pc
         same_set = set(reading.chord.pitch_classes) == \
             set(declared.pitch_classes)
+
+        # THE DECLARED BASS, against the lowest note actually sounding.
+        # Section B.4 requires an F/C declaration to examine all pitched voices
+        # and the actual lowest sounding note, and the pitch-class comparison
+        # above cannot do it: F/C and F spell identical pitch classes and differ
+        # only in which voice is underneath. Control MA-06 exists for this and
+        # found it missing.
+        if declared.is_inverted and reading.lowest is not None:
+            if reading.lowest % 12 != declared.bass_pc:
+                out.append(F.Finding(
+                    "HARMONY-CHART-BASS-001", F.INTENT_VIOLATION,
+                    "bar %d declares %s and the lowest sounding voice is %s"
+                    % (bar, declared.symbol, H.midi_name(reading.lowest)),
+                    category="harmony", bar=bar,
+                    confidence=reading.confidence,
+                    observed=H.midi_name(reading.lowest),
+                    expected="%s in the bass" % declared.bass,
+                    evidence=[
+                        "the chart declares %s, which asks for %s underneath"
+                        % (declared.symbol, declared.bass),
+                        "the lowest note sounding across every pitched voice "
+                        "is %s" % H.midi_name(reading.lowest),
+                        "the chord's pitch classes are %s either way, so only "
+                        "the bass distinguishes the declared voicing"
+                        % ", ".join(declared.spelled()),
+                    ],
+                    remedy="move the declared bass note into the lowest voice, "
+                           "or correct the inversion in the chart"))
+            else:
+                out.append(F.Finding(
+                    "HARMONY-CHART-BASS-001", F.PASS,
+                    "bar %d sounds %s in the bass as declared"
+                    % (bar, declared.bass), category="harmony", bar=bar,
+                    evidence=["the lowest sounding voice is %s"
+                              % H.midi_name(reading.lowest)]))
+
         if same_root and same_set:
             out.append(F.Finding(
                 "HARMONY-CHART-001", F.PASS,

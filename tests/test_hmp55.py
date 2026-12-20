@@ -1001,8 +1001,13 @@ class DataProgressions(unittest.TestCase):
                  if p["name"] == PR.ROYAL_ROAD_NAME]
         self.assertTrue(royal)
         self.assertEqual((royal[0]["from_bar"], royal[0]["to_bar"]), (17, 20))
-        self.assertEqual(royal[0]["classification"], PR.EXACT)
         self.assertEqual(royal[0]["chords"][1:], ["G", "Em", "Am"])
+        # A VARIANT, not an exact statement: the music spells Fmaj7 at bar 17
+        # where the documented chart names F. The count distinguishes this from
+        # a wholesale substitution -- control MA-23 injects four of four.
+        self.assertEqual(royal[0]["classification"], PR.VARIANT)
+        self.assertEqual(royal[0]["substitutions"], 1)
+        self.assertEqual(len(royal[0]["degrees_declared"]), 4)
 
     def test_a_minor_mode_statement_is_a_variant_not_an_exact_match(self):
         """§H.1 requires exact matches and variants be distinguished."""
@@ -1011,7 +1016,13 @@ class DataProgressions(unittest.TestCase):
                  if p["name"] == PR.ROYAL_ROAD_NAME]
         self.assertTrue(royal)
         self.assertEqual(royal[0]["classification"], PR.VARIANT)
-        self.assertTrue(any("variant" in e for e in royal[0]["evidence"]))
+        # A variant by MODE, not by substitution: the minor-key qualities are
+        # the ones C minor's degrees name, so nothing is substituted. The
+        # evidence must say which kind of variant this is.
+        self.assertEqual(royal[0]["substitutions"], 0)
+        self.assertTrue(any("major-or-minor qualities" in e
+                            for e in royal[0]["evidence"]),
+                        royal[0]["evidence"])
 
     def test_a_sixth_chord_is_not_read_as_the_seventh_below_it(self):
         """C-E-G-A is both C6 and Am7; the bass decides.
@@ -1303,8 +1314,71 @@ class DataWatermillCaseStudy(unittest.TestCase):
         _r2, candidate = analysis.analyse(
             ROOT / "music/mus001_01_periodI_intro_candidate.nmt")
         first = [p for p in approved["harmony"]["progressions"]
-                 if p["classification"] == "exact"][0]
+                 if p["name"] == "Royal Road"][0]
         second = [p for p in candidate["harmony"]["progressions"]
-                  if p["classification"] == "exact"][0]
+                  if p["name"] == "Royal Road"][0]
         self.assertEqual(first["from_bar"], 17)
         self.assertEqual(second["from_bar"], 21)
+
+
+class DataControlSet(unittest.TestCase):
+    """WP K: the thirty controls, as a protected part of the suite.
+
+    The harness itself is exercised here so that a control which stops
+    discriminating fails the suite rather than waiting for someone to run
+    `make analyze-controls`.
+    """
+
+    def test_every_mandatory_control_is_present(self):
+        import verify_analysis
+        ids = [c[0] for c in verify_analysis.CONTROLS]
+        self.assertEqual(ids, ["MA-%02d" % n for n in range(1, 31)],
+                         "§K.1 lists MA-01 to MA-30 and all thirty must exist")
+
+    def test_positive_fixtures_accompany_the_fault_injections(self):
+        """§K.1: valid artistic treatments must not be falsely rejected."""
+        import verify_analysis
+        accepts = [c[0] for c in verify_analysis.CONTROLS
+                   if c[2] == "accept"]
+        self.assertGreaterEqual(len(accepts), 5, accepts)
+
+    def test_analysis_changes_no_production_byte(self):
+        """MA-30, asserted directly: §6 allows zero NES resources and §K.2
+        requires that enabling analysis change no compiled music."""
+        import verify_analysis
+        ok, detail = verify_analysis.ma30()
+        self.assertTrue(ok, detail)
+
+    def test_the_contour_control_rejects_an_unrelated_melody(self):
+        """MA-21, the control §G.3 explicitly demands."""
+        import verify_analysis
+        ok, detail = verify_analysis.ma21()
+        self.assertTrue(ok, detail)
+
+    def test_the_passing_tone_control_accepts(self):
+        """MA-02: the B natural over F major must not be a finding."""
+        import verify_analysis
+        ok, detail = verify_analysis.ma02()
+        self.assertTrue(ok, detail)
+
+    def test_the_declared_bass_is_examined(self):
+        """MA-06: §B.4 requires the lowest sounding note be compared with a
+        declared inversion, which identical pitch classes cannot reveal."""
+        import verify_analysis
+        ok, detail = verify_analysis.ma06()
+        self.assertTrue(ok, detail)
+
+    def test_a_substitution_is_not_reported_as_exact(self):
+        """MA-23."""
+        import verify_analysis
+        ok, detail = verify_analysis.ma23()
+        self.assertTrue(ok, detail)
+
+    def test_two_controls_are_satisfied_by_the_compiler(self):
+        """MA-14 and MA-15 are refused during parsing, which is better than
+        detecting them late, and is recorded as the compiler's result."""
+        import verify_analysis
+        for control in (verify_analysis.ma14, verify_analysis.ma15):
+            ok, detail = control()
+            self.assertTrue(ok, detail)
+            self.assertIn("refused during parsing", detail)

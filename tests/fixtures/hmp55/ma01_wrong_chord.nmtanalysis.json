@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "asset_id": "ma-01",
+  "key": {
+    "tonic": "C",
+    "mode": "major"
+  },
+  "chord_chart": [
+    {
+      "bar": 1,
+      "chord": "C"
+    },
+    {
+      "bar": 2,
+      "chord": "G"
+    }
+  ]
+}

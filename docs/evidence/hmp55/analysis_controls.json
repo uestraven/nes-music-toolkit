@@ -1,0 +1,224 @@
+{
+  "controls": 30,
+  "discriminating": 30,
+  "failed": 0,
+  "detection_controls": 25,
+  "acceptance_controls": 5,
+  "caught_by_the_compiler": [
+    "MA-14",
+    "MA-15"
+  ],
+  "note": "Each control names the finding it expects, so a control cannot pass because some other rule fired. MA-14 and MA-15 are refused during parsing, before analysis runs, which is a better outcome than detecting them late and is recorded as the compiler's result rather than the analyzer's.",
+  "rows": [
+    {
+      "id": "MA-01",
+      "description": "incorrect harmony declaration",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "bar 2 declares G and spells Dm"
+    },
+    {
+      "id": "MA-02",
+      "description": "a legitimate passing tone is NOT a chord error",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "accepted: no actionable finding over the passing tone"
+    },
+    {
+      "id": "MA-03",
+      "description": "sustained unexplained dissonance",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "a dissonance is held for 2 beats and not resolved by step"
+    },
+    {
+      "id": "MA-04",
+      "description": "premature suspension resolution",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the suspension resolves early: B4 arrives at bar 1 beat 3, before the declared bar 2 beat 1"
+    },
+    {
+      "id": "MA-05",
+      "description": "missing declared resolution",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the suspension does not resolve to B4: E5 follows it"
+    },
+    {
+      "id": "MA-06",
+      "description": "incorrect slash-chord bass",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "A3 (expected C in the bass)"
+    },
+    {
+      "id": "MA-07",
+      "description": "ambiguous incomplete chord is not resolved by guessing",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "quality reported as undetermined: its root is degree 1 in C major"
+    },
+    {
+      "id": "MA-08",
+      "description": "unintended octave displacement",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "REGISTER-ACCOMPANIMENT-001 at bar 3 beat 3, triangle, realised -7 semitones against +5 semitones"
+    },
+    {
+      "id": "MA-09",
+      "description": "inconsistent walking-bass pattern",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "REGISTER-ACCOMPANIMENT-001 at bar 3 beat 3, triangle, realised -7 semitones against +5 semitones"
+    },
+    {
+      "id": "MA-10",
+      "description": "missing loop pickup",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "pulse1 leads into the loop target with 4 note(s) on the way in from the introduction, and with none on the loop itself"
+    },
+    {
+      "id": "MA-11",
+      "description": "duplicated loop pickup",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "pulse1's final bar carries 8 note(s) against 4 in the introduction's lead-in"
+    },
+    {
+      "id": "MA-12",
+      "description": "accidentally repeated introduction",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "pulse1's introduction material also closes the loop, so it is heard again on every pass"
+    },
+    {
+      "id": "MA-13",
+      "description": "channel duration mismatch",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the channels cover different numbers of bars: pulse2 4 against 8"
+    },
+    {
+      "id": "MA-14",
+      "description": "loop-position mismatch",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "refused during parsing: /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/tests/fixtures/hmp55/ma14_loop_mismatch.nmt: two channels put the loop point at different positions (192 and 384 ticks); a score has one loop point"
+    },
+    {
+      "id": "MA-15",
+      "description": "incorrect measure tick count",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "refused during parsing: /local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/tests/fixtures/hmp55/ma15_bad_bar.nmt:16:16: bar line falls 144 ticks into a 192-tick bar; the music before it does not add up to a whole number of 4/4 bars"
+    },
+    {
+      "id": "MA-16",
+      "description": "incorrect structural metadata",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the declared introduction is 4 bar(s) and the loop point is after bar 0"
+    },
+    {
+      "id": "MA-17",
+      "description": "exact motif repetition",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "identified as exact repetition (confidence high)"
+    },
+    {
+      "id": "MA-18",
+      "description": "transposed motif",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "identified as exact repetition (confidence high)"
+    },
+    {
+      "id": "MA-19",
+      "description": "rhythmically augmented motif",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "identified as rhythmic augmentation (confidence high)"
+    },
+    {
+      "id": "MA-20",
+      "description": "modal transformation",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "identified as modal alteration (confidence high)"
+    },
+    {
+      "id": "MA-21",
+      "description": "unrelated melody with similar contour is NOT the motif",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "rejected: contour descending, same note count, degrees differ"
+    },
+    {
+      "id": "MA-22",
+      "description": "exact Royal Road progression",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "exact at bars 1-4: ['F', 'G', 'Em', 'Am']"
+    },
+    {
+      "id": "MA-23",
+      "description": "a substitution is NOT classified as exact",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "classified as variant"
+    },
+    {
+      "id": "MA-24",
+      "description": "intentional unused channel",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "noise reported NOT APPLICABLE"
+    },
+    {
+      "id": "MA-25",
+      "description": "excessive coincident attacks",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "8 point(s) in the composition attack on 3 or more channels at once | disclaims a CPU verdict: True"
+    },
+    {
+      "id": "MA-26",
+      "description": "stale analysis after source modification",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "key changed on source edit and the source was restored"
+    },
+    {
+      "id": "MA-27",
+      "description": "stale analysis after instrument modification",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "key changed on instrument-library edit and the library was restored"
+    },
+    {
+      "id": "MA-28",
+      "description": "mismatched analysis asset identity",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "the specification declares asset_id 'SOME-OTHER-WORK' and the composition declares 'ma-22'. One of them is the wrong file."
+    },
+    {
+      "id": "MA-29",
+      "description": "intentional unresolved loop cadence",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "accepted: the declared open cadence raised nothing actionable"
+    },
+    {
+      "id": "MA-30",
+      "description": "analysis changes no production compiler output",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "26 compositions emit byte-identical data with analysis enabled"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-11 the lead-in is heard twice over at the seam
+#FORMAT 3
+#TITLE "MA-11 the lead-in is heard twice over at the seam"
+#ASSET_ID "ma-11"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+@pattern body_x
+  o5 c4 d4 e4 f4 |
+end
+
+@pattern lead_in
+  o5 g8 a8 b8 o6 c8 r2 |
+end
+
+@pattern busy_tail
+  o5 g8 a8 b8 o6 c8 o5 g8 a8 b8 o6 c8 |
+end
+
+PULSE1:
+  @lead.flute
+  lead_in
+  $
+  body_x body_x body_x busy_tail
+TRIANGLE:
+  @bass.sustained
+  o3 g1 |
+  $
+  o3 c1 | o3 c1 | o3 c1 | o3 g1 |

@@ -109,13 +109,24 @@ evidence about the music.
 
 | Arrangement | Occurrence | Bars | Classification |
 |---|---|--:|---|
-| Period I | Royal Road | 17–20 | **exact** |
+| Period I | Royal Road | 17–20 | **variant**, 1 of 4 chords extended |
 | Period II | Royal Road retrograde | 17–20 | **interrupted** |
 | Period III | Royal Road | 5–8 | **variant** |
-| Candidate | Royal Road | 21–24 | exact |
+| Candidate | Royal Road | 21–24 | variant, 1 of 4 chords extended |
 
 Period I's header records "17 F 18 G 19 Em 20 Am ← ROYAL ROAD IV-V-iii-vi" and
-the analyzer finds it there, exactly.
+the analyzer finds the progression there, on exactly those degrees. It is
+classified a **variant** rather than an exact statement because the music spells
+`Fmaj7` at bar 17 where the chart names `F` — the counter-voice sustains the
+seventh — and §H.1 requires an exact match and a variant be distinguishable. The
+count travels with the classification: **one of four** chords carries a quality
+its degree does not name, where control MA-23 injects four of four. A variant
+with one extended chord and a variant with every chord substituted are not the
+same observation, and the figure is what separates them.
+
+An earlier draft of this document called it exact. That was wrong: the analyzer
+had no quality comparison at the time, so a seventh over the correct triad read
+as a plain triad. Control MA-23 found the gap.
 
 Period III states the same degrees in C minor as Fm7, G, E♭maj7 (spelled D♯maj7), A♭ (spelled G♯) — the same
 functional progression with minor-mode qualities — and that is reported as a

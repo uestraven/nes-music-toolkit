@@ -1,0 +1,24 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-23 the same degrees with seventh substitutions -- a VARIANT that must not be classified as exact
+#FORMAT 3
+#TITLE "MA-23 the same degrees with seventh substitutions -- a VARIANT that must not be classified as exact"
+#ASSET_ID "ma-23"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 a2 c2 | o5 b2 d2 | o5 g2 b2 | o5 a2 c2 |
+PULSE2:
+  @harmony.warm
+  $
+  o4 f2 e2 | o4 g2 f2 | o4 e2 d2 | o4 a2 g2 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 f1 | o3 g1 | o3 e1 | o3 a1 |

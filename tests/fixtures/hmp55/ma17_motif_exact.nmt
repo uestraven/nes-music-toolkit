@@ -1,0 +1,21 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-17 an exact statement of the Watermill motif
+#FORMAT 3
+#TITLE "MA-17 an exact statement of the Watermill motif"
+#ASSET_ID "ma-17"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 e4. d8 c4 o4 a4 |
+  o5 c1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 |

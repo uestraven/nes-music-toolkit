@@ -1,0 +1,24 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-02 a legitimate passing tone over F major -- the B natural that must NOT be reported as a prohibited harmony
+#FORMAT 3
+#TITLE "MA-02 a legitimate passing tone over F major -- the B natural that must NOT be reported as a prohibited harmony"
+#ASSET_ID "ma-02"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 a8 b8 c8 d8 o5 c2 | o5 c1 |
+PULSE2:
+  @harmony.warm
+  $
+  o4 a2 c2 | o4 g2 e2 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 f1 | o3 c1 |

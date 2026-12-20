@@ -1,0 +1,21 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-18 the motif transposed to G major: degrees 3-2-1-6 of the new key
+#FORMAT 3
+#TITLE "MA-18 the motif transposed to G major: degrees 3-2-1-6 of the new key"
+#ASSET_ID "ma-18"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "G major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 b4. a8 g4 o5 e4 |
+  o5 g1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 g1 | o3 g1 |

@@ -264,13 +264,35 @@ def find_progression(readings, degrees, tonic, mode="major", *, name=None):
                     ],
                 })
             continue
+        chords = [readings[i + n].chord for n in range(span)]
         if window == wanted:
-            kind = EXACT
+            # The degrees and their major-or-minor quality agree. That is not
+            # yet an EXACT statement: a seventh substitution keeps the degree
+            # and the case and changes the sonority, so `Fmaj7` reads as "IV"
+            # exactly as a plain `F` does. Control MA-23 found this reported as
+            # exact, which section H.1 forbids -- an exact match and a variant
+            # must be distinguishable.
+            substituted = []
+            for n, degree in enumerate(wanted):
+                chord = chords[n]
+                if chord is None:
+                    continue
+                try:
+                    diatonic = H.chord_for_degree(degree, tonic, mode)
+                except H.HarmonyError:
+                    continue
+                if chord.quality != diatonic.quality:
+                    substituted.append("%s where %s names %s"
+                                       % (chord.symbol, degree,
+                                          diatonic.symbol))
+            kind = VARIANT if substituted else EXACT
+            substitution_count = len(substituted)
         elif [d.upper() for d in window] == [d.upper() for d in wanted]:
             kind = VARIANT
+            substituted = []
+            substitution_count = 0
         else:
             continue
-        chords = [readings[i + n].chord for n in range(span)]
         found.append({
             "name": name or "-".join(wanted),
             "classification": kind,
@@ -278,6 +300,8 @@ def find_progression(readings, degrees, tonic, mode="major", *, name=None):
             "to_bar": readings[i + span - 1].bar,
             "degrees_observed": list(window),
             "degrees_declared": list(wanted),
+            "substituted_chords": list(substituted),
+            "substitutions": substitution_count,
             "chords": [c.symbol for c in chords if c],
             "confidence": min((readings[i + n].confidence
                                for n in range(span)),
@@ -291,9 +315,16 @@ def find_progression(readings, degrees, tonic, mode="major", *, name=None):
                 % (", ".join(window), tonic, mode),
                 ("an exact match of the declared %s"
                  % (name or "progression")) if kind == EXACT else
-                ("the same degrees with different qualities: %s declared, %s "
-                 "observed -- a substitution or mixture, reported as a variant "
-                 "and not as an exact statement"
+                ("every declared degree is present and %d of %d chord(s) "
+                 "carry a quality the degree does not name: %s. Reported as a "
+                 "VARIANT rather than an exact statement, because section H.1 "
+                 "requires the two be distinguishable -- a progression with "
+                 "one extended chord and one with every chord substituted are "
+                 "both variants, and the count says which this is"
+                 % (substitution_count, span, "; ".join(substituted)))
+                if substituted else
+                ("the same degrees with different major-or-minor qualities: "
+                 "%s declared, %s observed"
                  % (", ".join(wanted), ", ".join(window))),
                 "each chord reading is an INFERENCE from the sounding pitches; "
                 "the weakest in this span is %s confidence"

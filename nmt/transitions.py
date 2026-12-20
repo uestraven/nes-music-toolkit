@@ -317,7 +317,7 @@ def _pickup(analysis, chan, seam, per_beat):
             remedy="if the loop should arrive as the introduction does, the "
                    "final bar needs the same lead-in"))
     elif tail_pickup and intro_pickup and \
-            len(tail_pickup) > len(intro_pickup) * 2:
+            len(tail_pickup) >= len(intro_pickup) * 2:
         out.append(F.Finding(
             "TRANSITION-PICKUP-DUPLICATED-001", F.ADVISORY,
             "%s's final bar carries %d note(s) against %d in the introduction's "
@@ -329,6 +329,10 @@ def _pickup(analysis, chan, seam, per_beat):
                 "the introduction's lead-in has %d" % len(intro_pickup),
                 "a lead-in that is heard twice over can read as a stutter at "
                 "the seam",
+                "the comparison is at or above twice the introduction's "
+                "count, because a lead-in duplicated EXACTLY is the case this "
+                "looks for -- control MA-11 writes eight notes against four "
+                "and a strictly-greater test missed it",
             ],
             observed="%d notes against %d" % (len(tail_pickup),
                                               len(intro_pickup))))

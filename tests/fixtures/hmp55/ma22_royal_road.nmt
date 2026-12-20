@@ -1,0 +1,24 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-22 an exact Royal Road: F G Em Am in C major
+#FORMAT 3
+#TITLE "MA-22 an exact Royal Road: F G Em Am in C major"
+#ASSET_ID "ma-22"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 a2 c2 | o5 b2 d2 | o5 g2 b2 | o5 a2 c2 |
+PULSE2:
+  @harmony.warm
+  $
+  o4 f2 a2 | o4 g2 b2 | o4 e2 g2 | o4 a2 c2 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 f1 | o3 g1 | o3 e1 | o3 a1 |

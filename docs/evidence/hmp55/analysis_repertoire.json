@@ -3,14 +3,14 @@
   "severity_totals": {
     "WARNING": 26,
     "ADVISORY": 101,
-    "INCONCLUSIVE": 2,
+    "INCONCLUSIVE": 3,
     "PASS": 134,
     "NOT APPLICABLE": 12
   },
   "compositions_with_actionable_findings": 11,
   "host_performance": {
-    "slowest_seconds": 0.091,
-    "median_seconds": 0.012,
+    "slowest_seconds": 0.088,
+    "median_seconds": 0.013,
     "target": "section 6: ordinary score-only analysis within one second where practical",
     "met": true
   },
@@ -96,7 +96,7 @@
       "source": "music/bench3_patterns.nmt",
       "asset_id": "dia-003-patterns",
       "verdict": "REVIEW RECOMMENDED",
-      "seconds": 0.008,
+      "seconds": 0.007,
       "by_severity": {
         "WARNING": 4,
         "ADVISORY": 1,
@@ -228,7 +228,7 @@
       "source": "music/demo_character.nmt",
       "asset_id": "demo-005-character",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.014,
+      "seconds": 0.013,
       "by_severity": {
         "ADVISORY": 2,
         "PASS": 4,
@@ -241,7 +241,7 @@
       "source": "music/demo_dungeon.nmt",
       "asset_id": "demo-006-dungeon",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.006,
+      "seconds": 0.005,
       "by_severity": {
         "ADVISORY": 1,
         "PASS": 6,
@@ -254,7 +254,7 @@
       "source": "music/demo_overworld.nmt",
       "asset_id": "demo-003-overworld",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.016,
+      "seconds": 0.017,
       "by_severity": {
         "ADVISORY": 2,
         "PASS": 4
@@ -266,7 +266,7 @@
       "source": "music/demo_village.nmt",
       "asset_id": "demo-002-village",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.014,
+      "seconds": 0.017,
       "by_severity": {
         "ADVISORY": 2,
         "PASS": 4
@@ -278,7 +278,7 @@
       "source": "music/demo_wayfarer.nmt",
       "asset_id": "demo-001-wayfarer",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.006,
+      "seconds": 0.005,
       "by_severity": {
         "ADVISORY": 4,
         "PASS": 4
@@ -290,7 +290,7 @@
       "source": "music/mus001_01_periodI_intro_candidate.nmt",
       "asset_id": "mus-001-01-intro",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.091,
+      "seconds": 0.088,
       "by_severity": {
         "ADVISORY": 8,
         "PASS": 5
@@ -302,7 +302,7 @@
       "source": "music/mus001_01_periodI.nmt",
       "asset_id": "mus-001-01",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.079,
+      "seconds": 0.072,
       "by_severity": {
         "ADVISORY": 12,
         "PASS": 16
@@ -314,7 +314,7 @@
       "source": "music/mus001_02_periodII.nmt",
       "asset_id": "mus-001-02",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.046,
+      "seconds": 0.048,
       "by_severity": {
         "ADVISORY": 11,
         "INCONCLUSIVE": 2,
@@ -340,7 +340,7 @@
       "source": "music/mus001a_candA_p1.nmt",
       "asset_id": "mus001a-candA-p1",
       "verdict": "REVIEW RECOMMENDED",
-      "seconds": 0.008,
+      "seconds": 0.01,
       "by_severity": {
         "WARNING": 3,
         "ADVISORY": 3,
@@ -398,7 +398,7 @@
       "source": "music/mus001a_candA_p3.nmt",
       "asset_id": "mus001a-candA-p3",
       "verdict": "REVIEW RECOMMENDED",
-      "seconds": 0.011,
+      "seconds": 0.012,
       "by_severity": {
         "WARNING": 2,
         "ADVISORY": 5,
@@ -425,7 +425,7 @@
       "source": "music/mus001a_candB_p1.nmt",
       "asset_id": "mus001a-candB-p1",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.016,
+      "seconds": 0.018,
       "by_severity": {
         "ADVISORY": 2,
         "PASS": 4
@@ -437,7 +437,7 @@
       "source": "music/mus001a_candB_p2.nmt",
       "asset_id": "mus001a-candB-p2",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.019,
+      "seconds": 0.022,
       "by_severity": {
         "ADVISORY": 2,
         "PASS": 4
@@ -449,7 +449,7 @@
       "source": "music/mus001a_candB_p3.nmt",
       "asset_id": "mus001a-candB-p3",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.012,
+      "seconds": 0.014,
       "by_severity": {
         "ADVISORY": 2,
         "PASS": 3,
@@ -462,7 +462,7 @@
       "source": "music/mus001a_candC_p1.nmt",
       "asset_id": "mus001a-candC-p1",
       "verdict": "REVIEW RECOMMENDED",
-      "seconds": 0.014,
+      "seconds": 0.021,
       "by_severity": {
         "WARNING": 2,
         "ADVISORY": 3,
@@ -488,9 +488,10 @@
       "source": "music/mus001a_candC_p2.nmt",
       "asset_id": "mus001a-candC-p2",
       "verdict": "NO PROBLEMS DETECTED, REFINEMENTS NOTED",
-      "seconds": 0.022,
+      "seconds": 0.03,
       "by_severity": {
         "ADVISORY": 4,
+        "INCONCLUSIVE": 1,
         "PASS": 3
       },
       "checks_not_applicable": 6,
@@ -500,7 +501,7 @@
       "source": "music/mus001a_candC_p3.nmt",
       "asset_id": "mus001a-candC-p3",
       "verdict": "REVIEW RECOMMENDED",
-      "seconds": 0.011,
+      "seconds": 0.013,
       "by_severity": {
         "WARNING": 1,
         "ADVISORY": 5,

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "asset_id": "ma-29",
+  "key": {
+    "tonic": "C",
+    "mode": "major"
+  },
+  "exceptions": [
+    {
+      "rule": "TRANSITION-BASS-001",
+      "scope": {
+        "channel": "triangle"
+      },
+      "reason": "The loop deliberately ends on the dominant and returns to the tonic, which is an open-ended loop cadence and the point of the piece."
+    }
+  ],
+  "notes": [
+    "The unresolved ending is intentional. Section C.3 allows a composer to declare an intentionally incomplete resolution."
+  ]
+}

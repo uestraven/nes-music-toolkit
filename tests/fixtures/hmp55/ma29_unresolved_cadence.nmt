@@ -1,0 +1,24 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-29 the loop ends on the dominant on purpose
+#FORMAT 3
+#TITLE "MA-29 the loop ends on the dominant on purpose"
+#ASSET_ID "ma-29"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 c1 | o5 e1 | o5 d1 | o5 d1 |
+PULSE2:
+  @harmony.warm
+  $
+  o4 e1 | o4 g1 | o4 b1 | o4 b1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 | o3 g1 | o3 g1 |

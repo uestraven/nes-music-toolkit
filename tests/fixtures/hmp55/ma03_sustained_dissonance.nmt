@@ -1,0 +1,24 @@
+; HMP-5.5 control fixture -- NOT a production composition.
+; MA-03 a minor second held for two beats and never resolved
+#FORMAT 3
+#TITLE "MA-03 a minor second held for two beats and never resolved"
+#ASSET_ID "ma-03"
+#TEMPO 120
+#TIME 4/4
+#TICKS_PER_BEAT 48
+#KEY "C major"
+#IMPORT instruments
+
+
+PULSE1:
+  @lead.flute
+  $
+  o5 c2 o5 g2 | o5 g1 |
+PULSE2:
+  @harmony.warm
+  $
+  o5 c+2 o5 g2 | o5 g1 |
+TRIANGLE:
+  @bass.sustained
+  $
+  o3 c1 | o3 c1 |
