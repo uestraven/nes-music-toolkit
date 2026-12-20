@@ -232,3 +232,13 @@ BR-18). The NMT Studio distribution was rebuilt for all three platforms.
    `--mute-audio` and neither engine has a real output device here, so what is
    verified is the media pipeline's clock and state, not sound in a room.
 4. **HMP-AUDIO-002 remains open** and is unaffected.
+
+
+---
+
+## 8. Commit
+
+`96d4c20` — *HMP-5.5-R2: three application stability defects*, on
+`hmp5-r2-instrument-initialization`, baseline `99e49fe`. **`main` is not
+advanced, no tag is created and nothing is published**, as the delegation
+directs.
