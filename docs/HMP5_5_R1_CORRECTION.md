@@ -196,8 +196,8 @@ which of the three it is beside its verdict.
 
 | Measure | Before | After |
 |---|--:|--:|
-| Tests | 529 | 584 |
-| Skips | 0 | 0 |
+| Tests | 529 | **584**, OK |
+| Skips | 0 | **0** |
 | New file | — | `tests/test_hmp55r1.py`, 55 tests |
 
 The thirty mandatory analysis controls are asserted as a **prefix** of the
@@ -259,3 +259,12 @@ make analyze-repertoire          # 26 compositions, reports to build/analysis/
 python3 tests/run_tests.py       # the whole suite
 nmt analyze music/mus001_03_periodIII.nmt
 ```
+
+
+---
+
+## 10. Commit
+
+`d8fe4b5` — *HMP-5.5-R1: the six engineering corrections*, on
+`hmp5-r2-instrument-initialization`. **`main` is not advanced, no tag is
+created and nothing is published**, as the delegation directs.
