@@ -449,6 +449,202 @@ def rc23():
             % stale["state"])
 
 
+
+# ------------------------------------------- the portable package (WP I)
+def _package(profile="standard", loops=1, out=None):
+    from nmt import package as package_mod
+    target = pathlib.Path(out or (ROOT / "build/review/control.html"))
+    return package_mod.write(
+        [(FIXTURES / "rc_base.nmt").as_posix(),
+         (FIXTURES / "rc08_repeated.nmt").as_posix()],
+        out=target, profile=profile, loops=loops,
+        labels=["Candidate 1", "Candidate 2"], title="RC control package")
+
+
+def rc24():
+    """A portable package references nothing outside itself."""
+    report = _package()
+    html = pathlib.Path(report["path"]).read_text()
+    forbidden = []
+    for token in ("http://", "https://", "//cdn", "src=\"http",
+                  "@import", "integrity=", "crossorigin"):
+        if token in html:
+            forbidden.append(token)
+    # and nothing that would fetch at runtime
+    for token in ("fetch(", "XMLHttpRequest", "importScripts",
+                  "navigator.sendBeacon", "EventSource", "WebSocket"):
+        if token in html:
+            forbidden.append(token)
+    external_tags = ("<script src", "<link ", "<img ", "<iframe", "<object",
+                     "<embed", "<audio src", "<video")
+    for token in external_tags:
+        if token in html:
+            forbidden.append(token)
+    return (not forbidden,
+            "%.2f MB of HTML with no external reference and no runtime fetch "
+            "of any kind; the audio is decoded from base64 inside the page"
+            % report["megabytes"]
+            if not forbidden else "the package contains %s"
+            % ", ".join(sorted(set(forbidden))))
+
+
+def rc25():
+    """The embedded audio corresponds to the declared revision."""
+    from nmt import package as package_mod
+    import base64
+    data = package_mod.build(
+        [(FIXTURES / "rc_base.nmt").as_posix(),
+         (FIXTURES / "rc08_repeated.nmt").as_posix()],
+        profile="archival", loops=1, labels=["Candidate 1", "Candidate 2"])
+    checks = []
+    for entry in data["revisions"]:
+        embedded = base64.b64decode(entry["audio"]["mix"]["data"])
+        digest = hashlib.sha256(embedded).hexdigest()
+        # Re-render the SAME source and compare the bytes.
+        from nmt import produce
+        import io
+        import wave
+        render, _info = produce.render(ROOT / "tests/fixtures/hmp56"
+                                       / entry["source_name"], loops=1)
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as out:
+            out.setnchannels(render.channels)
+            out.setsampwidth(2)
+            out.setframerate(render.rate)
+            out.writeframes(render.samples)
+        checks.append((entry["source_name"],
+                       digest == hashlib.sha256(buffer.getvalue()
+                                                ).hexdigest(),
+                       entry["audio"]["mix"]["sha256"] == digest))
+    crossed = (data["revisions"][0]["audio"]["mix"]["sha256"]
+               == data["revisions"][1]["audio"]["mix"]["sha256"])
+    return (all(same and declared for _n, same, declared in checks)
+            and not crossed,
+            "each candidate's embedded lossless audio is byte-identical to a "
+            "fresh render of its own source, and the two differ from each "
+            "other (%s)"
+            % "; ".join("%s %s" % (n, "matches" if same else "DIFFERS")
+                        for n, same, _d in checks))
+
+
+def rc26():
+    """A relocated package remains functional.
+
+    Host side: the file carries no path to anything, so moving it cannot
+    break it. BR-39 opens the moved copy in a browser and plays it.
+    """
+    import re
+    import shutil
+    import tempfile
+    report = _package()
+    source = pathlib.Path(report["path"])
+    html = source.read_text()
+    # No absolute path from this machine may appear anywhere in the output.
+    leaks = []
+    for pattern in (str(ROOT), str(pathlib.Path.home()), "/local/home",
+                    "/tmp/"):
+        if pattern in html:
+            leaks.append(pattern)
+    moved = pathlib.Path(tempfile.mkdtemp(prefix="nmt-relocate-"))
+    try:
+        shutil.copy2(source, moved / "elsewhere.html")
+        same = (hashlib.sha256((moved / "elsewhere.html").read_bytes())
+                .hexdigest() == report["sha256"])
+    finally:
+        shutil.rmtree(moved, ignore_errors=True)
+    return (not leaks and same,
+            "the package contains no path from this machine and copies "
+            "byte-identically to another directory"
+            if not leaks else "the package leaks %s" % ", ".join(leaks))
+
+
+def rc27():
+    """Imported metadata cannot inject executable HTML.
+
+    The attack is a composer note, a title or a chord label containing markup.
+    The package embeds data as JSON and writes every value with
+    `textContent`, so the test is that a hostile string survives as TEXT.
+    """
+    import base64
+    import json as json_mod
+    import re
+    from nmt import package as package_mod
+    hostile = ('</script><img src=x onerror=alert(1)>'
+               '<svg onload=alert(2)></svg>')
+    notes = {
+        "schema_version": 1, "revision_id": "rc27", "status": "candidate",
+        "changes": [{"bar": 1, "channel": "pulse1",
+                     "description": hostile,
+                     "intent": hostile}],
+    }
+    target = FIXTURES / "rc08_repeated.nmtreview.json"
+    original = target.read_text()
+    try:
+        target.write_text(json_mod.dumps(notes, indent=2) + "\n")
+        report = _package(out=ROOT / "build/review/control_injection.html")
+        html = pathlib.Path(report["path"]).read_text()
+    finally:
+        target.write_text(original)
+    # THE HOSTILE TEXT IS IN THE FILE, as data, and that is correct: it is a
+    # composer's note and the package carries it. What must be true is that it
+    # cannot become an element. Three things establish that, and the third is
+    # the one that matters:
+    #
+    #   1. the JSON block cannot be closed early -- every "</" is escaped,
+    #   2. the page never assigns innerHTML, anywhere,
+    #   3. so the only route from data to document is textContent.
+    #
+    # The behavioural proof is BR-38, which loads the package in a real
+    # browser and counts the elements the hostile string produced: zero.
+    closed_early = "</script><img" in html or "</script><svg" in html
+    escaped = ("<" + chr(92) + "/script>") in html
+    uses_inner = ".innerHTML" in html
+    writes_text = html.count("textContent") > 5
+    return (not closed_early and escaped and writes_text and not uses_inner,
+            "a note containing </script> and two event handlers is embedded "
+            "as JSON with every closing sequence neutralised (%d escaped); "
+            "the page assigns innerHTML %d time(s) and writes values with "
+            "textContent %d time(s), so the hostile text can only ever "
+            "become text"
+            % (html.count("<" + chr(92) + "/"), html.count(".innerHTML"),
+               html.count("textContent")))
+
+
+def rc28():
+    """An export failure preserves the active session.
+
+    Host side: a package build that fails must leave nothing half-written and
+    must raise something the caller can act on. BR-17 covers the interface.
+    """
+    from nmt import package as package_mod
+    target = ROOT / "build/review/control_failure.html"
+    if target.exists():
+        target.unlink()
+    failures = []
+    for sources, why in (
+            ([(FIXTURES / "rc_base.nmt").as_posix()], "one source"),
+            ([(FIXTURES / "rc_base.nmt").as_posix()] * 9, "nine sources"),
+            ([(FIXTURES / "rc_base.nmt").as_posix(),
+              (FIXTURES / "nothing_here.nmt").as_posix()], "a missing file")):
+        try:
+            package_mod.write(sources, out=target, profile="standard",
+                              loops=1)
+        except Exception as exc:                        # noqa: BLE001
+            failures.append((why, type(exc).__name__, str(exc)[:60]))
+    for profile, why in (("gilded", "an unknown profile"),):
+        try:
+            package_mod.write([(FIXTURES / "rc_base.nmt").as_posix(),
+                               (FIXTURES / "rc08_repeated.nmt").as_posix()],
+                              out=target, profile=profile)
+        except Exception as exc:                        # noqa: BLE001
+            failures.append((why, type(exc).__name__, str(exc)[:60]))
+    return (len(failures) == 4 and not target.exists(),
+            "four refusals, each naming what was wrong, and no partial file "
+            "left behind: %s"
+            % "; ".join("%s -> %s" % (why, name) for why, name, _d
+                        in failures))
+
+
 CONTROLS = [
     ("RC-01", "identical compositions report no musical differences",
      "accept", rc01),
@@ -476,6 +672,14 @@ CONTROLS = [
     ("RC-22", "revision notes remain distinct from detected findings",
      "accept", rc22),
     ("RC-23", "malformed revision metadata is rejected", "detect", rc23),
+    ("RC-24", "a portable package references nothing outside itself",
+     "accept", rc24),
+    ("RC-25", "embedded audio corresponds to the declared revision", "detect",
+     rc25),
+    ("RC-26", "a relocated package remains functional", "accept", rc26),
+    ("RC-27", "imported metadata cannot inject executable HTML", "detect",
+     rc27),
+    ("RC-28", "an export failure preserves the session", "detect", rc28),
     ("RC-29", "comparison consumes no NES runtime resources", "accept", rc29),
     ("RC-30", "original source preservation is maintained", "accept", rc30),
 ]
@@ -500,8 +704,8 @@ CONTROLS = [
 #   RC-28 an export failure preserves the session     BR-17, WP I
 PENDING = {
     "RC-13": "BR-23", "RC-14": "BR-24", "RC-15": "BR-25", "RC-16": "BR-26",
-    "RC-21": "WP H", "RC-24": "WP I", "RC-25": "WP I",
-    "RC-26": "WP I", "RC-27": "WP I", "RC-28": "BR-17",
+    "RC-13": "BR-23", "RC-14": "BR-24", "RC-15": "BR-25", "RC-16": "BR-26",
+    "RC-21": "BR-35 and BR-36",
 }
 
 

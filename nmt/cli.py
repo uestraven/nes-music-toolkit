@@ -11,6 +11,7 @@
     nmt render    SOURCE.nmt -o OUT.wav         compile and render to audio
     nmt inspect   SOURCE.nmt                    structure, instruments, status
     nmt studio                                  open NMT Studio in a browser
+    nmt review A.nmt B.nmt -o review.html       portable HTML review package
 """
 import argparse
 import json
@@ -205,6 +206,22 @@ def main(argv=None):
     ins.add_argument("source")
     ins.add_argument("--json-out")
 
+    rv = sub.add_parser("review",
+                        help="build a portable HTML review package")
+    rv.add_argument("sources", nargs="+",
+                    help="two or more candidate compositions")
+    rv.add_argument("-o", "--output", required=True)
+    rv.add_argument("--profile", default="standard",
+                    choices=("standard", "detailed", "archival"))
+    rv.add_argument("--loops", type=int, default=2,
+                    help="passes to render; two or more are needed for a "
+                         "loop-seam audition")
+    rv.add_argument("--title")
+    rv.add_argument("--group-id")
+    rv.add_argument("--label", action="append", dest="labels",
+                    help="a neutral label per candidate, in order")
+    rv.add_argument("--json-out")
+
     st = sub.add_parser("studio", help="open NMT Studio")
     st.add_argument("--port", type=int, default=None)
     st.add_argument("--no-browser", action="store_true")
@@ -244,6 +261,8 @@ def main(argv=None):
         return _import_fstext(args)
     if args.cmd == "compare":
         return _compare(args)
+    if args.cmd == "review":
+        return _review(args)
     if args.cmd == "studio":
         return _studio(args)
     if args.cmd in ("play", "render", "inspect"):
@@ -289,6 +308,44 @@ def main(argv=None):
         print("%s written" % args.out)
     elif args.cmd == "report":
         _report(score)
+    return 0
+
+
+def _review(args):
+    """`nmt review` -- a portable HTML review package, without the Studio.
+
+    Everything the package contains comes from the same qualified pipeline the
+    Studio plays through: the compiler, the NSF, and Game Music Emu. Nothing
+    is synthesised and nothing is retimed.
+    """
+    from . import package as package_mod
+    try:
+        report = package_mod.write(
+            args.sources, out=args.output, profile=args.profile,
+            loops=args.loops, title=args.title, group_id=args.group_id,
+            labels=args.labels)
+    except package_mod.PackageError as exc:
+        sys.stderr.write("%s\n" % exc)
+        return 2
+    print("wrote %s" % report["path"])
+    print("  %.2f MB, %s profile, %d candidate(s), audio %.1f MB"
+          % (report["megabytes"], report["profile"],
+             len(report["revisions"]), report["audio_bytes"] / 1048576))
+    for revision in report["revisions"]:
+        print("  %-14s %-44s %s"
+              % (revision["label"], revision["source"],
+                 ", ".join(sorted(revision["audio"]))))
+    for pair in report["pairs"]:
+        print("  %s against %s: %d audible difference(s), aligned by %s %+d "
+              "bar(s)" % (pair["a"], pair["b"], pair["audible"],
+                          pair["alignment"], pair["shift_bars"]))
+    print("  sha256 %s" % report["sha256"])
+    print("  %s" % report["offline"])
+    if args.json_out:
+        out = pathlib.Path(args.json_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, indent=2) + "\n")
+        print("  report: %s" % out)
     return 0
 
 

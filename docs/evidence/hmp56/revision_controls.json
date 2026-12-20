@@ -1,6 +1,6 @@
 {
-  "controls": 20,
-  "discriminating": 20,
+  "controls": 25,
+  "discriminating": 25,
   "failed": 0,
   "results": [
     {
@@ -130,6 +130,41 @@
       "detail": "both malformed files refused with the field named; notes held against a different source read 'outdated' rather than being refused"
     },
     {
+      "id": "RC-24",
+      "description": "a portable package references nothing outside itself",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "0.24 MB of HTML with no external reference and no runtime fetch of any kind; the audio is decoded from base64 inside the page"
+    },
+    {
+      "id": "RC-25",
+      "description": "embedded audio corresponds to the declared revision",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "each candidate's embedded lossless audio is byte-identical to a fresh render of its own source, and the two differ from each other (rc_base.nmt matches; rc08_repeated.nmt matches)"
+    },
+    {
+      "id": "RC-26",
+      "description": "a relocated package remains functional",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "the package contains no path from this machine and copies byte-identically to another directory"
+    },
+    {
+      "id": "RC-27",
+      "description": "imported metadata cannot inject executable HTML",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "a note containing </script> and two event handlers is embedded as JSON with every closing sequence neutralised (8 escaped); the page assigns innerHTML 0 time(s) and writes values with textContent 7 time(s), so the hostile text can only ever become text"
+    },
+    {
+      "id": "RC-28",
+      "description": "an export failure preserves the session",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "four refusals, each naming what was wrong, and no partial file left behind: one source -> PackageError; nine sources -> PackageError; a missing file -> RevisionError; an unknown profile -> PackageError"
+    },
+    {
       "id": "RC-29",
       "description": "comparison consumes no NES runtime resources",
       "expectation": "accept",
@@ -149,12 +184,7 @@
     "RC-14": "BR-24",
     "RC-15": "BR-25",
     "RC-16": "BR-26",
-    "RC-21": "WP H",
-    "RC-24": "WP I",
-    "RC-25": "WP I",
-    "RC-26": "WP I",
-    "RC-27": "WP I",
-    "RC-28": "BR-17"
+    "RC-21": "BR-35 and BR-36"
   },
   "note": "Each control names the finding it expects. The acceptance controls are the ones that keep the rest honest: RC-07 proves a renamed pattern is not a musical change and RC-11 proves an alignment is refused rather than invented."
 }

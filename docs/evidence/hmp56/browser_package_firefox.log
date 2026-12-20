@@ -1,0 +1,4 @@
+BR-37   VERIFIED  a portable package works offline from a file path opened from file:///tmp/nmt-package-a_44... with 0 external request(s); 64 grid cell(s
+BR-38   VERIFIED  hostile metadata in a package becomes text, not elements the hostile note rendered as TEXT ('</script><img src=x onerror="window.__pwned='), pr
+BR-39   VERIFIED  a relocated package still plays, and stops on unload played from a directory the package was never built in (position 1.03 s, 2 live source
+BR-40   VERIFIED  blind listening works inside the package       the package's blind mode hides the grid (0 cells), offers ['Version 1', 'Version 2', '

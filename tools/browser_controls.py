@@ -1749,6 +1749,301 @@ def br34(session):
             % (record["entries"], record["text"][:60]))
 
 
+
+def br35(session):
+    """BR-35: blind mode conceals every identifying thing in the interface.
+
+    §H.3 does not ask for secrecy against someone reading the page source --
+    it asks that the INTERFACE not tell you. So the check is on what is
+    rendered: no filename, no title, no asset id, no status, no verdict, no
+    grid, no difference table, and no bar numbers that would place a listener
+    in a known arrangement.
+    """
+    page = _open_comparison(session, a=REVISION_A, b=REVISION_B)
+    visible_before = page.script(
+        "return document.querySelector('#cmpbody').textContent;")
+    page.click("#blindgo")
+    page.wait_for("document.querySelector('#blind1')", seconds=60,
+                  what="blind mode to start")
+    state = page.script(
+        "var text = document.querySelector('#cmpbody').textContent;"
+        "var titles = Array.prototype.map.call("
+        "  document.querySelectorAll('#cmpbody [title]'),"
+        "  function(n){ return n.getAttribute('title'); }).join(' ');"
+        "return {text: text, titles: titles,"
+        " snapshot: window.nmtCompare().blind,"
+        " grid: document.querySelectorAll('.barcell').length,"
+        " rows: document.querySelectorAll('#cmpbody table tr').length,"
+        " labels: Array.prototype.map.call("
+        "   document.querySelectorAll('#cmpbody button'),"
+        "   function(b){ return b.textContent.trim(); })};")
+    haystack = (state["text"] + " " + state["titles"]).lower()
+    leaks = [token for token in
+             ("periodi", "period i", "intro_candidate", "intro-fixed",
+              "watermill", "mus-001", "restoration", "fixed", ".nmt",
+              "candidate 1", "candidate 2", "proposed", "approved",
+              "no problems detected", "musical position")
+             if token in haystack]
+    neutral = ("Version 1" in state["labels"]
+               and "Version 2" in state["labels"])
+    return (not leaks and neutral and state["grid"] == 0
+            and state["snapshot"]["enabled"],
+            "blind mode renders %d grid cell(s) and %d table row(s), offers "
+            "%r, and leaks none of the identifying tokens searched for "
+            "(before blind mode the panel contained %d characters naming the "
+            "candidates)"
+            % (state["grid"], state["rows"],
+               [l for l in state["labels"] if "Version" in l],
+               len(visible_before)))
+
+
+def br36(session):
+    """BR-36: a blind preference is recorded, then the identities revealed."""
+    page = _open_comparison(session, a=REVISION_A, b=REVISION_B)
+    page.click("#blindgo")
+    page.wait_for("document.querySelector('#pick1')", seconds=60,
+                  what="the preference controls")
+    locked = page.script(
+        "var reveal = document.querySelector('#blindreveal');"
+        "return {disabled: !!reveal.disabled,"
+        " revealed: window.nmtCompare().blind.revealed};")
+    page.script("document.querySelector('#blindnotes').value ="
+                "  'the second has more air around the bass';"
+                "document.querySelector('#blindnotes').dispatchEvent("
+                "  new Event('change'));"
+                "return true;")
+    page.click("#pick2")
+    page.wait_for("window.nmtCompare().blind.choice", seconds=30,
+                  what="the preference to register")
+    page.click("#blindreveal")
+    page.wait_for("window.nmtCompare().blind.revealed", seconds=30,
+                  what="the reveal")
+    # Normalised HERE, not in the page: the sentence being looked for is
+    # wrapped across a line in the template, and a literal search for it in
+    # raw textContent would fail for a reason that has nothing to do with the
+    # behaviour under test.
+    after = page.script(
+        "return {text: document.querySelector('#cmpbody').textContent,"
+        " blind: window.nmtCompare().blind};")
+    collapsed = " ".join((after.get("text") or "").split())
+    after["says_not_a_score"] = ("not an objective quality score"
+                                 in collapsed)
+    after["kept_notes"] = "more air around the bass" in collapsed
+    after["names"] = ".nmt" in collapsed
+    checks = {
+        "reveal was locked until a preference was stated": locked["disabled"],
+        "nothing was revealed before that": not locked["revealed"],
+        "revealed after choosing": after["blind"]["revealed"],
+        "the choice is the one that was clicked":
+            after["blind"]["choice"] == "Version 2",
+        "the sources are named afterwards": after["names"],
+        "the listening notes were kept": after["kept_notes"],
+        "it says a preference is not a quality score":
+            after["says_not_a_score"],
+    }
+    failed = [name for name, ok in checks.items() if not ok]
+    return (not failed,
+            ("every check held: %s" % "; ".join(checks))
+            if not failed else "FAILED: %s" % "; ".join(failed))
+
+
+
+# ------------------------------- HMP-5.6 WP I: the portable package itself
+# These load a GENERATED FILE from a file:// path. §I.5 is explicit that
+# testing the hosted Studio does not qualify a standalone package, so nothing
+# here touches the server: the only thing under test is the document on disk.
+PACKAGE_SOURCES = [
+    "music/mus001_01_periodI.nmt",
+    "music/mus001_01_periodI_intro_candidate.nmt",
+]
+
+
+def _build_package(profile="standard", loops=2, notes=None):
+    """Generate a package into a throwaway directory and return its path."""
+    from nmt import package as package_mod
+    out = pathlib.Path(tempfile.mkdtemp(prefix="nmt-package-"))
+    target = out / "review.html"
+    package_mod.write([str(ROOT / s) for s in PACKAGE_SOURCES],
+                      out=target, profile=profile, loops=loops,
+                      labels=["Candidate 1", "Candidate 2"],
+                      title="Control review package")
+    return target
+
+
+def _open_package(session, target):
+    page = session.client
+    page.navigate("file://" + str(target))
+    page.wait_for("window.nmtPackage && window.nmtPackage().prepared",
+                  seconds=420,
+                  what="the package to render and decode its audio")
+    return page
+
+
+def br37(session):
+    """BR-37: the package works offline, from a file:// path."""
+    target = _build_package()
+    try:
+        page = _open_package(session, target)
+        found = page.script(
+            "var resources = performance.getEntriesByType('resource')"
+            "  .map(function(r){ return r.name; })"
+            "  .filter(function(n){ return n.indexOf('data:') !== 0; });"
+            "return {url: location.href,"
+            " requests: resources,"
+            " cells: document.querySelectorAll('.barcell').length,"
+            " rows: document.querySelectorAll('table tr').length,"
+            " state: window.nmtPackage()};")
+        # play it, from the file, with nothing but the file
+        page.script("var b = Array.prototype.filter.call("
+                    "document.querySelectorAll('button'), function(x){"
+                    "  return x.textContent.indexOf('Play') >= 0; })[0];"
+                    "b.id = 'playnow'; return !!b;")
+        page.click("#playnow")
+        page.wait_for("window.nmtPackage().playing", seconds=90,
+                      what="playback from the file")
+        readings = []
+        for _ in range(3):
+            time.sleep(1.4)
+            readings.append(round(_snapshot_package(page)["position"], 2))
+        advanced = readings[-1] - readings[0] >= 1.5
+        return (found["url"].startswith("file://") and not found["requests"]
+                and found["cells"] >= 32 and advanced,
+                "opened from %s with %d external request(s); %d grid cell(s) "
+                "and %d table row(s) rendered; playback read %s"
+                % (found["url"][:28] + "...", len(found["requests"]),
+                   found["cells"], found["rows"], readings))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
+def _snapshot_package(page):
+    return page.script("return window.nmtPackage();")
+
+
+def br38(session):
+    """BR-38: hostile metadata in a package becomes TEXT, not elements."""
+    import json as json_mod
+    hostile = ('</script><img src=x onerror="window.__pwned=1">'
+               '<svg onload="window.__pwned=2"></svg>')
+    source = ROOT / PACKAGE_SOURCES[1]
+    notes = source.with_name(source.stem + ".nmtreview.json")
+    existing = notes.read_text() if notes.exists() else None
+    notes.write_text(json_mod.dumps({
+        "schema_version": 1, "revision_id": "br38", "status": "candidate",
+        "changes": [{"bar": 1, "channel": "pulse1",
+                     "description": hostile, "intent": hostile}]},
+        indent=2) + "\n")
+    try:
+        target = _build_package()
+        page = _open_package(session, target)
+        found = page.script(
+            "return {pwned: window.__pwned || null,"
+            " images: document.querySelectorAll('img').length,"
+            " svgs: document.querySelectorAll('svg').length,"
+            " scripts: document.querySelectorAll('script').length,"
+            " handlers: document.querySelectorAll('[onerror],[onload]')"
+            "   .length,"
+            " text: (function(){"
+            "   var cells = document.querySelectorAll('td');"
+            "   for (var i = 0; i < cells.length; i++)"
+            "     if (cells[i].textContent.indexOf('onerror') >= 0)"
+            "       return cells[i].textContent.slice(0, 60);"
+            "   return null; })()};")
+        shutil.rmtree(target.parent, ignore_errors=True)
+    finally:
+        if existing is None:
+            notes.unlink(missing_ok=True)
+        else:
+            notes.write_text(existing)
+    return (found["pwned"] is None and found["images"] == 0
+            and found["svgs"] == 0 and found["handlers"] == 0
+            and found["scripts"] <= 4 and found["text"],
+            "the hostile note rendered as TEXT (%r), produced 0 images, 0 "
+            "svgs and 0 event handlers, and set no global: the document holds "
+            "%d script element(s), which are the package's own"
+            % ((found["text"] or "")[:44], found["scripts"]))
+
+
+def br39(session):
+    """BR-39: a relocated package still plays."""
+    target = _build_package()
+    moved = pathlib.Path(tempfile.mkdtemp(prefix="nmt-moved-"))
+    try:
+        destination = moved / "somewhere else.html"
+        shutil.copy2(target, destination)
+        shutil.rmtree(target.parent, ignore_errors=True)
+        page = _open_package(session, destination)
+        page.script("var b = Array.prototype.filter.call("
+                    "document.querySelectorAll('button'), function(x){"
+                    "  return x.textContent.indexOf('Play') >= 0; })[0];"
+                    "b.id = 'playnow'; return !!b;")
+        page.click("#playnow")
+        page.wait_for("window.nmtPackage().position > 1", seconds=120,
+                      what="the relocated package to play")
+        state = _snapshot_package(page)
+        # and closing it must leave nothing running
+        page.navigate("about:blank")
+        time.sleep(1.0)
+        quiet = page.script(
+            "return {contexts: typeof window.nmtPackage === 'undefined'};")
+        return (state["playing"] and state["liveSources"] == 2
+                and quiet["contexts"],
+                "played from a directory the package was never built in "
+                "(position %.2f s, %d live source(s)); navigating away "
+                "unloaded it and left nothing running"
+                % (state["position"], state["liveSources"]))
+    finally:
+        shutil.rmtree(moved, ignore_errors=True)
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
+def br40(session):
+    """BR-40: blind listening works inside the portable package too."""
+    target = _build_package()
+    try:
+        page = _open_package(session, target)
+        page.script("var b = Array.prototype.filter.call("
+                    "document.querySelectorAll('button'), function(x){"
+                    "  return x.textContent.trim() === 'Blind test'; })[0];"
+                    "b.id = 'blindnow'; return !!b;")
+        page.click("#blindnow")
+        page.wait_for("window.nmtPackage().blind.enabled", seconds=60,
+                      what="blind mode in the package")
+        hidden = page.script(
+            # NOT document.body.textContent: the embedded JSON payload and
+            # the package's own script are children of <body>, so their text
+            # is part of it. §H.3 does not ask for secrecy against someone
+            # reading the internals -- it asks that the RENDERED interface not
+            # tell you. So only the rendered containers are read.
+            "var text = ['title','subtitle','pick','transport','work',"
+            "            'provenance']"
+            "  .map(function(id){ var n = document.getElementById(id);"
+            "                     return n ? n.textContent : ''; })"
+            "  .join(' ');"
+            "return {text: text,"
+            " cells: document.querySelectorAll('.barcell').length,"
+            " labels: Array.prototype.map.call("
+            "   document.querySelectorAll('button'), function(b){"
+            "     return b.textContent.trim(); })};")
+        collapsed = " ".join((hidden.get("text") or "").split()).lower()
+        leaks = [token for token in ("periodi", "intro_candidate", ".nmt",
+                                     "sha-256", "mus-001", "candidate 1",
+                                     "candidate 2")
+                 if token in collapsed]
+        neutral = any("Version 1" == l for l in hidden["labels"])
+        return (not leaks and neutral and hidden["cells"] == 0,
+                "the package's blind mode hides the grid (%d cells), offers "
+                "%r and leaks none of the identifying tokens searched for"
+                % (hidden["cells"],
+                   [l for l in hidden["labels"] if "Version" in l])
+                if (not leaks and neutral and hidden["cells"] == 0)
+                else "grid cells %d, neutral labels %s, leaked %s"
+                % (hidden["cells"],
+                   [l for l in hidden["labels"] if "Version" in l], leaks))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
 CONTROLS = [
     ("BR-01", "the page boots in a real browser", br01),
     ("BR-02", "the analysis tab renders findings", br02),
@@ -1786,6 +2081,13 @@ CONTROLS = [
     ("BR-32", "the loop-seam audition spans the engine's own return", br32),
     ("BR-33", "a channel selection applies to both candidates", br33),
     ("BR-34", "composer notes are shown apart from the findings", br34),
+    ("BR-35", "blind mode conceals every identifying thing shown", br35),
+    ("BR-36", "a blind preference is recorded, then revealed", br36),
+    ("BR-37", "a portable package works offline from a file path", br37),
+    ("BR-38", "hostile metadata in a package becomes text, not elements",
+     br38),
+    ("BR-39", "a relocated package still plays, and stops on unload", br39),
+    ("BR-40", "blind listening works inside the package", br40),
 ]
 
 

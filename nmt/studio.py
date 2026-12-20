@@ -2417,6 +2417,182 @@ function wireCompareNav(c){
   });
 }
 
+// ------------------------------------------- WP H: blind listening
+// WHAT THIS IS FOR. Expectation bias: knowing which candidate is "the fixed
+// one" changes what a listener hears. So the two are put behind neutral
+// labels, assigned at random, and everything that would give the game away is
+// hidden -- filenames, titles, editorial descriptions, approval status,
+// analysis verdicts, CPU and storage measurements.
+//
+// WHAT THIS IS NOT. §H.3: "Blind listening is a workflow for reducing
+// expectation bias. It does not need to provide adversarial secrecy against a
+// user inspecting application internals." The payload is still in the page.
+// The point is that the INTERFACE does not tell you, so a listener who wants
+// to listen can.
+//
+// A preference is a preference. §H.3 again: it is never reported as an
+// objective quality score, and the record says so in those words.
+let blind = null;
+
+function blindStart(){
+  if(!cmpPayload){ status('load a comparison first', true); return; }
+  // Random assignment, so that "Version 1" is not always A.
+  const firstIsA = Math.random() < 0.5;
+  blind = {
+    map: firstIsA ? {one:'a', two:'b'} : {one:'b', two:'a'},
+    revealed: false, choice: null, notes: '', passes: 0,
+  };
+  if(cmp) cmp.blind = blind;
+  cmpRender();
+  status('blind listening: the two candidates are behind neutral labels');
+}
+
+function blindEnd(){
+  blind = null;
+  if(cmp) cmp.blind = null;
+  cmpRender();
+}
+
+function blindSideOf(label){
+  return blind ? blind.map[label] : (label === 'one' ? 'a' : 'b');
+}
+
+function blindLabelOf(side){
+  if(!blind) return side.toUpperCase();
+  return blind.map.one === side ? 'Version 1' : 'Version 2';
+}
+
+function blindPanel(){
+  const chosen = blind.choice;
+  return `
+    <div class="cards">
+      <div class="card"><div class="k">Blind listening</div>
+        <div class="v">two versions, unlabelled</div>
+        <div class="tag">assigned at random when you started</div></div>
+      <div class="card"><div class="k">Your preference</div>
+        <div class="v">${chosen? esc(chosen) : 'not yet stated'}</div>
+        <div class="tag">${blind.revealed? 'identities revealed'
+          : 'identities concealed'}</div></div>
+      <div class="card"><div class="k">Listening passes</div>
+        <div class="v">${blind.passes}</div></div>
+    </div>
+    <p class="tag">Filenames, titles, revision notes, approval status,
+      analysis verdicts and every CPU or storage figure are hidden until you
+      reveal. Channel selection and volume are identical for both, and
+      neither is altered in tempo or pitch.</p>
+    <div class="row">
+      <button class="act${cmp && cmp.active===blindSideOf('one')?' on':''}"
+        id="blind1">Version 1</button>
+      <button class="act${cmp && cmp.active===blindSideOf('two')?' on':''}"
+        id="blind2">Version 2</button>
+      <button class="act" id="blindswap">\u21c4 Switch</button>
+      <span class="tag">|</span>
+      <button class="act" id="blindplay">${cmp && cmp.playing? '\u23f8 Pause'
+        : '\u25b6 Play'}</button>
+      <button class="act" id="blindstop">\u25a0 Stop</button>
+      <button class="act" id="blindagain">\u21ba Another pass</button>
+      <span class="tag" id="blindpos"></span>
+    </div>
+    <div class="row">
+      <span class="tag">I prefer</span>
+      <button class="act${chosen==='Version 1'?' on':''}" id="pick1">
+        Version 1</button>
+      <button class="act${chosen==='Version 2'?' on':''}" id="pick2">
+        Version 2</button>
+      <button class="act${chosen==='no meaningful preference'?' on':''}"
+        id="picknone">no meaningful preference</button>
+      <button class="act${chosen==='another listening pass'?' on':''}"
+        id="pickmore">I want another pass</button>
+    </div>
+    <div class="row">
+      <input id="blindnotes" placeholder="listening notes, written before
+        anything is revealed" style="flex:1;min-width:260px"
+        value="${esc(blind.notes||'')}">
+      <button class="act" id="blindreveal"${chosen? '' : ' disabled'}>
+        Reveal identities</button>
+      <button class="act" id="blindexit">Leave blind mode</button>
+    </div>
+    ${blind.revealed? `
+      <div class="finding">
+        <div class="row">
+          <span class="tag">Version 1 was</span>
+          <span class="sidebadge ${blindSideOf('one')}">${
+            blindSideOf('one').toUpperCase()}</span>
+          <span class="tag">${esc(cmpPayload[blindSideOf('one')].title ||
+            cmpPayload[blindSideOf('one')].source)}</span>
+        </div>
+        <div class="row">
+          <span class="tag">Version 2 was</span>
+          <span class="sidebadge ${blindSideOf('two')}">${
+            blindSideOf('two').toUpperCase()}</span>
+          <span class="tag">${esc(cmpPayload[blindSideOf('two')].title ||
+            cmpPayload[blindSideOf('two')].source)}</span>
+        </div>
+        <div class="v">You preferred ${esc(chosen||'')}${
+          chosen==='Version 1'||chosen==='Version 2'
+            ? ' \u2014 ' + esc(cmpPayload[blindSideOf(
+                chosen==='Version 1'?'one':'two')].source) : ''}</div>
+        ${blind.notes? '<div class="tag">Your notes: '+esc(blind.notes)+
+          '</div>':''}
+        <p class="tag">A preference is a preference. It is not an objective
+          quality score, and nothing here converts it into one (\u00a7H.3).</p>
+        <div class="row">
+          <button class="act" id="blindrecord">Add this to the review
+            record</button>
+        </div>
+      </div>` : '<p class="tag">State a preference to reveal which was which. '+
+        'Write your notes first if you want them on the record.</p>'}`;
+}
+
+function blindWire(){
+  if(!blind) return;
+  const refresh = () => { blind.notes = ($('#blindnotes')||{}).value || '';
+                          cmpRender(); };
+  $('#blind1').onclick = () => { cmpSwitch(blindSideOf('one')); cmpRender(); };
+  $('#blind2').onclick = () => { cmpSwitch(blindSideOf('two')); cmpRender(); };
+  $('#blindswap').onclick = () => { cmpSwitch(null); cmpRender(); };
+  $('#blindplay').onclick = () => {
+    if(!cmp || !cmp.prepared){ status('prepare the comparison first', true);
+                               return; }
+    if(cmp.playing) cmpPause(); else cmpStart(cmp.offset);
+    cmpRender();
+  };
+  $('#blindstop').onclick = () => { cmpStop(); cmpRender(); };
+  $('#blindagain').onclick = () => {
+    blind.notes = ($('#blindnotes')||{}).value || '';
+    blind.passes += 1; cmpStart(0); cmpRender(); };
+  $('#pick1').onclick = () => { blind.notes = ($('#blindnotes')||{}).value||'';
+                                blind.choice = 'Version 1'; cmpRender(); };
+  $('#pick2').onclick = () => { blind.notes = ($('#blindnotes')||{}).value||'';
+                                blind.choice = 'Version 2'; cmpRender(); };
+  $('#picknone').onclick = () => {
+    blind.notes = ($('#blindnotes')||{}).value || '';
+    blind.choice = 'no meaningful preference'; cmpRender(); };
+  $('#pickmore').onclick = () => {
+    blind.notes = ($('#blindnotes')||{}).value || '';
+    blind.choice = 'another listening pass'; cmpRender(); };
+  $('#blindnotes').onchange = refresh;
+  $('#blindreveal').onclick = () => {
+    if(!blind.choice){ status('state a preference first', true); return; }
+    blind.notes = ($('#blindnotes')||{}).value || '';
+    blind.revealed = true; cmpRender(); };
+  $('#blindexit').onclick = blindEnd;
+  const record = $('#blindrecord');
+  if(record){
+    record.onclick = () => {
+      const side = blind.choice === 'Version 1' ? blindSideOf('one')
+                 : blind.choice === 'Version 2' ? blindSideOf('two') : '';
+      reviewEntries.push({
+        kind: 'observation', bar: null, side: side,
+        text: 'Blind listening over ' + (blind.passes + 1) + ' pass(es): ' +
+          blind.choice + (blind.notes? ' \u2014 ' + blind.notes : '') +
+          '. A preference, not a quality score.'});
+      blindEnd();
+      status('added to the review record');
+    };
+  }
+}
+
 // ------------------------------------------ WP G: notes and review records
 // TWO DOCUMENTS, SHOWN APART. A composer's note explains an intention; the
 // comparison reports what is in the music. §G.1 keeps them separate, so the
@@ -2916,7 +3092,13 @@ function cmpState(){
 // stop or switch anything through it, so a control still has to press the
 // real controls to make anything happen.
 window.nmtCompare = function(){
-  if(!cmp) return {prepared:false};
+  // Blind mode is independent of the transport: a listener can enter it
+  // before preparing playback, and a control has to be able to see that.
+  const blindState = blind
+    ? {enabled: true, revealed: blind.revealed, choice: blind.choice,
+       passes: blind.passes, labels: ['Version 1', 'Version 2']}
+    : {enabled: false};
+  if(!cmp) return {prepared:false, blind: blindState};
   return {
     prepared: cmp.prepared, playing: cmp.playing, active: cmp.active,
     loop: cmp.loop, offset: cmp.offset, position: cmpPosition(),
@@ -2939,7 +3121,10 @@ window.nmtCompare = function(){
     bar: cmp.payload ? cmpBarAt(cmpPosition(), cmp.active) : null,
     revisions: cmp.payload ? {a: cmp.payload.a.source,
                               b: cmp.payload.b.source} : null,
-    blind: cmp.blind ? {enabled: true} : {enabled: false},
+    blind: blind ? {enabled: true, revealed: blind.revealed,
+                    choice: blind.choice, passes: blind.passes,
+                    labels: ['Version 1', 'Version 2']}
+                 : {enabled: false},
     limit: cmp.limit ? cmp.limit.to : null,
     sequence: cmp.sequence ? {
       repeat: cmp.sequence.repeat, index: cmp.sequence.index,
@@ -3203,6 +3388,14 @@ function cmpRender(){
   const c = cmpPayload;
   const al = c.alignment;
   const audible = (c.differences||[]).filter(d=>d.audible).length;
+  if(blind){
+    // Nothing that names, describes, qualifies or measures a candidate is
+    // rendered while blind mode is on -- not the grids, not the differences,
+    // not the notes, not the titles, and not the transport's own labels.
+    $('#cmpbody').innerHTML = blindPanel();
+    blindWire();
+    return;
+  }
   $('#cmpbody').innerHTML = `
     <div class="cards">
       <div class="card"><div class="k">Alignment</div>
@@ -3442,6 +3635,11 @@ function cmpPaintPosition(){
   if(!cmp || !cmp.prepared) return;
   const seconds = cmpPosition();
   const bar = cmpBarAt(seconds, cmp.active);
+  const blindReadout = $('#blindpos');
+  if(blindReadout){
+    // Seconds only: a bar number plus a grid would identify the candidate.
+    blindReadout.textContent = seconds.toFixed(1) + 's';
+  }
   const readout = $('#cmppos');
   if(readout){
     readout.textContent = seconds.toFixed(2) + 's \u00b7 frame ' +
@@ -3513,6 +3711,7 @@ async function drawCompare(){
         <select id="cmploops"><option>1</option><option selected>2</option>
         <option>3</option></select></label>
       <button class="act" id="cmpload">Load comparison</button>
+      <button class="act" id="blindgo">Blind test</button>
     </div>
     <div id="cmpbody"></div>
     <h3>Canonical representation</h3>
@@ -3526,6 +3725,7 @@ async function drawCompare(){
       <button class="act" id="go">Compare representations</button></div>
     <div id="cmp"></div>`;
   $('#cmpload').onclick = () => cmpLoad();
+  $('#blindgo').onclick = () => blindStart();
   $('#go').onclick=async()=>{
     compareWith=$('#other').value;
     $('#cmp').innerHTML='<p class="muted">comparing\u2026</p>';

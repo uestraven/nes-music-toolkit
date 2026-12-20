@@ -1,0 +1,2 @@
+BR-35   VERIFIED  blind mode conceals every identifying thing shown blind mode renders 0 grid cell(s) and 0 table row(s), offers ['Version 1', 'Version 2'
+BR-36   VERIFIED  a blind preference is recorded, then revealed  every check held: reveal was locked until a preference was stated; nothing was reveale

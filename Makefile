@@ -65,7 +65,8 @@ EFFECTS     := $(wildcard sfx/*.nmtsfx)
         analyze analyze-repertoire analyze-controls qualify-analysis \
         roundtrip interop-controls qualify-imported external-package interop \
         handoff returned playback gme fidelity studio export \
-        studio-controls browser-controls dist
+        studio-controls browser-controls dist \
+        review-package review-controls qualify-review
 
 # -----------------------------------------------------------------------------
 help:
@@ -111,6 +112,9 @@ help:
 	@echo "  make export                every output format for the demos"
 	@echo "  make studio-controls       negative controls for the studio"
 	@echo "  make browser-controls      drive the studio in Chrome and Firefox"
+	@echo "  make review-package        portable HTML review package"
+	@echo "  make review-controls       comparison controls (host side)"
+	@echo "  make qualify-review        controls, package and browser checks"
 	@echo "  make dist                  build the Executive distribution"
 	@echo ""
 	@echo "GATE:"
@@ -224,6 +228,29 @@ export: gme
 browser-controls: gme
 	@$(LOCK) "browser controls" -- $(PY) tools/browser_controls.py \
 	  --json-out build/gen/browser_controls.json
+
+# HMP-5.6. A portable review package for the Watermill Village candidates,
+# built from whatever candidates are present: the third is the Music
+# Composition Agent's and may not be there.
+REVIEW_GROUP := $(wildcard music/mus001_01_periodI.nmt) \
+                $(wildcard music/mus001_01_periodI_intro_candidate.nmt) \
+                $(wildcard music/the_watermill_village_period_1_intro_fixed.nmt)
+
+review-package: gme
+	@$(LOCK) "review package" -- $(PY) nmt-cli.py review $(REVIEW_GROUP) \
+	  --title "The Watermill Village -- Period I" \
+	  --profile standard --loops 2 \
+	  -o build/review/watermill_period1_review.html \
+	  --json-out build/gen/review_package.json
+
+review-controls:
+	@$(LOCK) "revision comparison controls" -- $(PY) tools/verify_revisions.py \
+	  --json-out build/gen/revision_controls.json
+
+qualify-review: review-controls review-package
+	@$(LOCK) "review browser controls" -- $(PY) tools/browser_controls.py \
+	  --json-out build/gen/browser_controls.json
+	@echo "revision comparison: controls, package and browser checks complete"
 
 # Negative controls for the studio, the cache and qualification evidence.
 studio-controls:

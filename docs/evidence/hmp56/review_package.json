@@ -1,0 +1,62 @@
+{
+  "path": "build/review/watermill_period1_review.html",
+  "bytes": 9081506,
+  "megabytes": 8.66,
+  "sha256": "f5128b709072ec8800b0932a3aaec05571b7287778173f56a89aa23257bbbf3f",
+  "profile": "standard",
+  "profile_note": "Full mixes only, MP3. The package to send to a reviewer: every candidate at its own tempo and pitch, nothing isolated.",
+  "revisions": [
+    {
+      "label": "Original",
+      "source": "mus001_01_periodI.nmt",
+      "asset_id": "mus-001-01",
+      "audio": {
+        "mix": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 2232020
+        }
+      }
+    },
+    {
+      "label": "Restoration A",
+      "source": "mus001_01_periodI_intro_candidate.nmt",
+      "asset_id": "mus-001-01-intro",
+      "audio": {
+        "mix": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 2250423
+        }
+      }
+    },
+    {
+      "label": "Restoration B",
+      "source": "the_watermill_village_period_1_intro_fixed.nmt",
+      "asset_id": "mus-001-01-intro-fixed",
+      "audio": {
+        "mix": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 2254803
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": "mus001_01_periodI",
+      "b": "mus001_01_periodI_intro_candidate",
+      "audible": 9,
+      "alignment": "musical position",
+      "shift_bars": 4
+    },
+    {
+      "a": "mus001_01_periodI",
+      "b": "the_watermill_village_period_1_intro_fixed",
+      "audible": 18,
+      "alignment": "musical position",
+      "shift_bars": 4
+    }
+  ],
+  "audio_bytes": 6737246,
+  "built_in_seconds": 8.47,
+  "offline": "no external reference of any kind: the audio is decoded from base64 in the page and there is no script, style, font or image loaded from anywhere"
+}
