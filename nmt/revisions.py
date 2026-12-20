@@ -1102,3 +1102,147 @@ def _summarise(a, b, alignment, found):
             "Nothing was written, promoted or combined. Both sources remain "
             "exactly as they were (§A.4)."),
     }
+
+
+# ------------------------------------------------ WP D: the harmonic grid
+DECLARED = "declared"
+INFERRED = "inferred"
+AMBIGUOUS = "ambiguous"
+UNAVAILABLE = "unavailable"
+
+
+def grid(revision, differences=(), side="a", alignment=None):
+    """One cell per bar: what is there, and on whose authority.
+
+    §D.2 is the rule that shapes this. A grid with a chord in every cell looks
+    finished and lies: most bars of most NES arrangements are too thin to spell
+    a chord, and the HMP-5.5 analyzer says so rather than guessing. So each
+    cell carries WHERE ITS LABEL CAME FROM --
+
+      declared     the specification states this chord for this bar
+      inferred     the analyzer read it from the sounding pitches
+      ambiguous    a reading exists but another is equally available
+      unavailable  nothing sounded here that spells a chord
+
+    -- and the coverage figures HMP-5.5 already produces travel with the grid,
+    so "no problems detected" over a grid two-thirds empty cannot be mistaken
+    for "no problems detected" over a full one.
+    """
+    model = revision.model
+    report, details = revision.analysis
+    harmony = details.get("harmony") or {}
+    readings = {}
+    for reading in harmony.get("readings") or []:
+        if reading.get("beat", 1.0) == 1.0:
+            readings[reading["bar"]] = reading
+    spec = revision.specification()
+    declared = {}
+    if spec.get("present"):
+        try:
+            loaded, _how = intent_mod.load_for(revision.source)
+            for entry in (loaded.chord_chart if loaded else []):
+                if entry.get("beat", 1) in (1, 1.0):
+                    declared[entry["bar"]] = entry.get("chord")
+        except intent_mod.IntentError:
+            declared = {}
+    sections = {}
+    for section in (spec.get("sections") or []):
+        start = section.get("from_bar")
+        end = section.get("to_bar", start)
+        if start is None:
+            continue
+        for bar in range(start, (end if end is not None else start) + 1):
+            sections[bar] = section.get("name")
+
+    loop_bar = loop_bar_of(revision)
+    changed = {}
+    for difference in differences:
+        bar = difference.bar_a if side == "a" else difference.bar_b
+        if bar is None:
+            continue
+        entry = changed.setdefault(bar, {"audible": 0, "total": 0,
+                                         "categories": set(),
+                                         "channels": set()})
+        entry["total"] += 1
+        if difference.audible and difference.classification in (
+                EVENT_CHANGE, INSTRUMENT_CHANGE):
+            entry["audible"] += 1
+        entry["categories"].add(difference.category)
+        if difference.channel:
+            entry["channels"].add(difference.channel)
+
+    contents = bar_contents(revision)
+    cells = []
+    for bar in range(1, model.bars + 1):
+        reading = readings.get(bar)
+        if bar in declared and declared[bar]:
+            chord, authority = declared[bar], DECLARED
+        elif reading and reading.get("chord"):
+            chord = reading["chord"]
+            authority = (AMBIGUOUS if (reading.get("alternatives")
+                                       or reading.get("confidence") == "low")
+                         else INFERRED)
+        else:
+            chord, authority = None, UNAVAILABLE
+        mark = changed.get(bar)
+        paired = None
+        if alignment is not None:
+            paired = (alignment.bar_in_b(bar) if side == "a"
+                      else next((x for x, y in alignment.pairs if y == bar),
+                                None))
+        cells.append({
+            "bar": bar,
+            "chord": chord,
+            "authority": authority,
+            "alternatives": list((reading or {}).get("alternatives") or []),
+            "sounding": list((reading or {}).get("sounding") or []),
+            "confidence": (reading or {}).get("confidence"),
+            "section": sections.get(bar),
+            "membership": "introduction" if bar < loop_bar else "loop",
+            "first_frame": model.frame_of_bar(bar),
+            "first_tick": model.tick_of(bar),
+            "notes": sum(len(v) for v in (contents.get(bar) or {}).values()),
+            "channels_sounding": sorted(contents.get(bar) or {}),
+            "difference": bool(mark),
+            "difference_audible": bool(mark and mark["audible"]),
+            "difference_count": (mark or {}).get("total", 0),
+            "difference_categories": sorted((mark or {}).get("categories",
+                                                             [])),
+            "difference_channels": sorted((mark or {}).get("channels", [])),
+            "paired_bar": paired,
+        })
+
+    coverage = (details.get("coverage") or {}).get("harmonic") or {}
+    return {
+        "revision_id": revision.revision_id,
+        "label": revision.label,
+        "bars": model.bars,
+        "loop_bar": loop_bar,
+        "introduction_bars": max(0, loop_bar - 1),
+        "time_signature": model.time_signature,
+        "cells": cells,
+        "authority_counts": collections.Counter(
+            c["authority"] for c in cells),
+        "coverage": coverage,
+        "note": ("A cell with no chord means nothing sounding there spelled "
+                 "one. No label is invented to fill the grid (§D.2), and the "
+                 "authority of every label that is shown is stated."),
+    }
+
+
+def compare_pair(a, b, mode=MUSICAL, anchors=None, grids=True):
+    """Everything the interface needs for one A/B comparison, in one call.
+
+    Assembled server-side because the pieces have to agree: the grid's
+    difference marks are the same differences the table lists, placed at the
+    same alignment, and computing them twice would eventually let them
+    disagree.
+    """
+    alignment = align(a, b, mode=mode, anchors=anchors)
+    found, report = differences(a, b, alignment=alignment)
+    out = dict(report)
+    if grids:
+        out["grid_a"] = grid(a, found, side="a", alignment=alignment)
+        out["grid_b"] = grid(b, found, side="b", alignment=alignment)
+    out["modes"] = list(ALIGNMENT_MODES)
+    return out

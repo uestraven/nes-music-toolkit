@@ -368,6 +368,37 @@ def compare_revisions(a, b):
     }
 
 
+def compare_revisions(a, b, mode=None, anchors=None):
+    """HMP-5.6: one A/B comparison, assembled server-side.
+
+    The interface gets the alignment, the differences, both harmonic grids and
+    the identities in a single reply, because those pieces have to AGREE --
+    the marks on the grid are the differences in the table, placed at the same
+    alignment, and computing them in two places would eventually let them
+    drift apart.
+    """
+    from . import revisions as revisions_mod
+    left = revisions_mod.Revision.load(resolve(a).as_posix(),
+                                       revision_id=pathlib.Path(a).stem,
+                                       label="A")
+    right = revisions_mod.Revision.load(resolve(b).as_posix(),
+                                        revision_id=pathlib.Path(b).stem,
+                                        label="B")
+    left.source, right.source = a, b
+    payload = revisions_mod.compare_pair(
+        left, right, mode=mode or revisions_mod.MUSICAL, anchors=anchors)
+    payload["a"]["source"] = a
+    payload["b"]["source"] = b
+    payload["audio"] = {
+        "a": "/api/audio?src=" + urllib.parse.quote(a),
+        "b": "/api/audio?src=" + urllib.parse.quote(b),
+        "note": ("Both are rendered by the qualified emulator backend from "
+                 "the compiled production data. No synthesis happens in the "
+                 "browser (section 2.5)."),
+    }
+    return payload
+
+
 def _analysis_delta(a, b):
     """§J.3: which findings a revision resolved, introduced and kept.
 
@@ -1279,6 +1310,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, qualification(query["src"][0]))
             if route == "/api/analysis":
                 return self._send(200, musical_analysis(query["src"][0]))
+            if route == "/api/compare-revisions":
+                anchors = []
+                for pair in query.get("anchors", []):
+                    for item in pair.split(","):
+                        if ":" in item:
+                            left, right = item.split(":", 1)
+                            anchors.append((int(left), int(right)))
+                return self._send(200, compare_revisions(
+                    query["a"][0], query["b"][0],
+                    mode=query.get("mode", [None])[0],
+                    anchors=anchors or None))
             if route == "/api/compare":
                 return self._send(200, compare_revisions(query["a"][0],
                                                          query["b"][0]))
@@ -1469,6 +1511,32 @@ PAGE = """<!DOCTYPE html>
    background:var(--warn);z-index:2}
  .region{position:absolute;top:0;bottom:0;background:rgba(224,160,64,.16);
    border-left:2px solid var(--warn);z-index:1}
+ .gridgroup{margin:10px 0}
+ .bargrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;
+   margin-top:4px}
+ .barcell{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+   background:#171a22;border:1px solid var(--line);border-radius:4px;
+   padding:5px 7px;cursor:pointer;color:var(--ink);font:inherit;
+   text-align:left}
+ .barcell:hover{border-color:var(--p1)}
+ .barcell.on{outline:2px solid var(--p1)}
+ .barcell.diff{border-color:var(--noi)}
+ .barcell.diffaudible{background:#2a2016}
+ .barcell.here{background:#1d2a34;border-color:#fff}
+ .barcell .bn{font-size:11px;color:var(--dim)}
+ .barcell .bc{font-size:14px}
+ .auth-declared{color:var(--tri)}
+ .auth-inferred{color:var(--ink)}
+ .auth-ambiguous{color:var(--noi)}
+ .auth-unavailable{color:var(--dim)}
+ .sideA{border-left:3px solid var(--p1);padding-left:8px}
+ .sideB{border-left:3px dashed var(--p2);padding-left:8px}
+ .sidebadge{display:inline-block;min-width:18px;text-align:center;
+   border-radius:3px;padding:1px 5px;font-weight:600}
+ .sidebadge.a{background:var(--p1);color:#10131a}
+ .sidebadge.b{background:var(--p2);color:#10131a;
+   border:1px dashed #10131a}
+ .diffrow.on{background:#232a36}
  .navcard{border:1px solid var(--warn);border-radius:6px;padding:10px 12px;
    margin-bottom:12px}
  .muted{color:var(--dim)}
@@ -2201,14 +2269,670 @@ function wireCompareNav(c){
   });
 }
 
+// ------------------------------------------- WP D: the harmonic bar grid
+// A cell says what is in the bar and ON WHOSE AUTHORITY. Section D.2 forbids
+// inventing a chord to fill the grid, so an empty cell is a real answer and
+// looks like one. A/B identity is carried by a letter and a border style as
+// well as by colour, because section 6 requires it to survive colour-blind
+// reading.
+function cmpGrid(grid, side){
+  if(!grid) return '';
+  const groups = [];
+  let current = null;
+  grid.cells.forEach(cell=>{
+    const key = cell.membership + '|' + (cell.section || '');
+    if(!current || current.key !== key){
+      current = {key: key, membership: cell.membership,
+                 section: cell.section, cells: []};
+      groups.push(current);
+    }
+    current.cells.push(cell);
+  });
+  return groups.map(group=>`
+    <div class="gridgroup">
+      <div class="k">${group.membership === 'introduction'
+        ? 'INTRODUCTION' : 'REPEATING BODY'}${group.section
+        ? ' \u00b7 section ' + esc(group.section) : ''}</div>
+      <div class="bargrid">${group.cells.map(cell=>`
+        <button class="barcell${cell.difference? ' diff':''}${
+          cell.difference_audible? ' diffaudible':''}"
+          data-side="${side}" data-bar="${cell.bar}"
+          title="${esc(cmpCellTitle(cell))}">
+          <span class="bn">${cell.bar < 10 ? '0' : ''}${cell.bar}${
+            cell.difference? ' \u25c6' : ''}</span>
+          <span class="bc auth-${cell.authority}">${
+            cell.chord ? esc(cell.chord) : '\u2014'}</span>
+        </button>`).join('')}</div>
+    </div>`).join('');
+}
+
+function cmpCellTitle(cell){
+  const lines = ['bar ' + cell.bar + ', ' + cell.membership];
+  lines.push(cell.chord ? ('chord ' + cell.chord + ' (' + cell.authority + ')')
+                        : 'no chord reading: ' + cell.authority);
+  if(cell.sounding.length) lines.push('sounding ' + cell.sounding.join(' '));
+  if(cell.alternatives.length)
+    lines.push('also reads as ' + cell.alternatives.join(', '));
+  if(cell.section) lines.push('section ' + cell.section);
+  if(cell.paired_bar) lines.push('paired with bar ' + cell.paired_bar);
+  if(cell.difference)
+    lines.push(cell.difference_count + ' difference(s): ' +
+               cell.difference_categories.join(', ') +
+               (cell.difference_channels.length
+                ? ' on ' + cell.difference_channels.join(', ') : ''));
+  return lines.join(String.fromCharCode(10));
+}
+
+function cmpDiffTable(payload){
+  const rows = (payload.differences||[]).filter(d=>d.audible);
+  if(!rows.length) return '<p class="ok">No audible musical differences at ' +
+    'this alignment.</p>';
+  return '<table><tr><th>Location</th><th>Channel</th><th>Category</th>' +
+    '<th>A</th><th>B</th><th></th></tr>' + rows.map((d,i)=>`
+      <tr class="diffrow" data-diff="${i}">
+        <td>${esc(d.where)}</td>
+        <td>${esc(d.channel||'\u2014')}</td>
+        <td>${esc(d.category)}</td>
+        <td>${esc(d.left)}</td>
+        <td>${esc(d.right)}</td>
+        <td><button class="act" data-go="${i}">Go</button></td>
+      </tr>`).join('') + '</table>';
+}
+
+function cmpEdits(payload){
+  const edits = payload.source_modifications || [];
+  const shared = edits.filter(e=>e.heard_in_bars > 1);
+  if(!shared.length) return '';
+  return '<h3>One edit, several bars</h3>' + shared.map(e=>
+    '<div class="tag">' + esc(e.side.toUpperCase()) + ' line ' + e.line +
+    ' in pattern ' + esc(e.pattern) + ' \u2014 heard in bars ' +
+    e.occurrences.join(', ') + ' (' + esc(e.categories.join(', ')) + ')' +
+    '</div>').join('') +
+    '<p class="tag">A pattern is played more than once, so one source edit ' +
+    'is heard in every bar that plays it. These are listed together so a ' +
+    'count of differences is not mistaken for a count of decisions.</p>';
+}
+
+// ======================================================================
+// HMP-5.6 WP B: the comparison transport
+//
+// TWO REVISIONS, ONE CLOCK. The requirement that decides the architecture is
+// B.1's list of what must not happen: cumulative drift, simultaneous
+// unintended playback, stale scheduled audio, repeated initialization,
+// unbounded memory, audio alive after Stop, desynchronisation after seeking.
+// Two <audio> elements cannot satisfy the first of those -- each carries its
+// own clock, and two clocks that start together end apart.
+//
+// So both candidates are DECODED ONCE into AudioBuffers and played through
+// one AudioContext. Both sources are started with the same `when`, from the
+// same offset, on the same clock: A and B cannot drift relative to each other
+// because there is nothing for them to drift against. Switching is a gain
+// change, not a transport change -- the music never stops, and the position
+// is identical across a switch by construction rather than by estimate.
+//
+// THE AUDIO IS NOT SYNTHESISED HERE. Each buffer is a WAV rendered by the
+// qualified emulator backend from compiled production data (section 2.5); the
+// browser decodes it and nothing more.
+const SWITCH_RAMP = 0.012;     // seconds. See the note in the interface: this
+                               // ramp exists to stop a click at the crossover
+                               // and is NEVER part of an exported render.
+let cmp = null;
+
+function cmpReset(){
+  if(cmp && cmp.raf) cancelAnimationFrame(cmp.raf);
+  if(cmp && cmp.sources){
+    Object.keys(cmp.sources).forEach(k=>{
+      const node = cmp.sources[k];
+      if(node){ try{ node.onended=null; node.stop(); }catch(e){}
+                try{ node.disconnect(); }catch(e){} }
+    });
+  }
+  if(cmp && cmp.ctx){ try{ cmp.ctx.close(); }catch(e){} }
+  cmp = null;
+}
+
+function cmpState(){
+  return cmp || {prepared:false, playing:false, active:'a'};
+}
+
+// A READ-ONLY SNAPSHOT, ON PURPOSE. The page's state lives in `let` bindings,
+// which a Marionette sandbox cannot see -- so a Firefox control could read
+// nothing about playback and would be reduced to asserting that a button
+// exists, which is exactly the kind of evidence HMP-5.5-R2 established is
+// worthless. This exposes state and nothing else: there is no way to start,
+// stop or switch anything through it, so a control still has to press the
+// real controls to make anything happen.
+window.nmtCompare = function(){
+  if(!cmp) return {prepared:false};
+  return {
+    prepared: cmp.prepared, playing: cmp.playing, active: cmp.active,
+    loop: cmp.loop, offset: cmp.offset, position: cmpPosition(),
+    switchMode: cmp.switchMode,
+    loopStart: cmpLoopStart(), loopEnd: cmpLoopEnd(),
+    contextTime: cmp.ctx ? cmp.ctx.currentTime : null,
+    contextState: cmp.ctx ? cmp.ctx.state : null,
+    liveSources: ['a','b'].filter(function(k){
+      return !!(cmp.sources && cmp.sources[k]); }).length,
+    // Guarded at every field: the snapshot may be read at any instant,
+    // including while the pair is still decoding, and a diagnostic hook that
+    // throws is worse than none.
+    gains: (cmp.gains && cmp.gains.a && cmp.gains.b)
+           ? {a: cmp.gains.a.gain.value, b: cmp.gains.b.gain.value} : null,
+    durations: {a: (cmp.buffers && cmp.buffers.a) ? cmp.buffers.a.duration
+                                                  : null,
+                b: (cmp.buffers && cmp.buffers.b) ? cmp.buffers.b.duration
+                                                  : null},
+    measured: cmp.measured,
+    bar: cmp.payload ? cmpBarAt(cmpPosition(), cmp.active) : null,
+    revisions: cmp.payload ? {a: cmp.payload.a.source,
+                              b: cmp.payload.b.source} : null,
+    blind: cmp.blind ? {enabled: true} : {enabled: false},
+  };
+};
+
+// --- preparing -------------------------------------------------------
+async function cmpPrepare(payload){
+  cmpReset();
+  const t0 = performance.now();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const state = {
+    ctx: ctx, payload: payload, buffers: {}, sources: {}, gains: {},
+    active: 'a', playing: false, loop: false, offset: 0, startedAt: 0,
+    raf: 0, prepared: false, switchMode: 'immediate', pending: null,
+    measured: {}, blind: null, muteSet: new Set(muted), solo: soloed,
+  };
+  cmp = state;
+  const fetchOne = async (side) => {
+    const url = payload.audio[side] + '&mute=' + muteList().join(',') +
+      '&loops=' + (($('#cmploops') && $('#cmploops').value) || 2);
+    const started = performance.now();
+    const reply = await fetch(url, {cache:'force-cache'});
+    if(!reply.ok) throw new Error('could not render revision ' +
+      side.toUpperCase() + ' (HTTP ' + reply.status + ')');
+    const bytes = await reply.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(bytes);
+    state.buffers[side] = decoded;
+    state.measured['render_' + side + '_ms'] =
+      Math.round(performance.now() - started);
+    state.measured['seconds_' + side] = Math.round(decoded.duration*1000)/1000;
+    return decoded;
+  };
+  await Promise.all([fetchOne('a'), fetchOne('b')]);
+  ['a','b'].forEach(side=>{
+    const gain = ctx.createGain();
+    gain.gain.value = (side === state.active) ? 1 : 0;
+    gain.connect(ctx.destination);
+    state.gains[side] = gain;
+  });
+  state.prepared = true;
+  state.measured.prepare_ms = Math.round(performance.now() - t0);
+  return state;
+}
+
+// --- the shared clock -------------------------------------------------
+function cmpPosition(){
+  if(!cmp || !cmp.prepared) return 0;
+  if(!cmp.playing) return cmp.offset;
+  const raw = cmp.offset + (cmp.ctx.currentTime - cmp.startedAt);
+  const span = cmpLoopEnd() - cmpLoopStart();
+  if(cmp.loop && span > 0 && raw >= cmpLoopEnd()){
+    return cmpLoopStart() + ((raw - cmpLoopStart()) % span);
+  }
+  return raw;
+}
+
+function cmpTimeline(side){
+  const which = side || (cmp ? cmp.active : 'a');
+  return (cmp && cmp.payload) ? cmp.payload[which] : null;
+}
+
+function cmpLoopStart(){
+  const meta = cmpTimeline();
+  if(!meta) return 0;
+  const grid = cmp.payload['grid_' + cmp.active];
+  const bar = grid ? grid.loop_bar : 1;
+  const cell = grid && grid.cells[bar-1];
+  return cell ? cell.first_frame / NTSC_FPS : 0;
+}
+
+function cmpLoopEnd(){
+  const meta = cmpTimeline();
+  return meta ? meta.length_frames / NTSC_FPS : 0;
+}
+
+// --- transport --------------------------------------------------------
+function cmpStart(offset){
+  if(!cmp || !cmp.prepared) return;
+  const t0 = performance.now();
+  cmpStopSources();
+  const ctx = cmp.ctx;
+  if(ctx.state === 'suspended') ctx.resume();
+  const when = ctx.currentTime + 0.05;        // one scheduling margin, shared
+  cmp.offset = Math.max(0, Math.min(offset==null? cmp.offset : offset,
+                                    cmpLoopEnd() - 0.05));
+  ['a','b'].forEach(side=>{
+    const source = ctx.createBufferSource();
+    source.buffer = cmp.buffers[side];
+    if(cmp.loop){
+      source.loop = true;
+      source.loopStart = cmpLoopStart();
+      source.loopEnd = cmpLoopEnd();
+    }
+    source.connect(cmp.gains[side]);
+    // THE SAME `when`, THE SAME OFFSET, FOR BOTH. This line is the whole
+    // synchronisation guarantee.
+    source.start(when, cmp.offset);
+    source.onended = () => { if(cmp && cmp.sources[side] === source &&
+                                !cmp.loop) cmpEnded(); };
+    cmp.sources[side] = source;
+  });
+  cmp.startedAt = when;
+  cmp.playing = true;
+  cmp.measured.start_ms = Math.round(performance.now() - t0);
+  cmpTick();
+  cmpPaint();
+}
+
+function cmpStopSources(){
+  if(!cmp) return;
+  ['a','b'].forEach(side=>{
+    const node = cmp.sources[side];
+    if(node){
+      try{ node.onended = null; node.stop(); }catch(e){}
+      try{ node.disconnect(); }catch(e){}
+    }
+    cmp.sources[side] = null;
+  });
+}
+
+function cmpEnded(){
+  if(!cmp) return;
+  cmp.playing = false;
+  cmp.offset = 0;
+  cmpStopSources();
+  if(cmp.raf){ cancelAnimationFrame(cmp.raf); cmp.raf = 0; }
+  cmpPaint();
+}
+
+function cmpPause(){
+  if(!cmp || !cmp.playing) return;
+  cmp.offset = cmpPosition();
+  cmp.playing = false;
+  cmpStopSources();
+  if(cmp.raf){ cancelAnimationFrame(cmp.raf); cmp.raf = 0; }
+  cmpPaint();
+}
+
+function cmpStop(){
+  if(!cmp) return;
+  cmp.playing = false;
+  cmp.offset = 0;
+  cmpStopSources();
+  if(cmp.raf){ cancelAnimationFrame(cmp.raf); cmp.raf = 0; }
+  cmpPaint();
+}
+
+function cmpSeek(seconds){
+  if(!cmp) return;
+  const was = cmp.playing;
+  cmp.offset = Math.max(0, seconds);
+  if(was) cmpStart(cmp.offset); else { cmpStopSources(); cmpPaint(); }
+}
+
+// --- switching ---------------------------------------------------------
+function cmpSwitch(side, mode){
+  if(!cmp || !cmp.prepared) return;
+  const t0 = performance.now();
+  const target = side || (cmp.active === 'a' ? 'b' : 'a');
+  const when = cmpSwitchTime(mode || cmp.switchMode);
+  ['a','b'].forEach(which=>{
+    const gain = cmp.gains[which].gain;
+    const value = (which === target) ? 1 : 0;
+    gain.cancelScheduledValues(when);
+    gain.setValueAtTime(gain.value, when);
+    gain.linearRampToValueAtTime(value, when + SWITCH_RAMP);
+  });
+  cmp.active = target;
+  cmp.measured.switch_ms = Math.round((performance.now() - t0) * 100) / 100;
+  cmp.measured.switch_scheduled_in_ms =
+    Math.round((when - cmp.ctx.currentTime) * 1000);
+  cmpPaint();
+  return cmp.measured.switch_ms;
+}
+
+function cmpSwitchTime(mode){
+  const now = cmp.ctx.currentTime;
+  if(!cmp.playing || mode === 'immediate') return now;
+  const meta = cmpTimeline();
+  const bpm = (meta && meta.tempo_bpm) || 120;
+  const beat = 60 / bpm;
+  const sig = ((meta && meta.time_signature) || '4/4').split('/');
+  const beatsPerBar = Math.max(1, parseInt(sig[0], 10) || 4);
+  const position = cmpPosition();
+  const unit = (mode === 'measure') ? beat * beatsPerBar : beat;
+  const next = Math.ceil((position + 0.001) / unit) * unit;
+  return now + Math.max(0, next - position);
+}
+
+// --- the cursor, over the grid ------------------------------------------
+function cmpTick(){
+  if(!cmp) return;
+  if(cmp.raf) cancelAnimationFrame(cmp.raf);
+  const step = () => {
+    if(!cmp || !cmp.playing){ if(cmp) cmp.raf = 0; return; }
+    cmpPaintPosition();
+    cmp.raf = requestAnimationFrame(step);
+  };
+  cmp.raf = requestAnimationFrame(step);
+}
+
+window.nmtSwitchBoundary = function(mode){
+  if(!cmp || !cmp.prepared) return null;
+  var when = cmpSwitchTime(mode || cmp.switchMode);
+  return {in_seconds: when - cmp.ctx.currentTime,
+          lands_at: cmpPosition() + (when - cmp.ctx.currentTime)};
+};
+
+function cmpBarAt(seconds, side){
+  const grid = cmp && cmp.payload['grid_' + (side || cmp.active)];
+  if(!grid) return null;
+  const frame = seconds * NTSC_FPS;
+  let found = null;
+  for(const cell of grid.cells){
+    if(cell.first_frame <= frame) found = cell.bar; else break;
+  }
+  return found;
+}
+
+// --------------------------------------------- the comparison, assembled
+let cmpPayload = null, cmpSelection = null, cmpDiffIndex = -1;
+
+async function cmpLoad(){
+  const a = $('#revA').value, b = $('#revB').value;
+  const mode = $('#cmpmode').value;
+  const host = $('#cmpbody');
+  if(a === b){
+    host.innerHTML = '<p class="bad">A and B are the same composition. ' +
+      'Choose two to compare.</p>';
+    return;
+  }
+  cmpReset();
+  compareWith = b;
+  host.innerHTML = '<p class="muted">aligning, comparing and analysing\u2026'+
+    '</p>';
+  let payload;
+  try{
+    payload = await api('/api/compare-revisions?a='+encodeURIComponent(a)+
+      '&b='+encodeURIComponent(b)+'&mode='+encodeURIComponent(mode));
+  }catch(e){
+    host.innerHTML = '<p class="bad">'+esc(e.message)+'</p>';
+    return;
+  }
+  cmpPayload = payload;
+  cmpDiffIndex = -1;
+  cmpRender();
+  host.querySelector('#cmpprepare').onclick = () => cmpPrepareAndPaint();
+}
+
+function cmpRender(){
+  const c = cmpPayload;
+  const al = c.alignment;
+  const audible = (c.differences||[]).filter(d=>d.audible).length;
+  $('#cmpbody').innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">Alignment</div>
+        <div class="v">${esc(al.mode)}${al.shift_bars? ' ' +
+          (al.shift_bars>0?'+':'') + al.shift_bars + ' bar(s)':''}</div>
+        <div class="tag">confidence ${esc(al.confidence)}</div></div>
+      <div class="card"><div class="k">Bars paired</div>
+        <div class="v">${al.identical_bars} identical of ${
+          al.pairs.length}</div>
+        <div class="tag">${al.only_in_a.length} only in A \u00b7 ${
+          al.only_in_b.length} only in B</div></div>
+      <div class="card"><div class="k">Musical differences</div>
+        <div class="v">${audible}</div>
+        <div class="tag">${c.totals.differences} including
+          non-audible</div></div>
+      <div class="card"><div class="k">Source edits</div>
+        <div class="v">${(c.source_modifications||[]).length}</div>
+        <div class="tag">one edit can be heard in several bars</div></div>
+    </div>
+    ${al.evidence.map(e=>'<div class="tag">\u2013 '+esc(e)+'</div>').join('')}
+    <div class="row" style="margin-top:10px">
+      <button class="act" id="cmpprepare">Prepare comparison playback</button>
+      <span class="tag" id="cmpnote">both candidates are rendered by the
+        qualified emulator backend and decoded once</span>
+    </div>
+    <div id="cmptransport"></div>
+    <h3><span class="sidebadge a">A</span> ${esc(c.a.label||'A')} \u2014 ${
+      esc(c.a.title||c.a.source)}</h3>
+    <div class="sideA" id="gridA">${cmpGrid(c.grid_a,'a')}</div>
+    <h3><span class="sidebadge b">B</span> ${esc(c.b.label||'B')} \u2014 ${
+      esc(c.b.title||c.b.source)}</h3>
+    <div class="sideB" id="gridB">${cmpGrid(c.grid_b,'b')}</div>
+    <p class="tag">${esc(c.grid_a.note)} Coverage: A ${
+      c.grid_a.coverage.classified||0} of ${c.grid_a.coverage.units||0}
+      harmonic unit(s), B ${c.grid_b.coverage.classified||0} of ${
+      c.grid_b.coverage.units||0}.</p>
+    <h3>Musical differences</h3>
+    ${cmpDiffTable(c)}
+    ${cmpEdits(c)}
+    <p class="tag">${esc(c.note)}</p>
+    <p class="tag">${esc(c.preservation)}</p>`;
+  cmpWireGrid();
+}
+
+function cmpWireGrid(){
+  document.querySelectorAll('.barcell').forEach(button=>{
+    button.onclick = () => cmpSelectBar(button.dataset.side,
+                                        +button.dataset.bar);
+  });
+  document.querySelectorAll('button[data-go]').forEach(button=>{
+    button.onclick = () => cmpGoToDifference(+button.dataset.go);
+  });
+}
+
+function cmpSelectBar(side, bar){
+  cmpSelection = {side: side, bar: bar};
+  document.querySelectorAll('.barcell').forEach(b=>b.classList.toggle('on',
+    b.dataset.side === side && +b.dataset.bar === bar));
+  const grid = cmpPayload['grid_' + side];
+  const cell = grid.cells[bar-1];
+  if(cell && cmp && cmp.prepared){
+    cmpSwitch(side, 'immediate');
+    cmpSeek(cell.first_frame / NTSC_FPS);
+    if(!cmp.playing) cmpStart(cell.first_frame / NTSC_FPS);
+  }
+  status('bar ' + bar + ' of ' + side.toUpperCase() +
+         (cell && cell.chord ? ' \u00b7 ' + cell.chord + ' (' +
+          cell.authority + ')' : ' \u00b7 no chord reading'));
+}
+
+function cmpGoToDifference(index){
+  const rows = (cmpPayload.differences||[]).filter(d=>d.audible);
+  if(!rows.length) return;
+  cmpDiffIndex = (index + rows.length) % rows.length;
+  const difference = rows[cmpDiffIndex];
+  document.querySelectorAll('.diffrow').forEach(r=>r.classList.toggle('on',
+    +r.dataset.diff === cmpDiffIndex));
+  const side = difference.bar_a != null ? 'a' : 'b';
+  const bar = difference.bar_a != null ? difference.bar_a : difference.bar_b;
+  if(bar != null) cmpSelectBar(side, bar);
+}
+
+function cmpNextDifference(step){
+  const rows = (cmpPayload && cmpPayload.differences || []).filter(
+    d=>d.audible);
+  if(!rows.length) return;
+  cmpGoToDifference(cmpDiffIndex + (step||1));
+}
+
+async function cmpPrepareAndPaint(){
+  const host = $('#cmptransport');
+  host.innerHTML = '<p class="tag">rendering both candidates and decoding '+
+    'them\u2026 this happens once per pair</p>';
+  try{
+    await cmpPrepare(cmpPayload);
+  }catch(e){
+    host.innerHTML = '<p class="bad">'+esc(e.message)+'</p>';
+    return;
+  }
+  cmpPaint();
+}
+
+// --- the transport, drawn -------------------------------------------
+function cmpPaint(){
+  const host = $('#cmptransport');
+  if(!host) return;
+  if(!cmp || !cmp.prepared){ return; }
+  const m = cmp.measured;
+  host.innerHTML = `
+    <div class="row">
+      <button class="act" id="cmpplay">${cmp.playing? '\u23f8 Pause'
+        : '\u25b6 Play'}</button>
+      <button class="act" id="cmpstop">\u25a0 Stop</button>
+      <button class="act" id="cmprestart">\u21ba Restart</button>
+      <span class="tag">|</span>
+      <button class="act${cmp.active==='a'?' on':''}" id="cmpA">
+        <span class="sidebadge a">A</span></button>
+      <button class="act${cmp.active==='b'?' on':''}" id="cmpB">
+        <span class="sidebadge b">B</span></button>
+      <button class="act" id="cmpswap">\u21c4 Switch</button>
+      <span class="tag">at</span>
+      <select id="cmpwhen">
+        <option value="immediate">immediately</option>
+        <option value="beat">the next beat</option>
+        <option value="measure">the next measure</option>
+      </select>
+      <label class="tag"><input type="checkbox" id="cmploop"${
+        cmp.loop?' checked':''}> loop</label>
+      <span class="tag">|</span>
+      <button class="act" id="cmpprev">\u25c0 difference</button>
+      <button class="act" id="cmpnext">difference \u25b6</button>
+    </div>
+    <div class="row">
+      <input type="range" id="cmpseek" min="0" max="${
+        Math.round(cmpLoopEnd()*1000)}" value="${
+        Math.round(cmpPosition()*1000)}" style="flex:1">
+      <span class="tag" id="cmppos"></span>
+    </div>
+    <p class="tag">Hearing <span class="sidebadge ${cmp.active}">${
+      cmp.active.toUpperCase()}</span> \u2014 both candidates play on one
+      clock and one of them is muted, so the position is the same in both and
+      cannot drift. Prepared in ${m.prepare_ms} ms (render A ${m.render_a_ms}
+      ms, B ${m.render_b_ms} ms). A ${SWITCH_RAMP*1000} ms gain ramp at the
+      crossover prevents a click; it exists only in this transport and is
+      never part of an exported render.</p>
+    <p class="tag">Keys: <b>space</b> play or pause, <b>x</b> switch,
+      <b>a</b>/<b>b</b> choose a side, <b>,</b>/<b>.</b> previous or next
+      difference, <b>l</b> loop, <b>s</b> stop.</p>`;
+  $('#cmpplay').onclick = () => cmp.playing ? cmpPause()
+    : cmpStart(cmp.offset);
+  $('#cmpstop').onclick = cmpStop;
+  $('#cmprestart').onclick = () => cmpStart(0);
+  $('#cmpA').onclick = () => cmpSwitch('a');
+  $('#cmpB').onclick = () => cmpSwitch('b');
+  $('#cmpswap').onclick = () => cmpSwitch(null);
+  $('#cmpwhen').onchange = e => { cmp.switchMode = e.target.value; };
+  $('#cmpwhen').value = cmp.switchMode;
+  $('#cmploop').onchange = e => {
+    cmp.loop = e.target.checked;
+    if(cmp.playing) cmpStart(cmpPosition());
+  };
+  $('#cmpprev').onclick = () => cmpNextDifference(-1);
+  $('#cmpnext').onclick = () => cmpNextDifference(1);
+  $('#cmpseek').oninput = e => cmpSeek((+e.target.value)/1000);
+  cmpPaintPosition();
+}
+
+function cmpPaintPosition(){
+  if(!cmp || !cmp.prepared) return;
+  const seconds = cmpPosition();
+  const bar = cmpBarAt(seconds, cmp.active);
+  const readout = $('#cmppos');
+  if(readout){
+    readout.textContent = seconds.toFixed(2) + 's \u00b7 frame ' +
+      Math.round(seconds*NTSC_FPS) + (bar? ' \u00b7 bar ' + bar : '');
+  }
+  const slider = $('#cmpseek');
+  if(slider && document.activeElement !== slider){
+    slider.value = Math.round(seconds*1000);
+  }
+  ['a','b'].forEach(side=>{
+    const here = cmpBarAt(seconds, side);
+    document.querySelectorAll('.barcell[data-side="'+side+'"]').forEach(b=>{
+      b.classList.toggle('here', +b.dataset.bar === here);
+    });
+  });
+}
+
+// --- keyboard ---------------------------------------------------------
+// Section B.3 asks for shortcuts and requires them not to interfere with
+// text entry or the shortcuts that already exist. So they are ignored inside
+// any input, select, textarea or contenteditable, and they act only when a
+// comparison is actually prepared.
+function cmpKeys(event){
+  if(!cmp || !cmp.prepared) return;
+  const node = event.target;
+  const tag = (node && node.tagName || '').toLowerCase();
+  if(tag === 'input' || tag === 'select' || tag === 'textarea' ||
+     (node && node.isContentEditable)) return;
+  if(event.metaKey || event.ctrlKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  const handled = {
+    ' ': () => cmp.playing ? cmpPause() : cmpStart(cmp.offset),
+    'x': () => cmpSwitch(null),
+    'a': () => cmpSwitch('a'),
+    'b': () => cmpSwitch('b'),
+    's': () => cmpStop(),
+    'l': () => { cmp.loop = !cmp.loop; if(cmp.playing) cmpStart(cmpPosition());
+                 cmpPaint(); },
+    ',': () => cmpNextDifference(-1),
+    '.': () => cmpNextDifference(1),
+  }[key === 'spacebar' ? ' ' : key];
+  if(handled){ event.preventDefault(); handled(); cmpPaint(); }
+}
+document.addEventListener('keydown', cmpKeys);
+
 async function drawCompare(){
-  const {compositions} = await api('/api/list');
-  $('#body').innerHTML = '<div class="row"><span class="tag">compare '+
-    esc(current)+' with</span><select id="other">'+
-    compositions.filter(c=>c!==current).map(c=>
-      '<option'+(c===compareWith?' selected':'')+'>'+esc(c)+'</option>'
-    ).join('')+'</select><button class="act" id="go">Compare</button></div>'+
-    '<div id="cmp"></div>';
+  const {compositions, revisions} = await api('/api/list');
+  const all = compositions.concat(revisions||[]);
+  const others = all.filter(c=>c!==current);
+  if(!compareWith || !others.includes(compareWith)) compareWith = others[0];
+  $('#body').innerHTML = `
+    <h3>Revision comparison</h3>
+    <div class="row">
+      <span class="sidebadge a">A</span>
+      <select id="revA">${all.map(c=>'<option'+(c===current?' selected':'')+
+        '>'+esc(c)+'</option>').join('')}</select>
+      <span class="sidebadge b">B</span>
+      <select id="revB">${all.map(c=>'<option'+
+        (c===compareWith?' selected':'')+'>'+esc(c)+'</option>').join('')}
+      </select>
+      <span class="tag">align by</span>
+      <select id="cmpmode">
+        <option value="musical position">musical position</option>
+        <option value="absolute time">absolute time</option>
+        <option value="loop-relative">loop-relative</option>
+        <option value="section-relative">section-relative</option>
+      </select>
+      <label class="tag">loops
+        <select id="cmploops"><option>1</option><option selected>2</option>
+        <option>3</option></select></label>
+      <button class="act" id="cmpload">Load comparison</button>
+    </div>
+    <div id="cmpbody"></div>
+    <h3>Canonical representation</h3>
+    <p class="tag">The semantic comparison below answers a different
+      question: whether two canonical scores are equivalent frame by frame.
+      It is the HMP-4 equivalence view and is kept unchanged.</p>
+    <div class="row"><span class="tag">compare `+
+    esc(current)+` with</span><select id="other">${
+    others.map(c=>'<option'+(c===compareWith?' selected':'')+'>'+esc(c)+
+      '</option>').join('')}</select>
+      <button class="act" id="go">Compare representations</button></div>
+    <div id="cmp"></div>`;
+  $('#cmpload').onclick = () => cmpLoad();
   $('#go').onclick=async()=>{
     compareWith=$('#other').value;
     $('#cmp').innerHTML='<p class="muted">comparing\u2026</p>';
