@@ -240,7 +240,7 @@ review-package: gme
 	@$(LOCK) "review package" -- $(PY) nmt-cli.py review $(REVIEW_GROUP) \
 	  --title "The Watermill Village -- Period I" \
 	  --profile standard --loops 2 \
-	  -o build/review/watermill_period1_review.html \
+	  -o build/review-packages/watermill_period1_review.html \
 	  --json-out build/gen/review_package.json
 
 review-controls:
@@ -464,7 +464,7 @@ qualify: clean
 	@$(LOCK) "qualify: portable review package" -- $(PY) nmt-cli.py review \
 	  $(REVIEW_GROUP) --title "The Watermill Village -- Period I" \
 	  --profile standard --loops 2 \
-	  -o build/review/watermill_period1_review.html \
+	  -o build/review-packages/watermill_period1_review.html \
 	  --json-out build/gen/review_package.json
 	@# HMP-5.5-R1 WP F. The server-side controls above cannot tell whether a
 	@# button does anything: the HMP-5 defect that cost the most time served
@@ -516,4 +516,4 @@ clean:
 	@mkdir -p build
 
 clean-artifacts:
-	rm -rf build/artifacts build/review
+	rm -rf build/artifacts build/review build/review-packages

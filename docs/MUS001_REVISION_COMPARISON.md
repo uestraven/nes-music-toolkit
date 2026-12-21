@@ -190,8 +190,8 @@ same differences the table lists, at the same alignment.
 
 | | |
 |---|---|
-| Portable package | `build/review/watermill_period1_review.html`, **8.66 MB**, three candidates, standard profile, two passes |
-| Comparison reports | `build/review/scenario1.{txt,json}`, `scenario2.{txt,json}`, `scenario1b.{txt,json}` |
+| Portable package | `handoff/MUS001-01_Watermill_Period_I_review.html`, **8.66 MB**, three candidates, standard profile, two passes |
+| Comparison reports | `build/review-packages/scenario1.{txt,json}`, `scenario2.{txt,json}`, `scenario1b.{txt,json}` |
 | Audio | every sound rendered by Game Music Emu from the NSF the production compiler built |
 
 The package opens from a `file://` path with **zero external requests**, plays,

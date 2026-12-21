@@ -1,0 +1,167 @@
+{
+ "milestone": "HMP-5.6 submission preservation index",
+ "revision": "d8f10e5f4dcc733150142cea974e2751ee513c72",
+ "recorded": "2026-12-21",
+ "what_this_is": "A checksum of every record this submission rests on. The browser and endurance reports are kept in full because they carry the measurements -- media clock readings, switch latencies, cursor positions -- the synchronisation claims are accepted on.",
+ "evidence": [
+  {
+   "path": "docs/evidence/hmp56/qualify_gate.log",
+   "sha256": "d553ad37929547e20d36ce0e1c5492a6626127fc5c3b09ecfca853f6738a5f6e",
+   "bytes": 219246,
+   "note": "the clean serial qualification gate, HMP-5.6"
+  },
+  {
+   "path": "docs/evidence/hmp56/regression_suite.log",
+   "sha256": "a3f35c52b278d84ffafe45e30c2c90fcbde6a85945cb01bc454d64860bb0edde",
+   "bytes": 108758,
+   "note": "667 tests, OK, zero skips -- the accepted run"
+  },
+  {
+   "path": "docs/evidence/hmp56/revision_controls.json",
+   "sha256": "df1b56692c60d5a31de868db6bfa4409e784dc99fd848c973de15bc7bd19f903",
+   "bytes": 8897,
+   "note": "25 of 25 host-side comparison controls discriminating"
+  },
+  {
+   "path": "docs/evidence/hmp56/browser_controls.json",
+   "sha256": "78cbe5500881903baf8decd5dcf16c39346fc1654824707dd921d576731d3ff5",
+   "bytes": 32595,
+   "note": "40 browser controls in each of two engines"
+  },
+  {
+   "path": "docs/evidence/hmp56/analysis_controls.json",
+   "sha256": "8c68651dec4711212c20cef4f7c221eb2ef64aab4e4aa853c594287cdf41520b",
+   "bytes": 10984,
+   "note": "40 of 40 musical analysis controls, unchanged"
+  },
+  {
+   "path": "docs/evidence/hmp56/studio_controls.json",
+   "sha256": "7910310f672074e7648b0d8b68c230a19a23f07666e4af0e4e14a6ca975ca132",
+   "bytes": 2782,
+   "note": "10 of 10 studio negative controls"
+  },
+  {
+   "path": "docs/evidence/hmp56/review_package.json",
+   "sha256": "d17bfc55be6867beaab5709ab00b48c7444db645e07fe60e036812578fa39978",
+   "bytes": 1745,
+   "note": "the portable review package built by the gate"
+  },
+  {
+   "path": "docs/evidence/hmp56/distribution.json",
+   "sha256": "788f59699469f1a4b2036a8e5b19a78829cebc02d5146ecbc4c62d8e12dc924e",
+   "bytes": 182755,
+   "note": "NMT Studio distribution, three platforms"
+  },
+  {
+   "path": "docs/evidence/hmp56/analysis_repertoire.json",
+   "sha256": "2f9afe58ea8e7fa222607bf03be0238ae327349ddde5408e7e92dbb28dc6791c",
+   "bytes": 15964,
+   "note": "26 compositions re-analysed by the gate"
+  },
+  {
+   "path": "docs/evidence/hmp56/comparison_endurance.json",
+   "sha256": "112e552e912af240375904b82b29c910bc739f9aa2fa99eb7b06b4bf966700d2",
+   "bytes": 22524,
+   "note": "31 minutes of continuous comparison playback"
+  }
+ ],
+ "reports": [
+  {
+   "path": "docs/HMP5_6_SUBMISSION.md",
+   "sha256": "3766b8e33fb6cac14a7e59ae4b3bb1f821b9632b3766ceca975fb8394d2e4961",
+   "bytes": 13479
+  },
+  {
+   "path": "docs/HMP5_6_CLOSURE.md",
+   "sha256": "f9dd3912b6f1f011ec84ba3e6a2513cc589e59010e85b8358a4bff300f28f615",
+   "bytes": 8685
+  },
+  {
+   "path": "docs/REVISION_COMPARISON_ARCHITECTURE.md",
+   "sha256": "82272dad05ad3dcbc6f3d319e1fe6edf8359e3d2f4d16fc19e62418457fba313",
+   "bytes": 9227
+  },
+  {
+   "path": "docs/MUSICAL_ALIGNMENT.md",
+   "sha256": "2c92b4c7d45b30f607407ee5874ec00039411b3355adf55a59e01742cfb883a6",
+   "bytes": 6267
+  },
+  {
+   "path": "docs/REVISION_METADATA.md",
+   "sha256": "046fc56f8d351ef1c9f2fe33024b772fd446d359f453691ce609e09c459f9ca0",
+   "bytes": 6520
+  },
+  {
+   "path": "docs/PORTABLE_REVIEW_PACKAGES.md",
+   "sha256": "73d5fcd84ee32e9748fdee2d91acba43e03a9fa331d5b5107c5512a7507ccc62",
+   "bytes": 6039
+  },
+  {
+   "path": "docs/MUS001_REVISION_COMPARISON.md",
+   "sha256": "32fc421b37d4d89f3a4252a9800437137186393f68428d2fb269f61fb57bcc4a",
+   "bytes": 10066
+  },
+  {
+   "path": "docs/NMT_STUDIO_USER_GUIDE.md",
+   "sha256": "813aac64f5566c9880b29fa77483a98e1670ae38f819eae57c70730ffaaa4b31",
+   "bytes": 23267
+  }
+ ],
+ "packages": [
+  {
+   "path": "handoff/MUS001-01_Watermill_Period_I_review.html",
+   "sha256": "d134ae071dec1202b3b71af2c6871d11cba938f2a57a618da4937fda6ea4f13e",
+   "bytes": 9081504,
+   "megabytes": 8.66,
+   "note": "the portable review package for Executive use: three candidates, standard profile, two passes"
+  },
+  {
+   "path": "build/review-packages/watermill_period1_review.html",
+   "sha256": "d134ae071dec1202b3b71af2c6871d11cba938f2a57a618da4937fda6ea4f13e",
+   "bytes": 9081504,
+   "megabytes": 8.66,
+   "note": "the portable review package for Executive use: three candidates, standard profile, two passes"
+  }
+ ],
+ "distributions": [
+  {
+   "platform": "macos",
+   "manifest_sha256": "052596d4d6f77c79fc9001aefe101e6b8b327f163bdd401434980831db429e62",
+   "files": 378
+  },
+  {
+   "platform": "linux",
+   "manifest_sha256": "a6d4c18cf9fac2f1d000a0b7dd572681057b3fae2d9636c7ee86e9985aaa8a0a",
+   "files": 378
+  },
+  {
+   "platform": "windows",
+   "manifest_sha256": "600b3f4ea916e2f54e82074fe976677438357fe27c38f2db42b0a48ab3c72f47",
+   "files": 378
+  }
+ ],
+ "candidates": [
+  {
+   "path": "music/mus001_01_periodI.nmt",
+   "sha256": "029a87b9b78b56feaa586ac999364fb148ae903b20860f6562f91d9624753a68",
+   "tracked": true,
+   "note": "approved soundtrack source"
+  },
+  {
+   "path": "music/mus001_01_periodI_intro_candidate.nmt",
+   "sha256": "44afbe7c28e8042c3e00f55387e7bb6e6d2338297d8c34f3434952644e9f797a",
+   "tracked": true,
+   "note": "approved soundtrack source"
+  },
+  {
+   "path": "music/the_watermill_village_period_1_intro_fixed.nmt",
+   "sha256": "2e51329ac1f3ceefa622a05d6f2356ce2fcaa890d5401e10b2207530145fd1ad",
+   "tracked": false,
+   "note": "the Music Composition Agent's, used read-only and deliberately untracked"
+  }
+ ],
+ "delivered_package": {
+  "entries": 39,
+  "failures": []
+ }
+}

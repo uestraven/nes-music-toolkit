@@ -453,7 +453,7 @@ def rc23():
 # ------------------------------------------- the portable package (WP I)
 def _package(profile="standard", loops=1, out=None):
     from nmt import package as package_mod
-    target = pathlib.Path(out or (ROOT / "build/review/control.html"))
+    target = pathlib.Path(out or (ROOT / "build/review-packages/control.html"))
     return package_mod.write(
         [(FIXTURES / "rc_base.nmt").as_posix(),
          (FIXTURES / "rc08_repeated.nmt").as_posix()],
@@ -581,7 +581,7 @@ def rc27():
     original = target.read_text()
     try:
         target.write_text(json_mod.dumps(notes, indent=2) + "\n")
-        report = _package(out=ROOT / "build/review/control_injection.html")
+        report = _package(out=ROOT / "build/review-packages/control_injection.html")
         html = pathlib.Path(report["path"]).read_text()
     finally:
         target.write_text(original)
@@ -617,7 +617,7 @@ def rc28():
     must raise something the caller can act on. BR-17 covers the interface.
     """
     from nmt import package as package_mod
-    target = ROOT / "build/review/control_failure.html"
+    target = ROOT / "build/review-packages/control_failure.html"
     if target.exists():
         target.unlink()
     failures = []

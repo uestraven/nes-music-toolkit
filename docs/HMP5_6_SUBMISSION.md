@@ -196,8 +196,10 @@ data — rather than whether it could become an element.
 
 ## 11. Portable HTML comparison packages
 
-**`build/review/watermill_period1_review.html` — 8.66 MB, three candidates,
-standard profile, two passes.** This is the file for Executive use.
+**`handoff/MUS001-01_Watermill_Period_I_review.html` — 8.66 MB, three
+candidates, standard profile, two passes.** This is the file for Executive
+use; `make review-package` rebuilds it into
+`build/review-packages/watermill_period1_review.html`.
 
 Verified from a `file://` path in both engines: **zero external requests**, 64
 grid cells rendered, playback advances, switching flips the gains, a relocated

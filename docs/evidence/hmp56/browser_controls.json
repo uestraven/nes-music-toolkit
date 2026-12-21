@@ -1,0 +1,750 @@
+{
+  "available": true,
+  "engines": [
+    {
+      "engine": "chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"
+    },
+    {
+      "engine": "firefox",
+      "binary": "/usr/bin/firefox"
+    }
+  ],
+  "not_driven": [],
+  "controls": 80,
+  "verified": 80,
+  "failed": 0,
+  "by_engine": {
+    "Chrome": {
+      "verified": 40,
+      "failed": 0
+    },
+    "Firefox": {
+      "verified": 40,
+      "failed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "BR-01",
+      "description": "the page boots in a real browser",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.3,
+      "detail": "27 composition(s) listed and 5 tab(s) built in the real DOM, heading 'NMT Studio'"
+    },
+    {
+      "id": "BR-02",
+      "description": "the analysis tab renders findings",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "26 finding(s) rendered, verdict 'NO PROBLEMS DETECTED, REFINEMENTS NOTED'"
+    },
+    {
+      "id": "BR-03",
+      "description": "a finding navigates, highlights and names bar and beat",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "'Go to bar 1 \u00b7 pulse1' -> the card reads 'bar 1' on 'pulse1': 4 region(s), 4 marker(s), 1 focused lane(s) (Pulse 1), 2 highlighted event(s), audition control present"
+    },
+    {
+      "id": "BR-04",
+      "description": "the section filter filters by section",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "filtered to section 'A': 1 of the 4 section(s) shown, 4 finding(s) listed"
+    },
+    {
+      "id": "BR-05",
+      "description": "coverage is shown with its denominator",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "coverage reads '10 of 16 \u00b7 62.5%', intentions 'PROPOSED, awaiting confirmation', the examined-categories table is present"
+    },
+    {
+      "id": "BR-06",
+      "description": "the analysis comparison is rendered",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.8,
+      "detail": "resolved, introduced, unchanged and the structural, harmonic and thematic differences are all present; 11 finding(s) carry a navigation button"
+    },
+    {
+      "id": "BR-07",
+      "description": "a malformed specification is diagnosed and not written",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.7,
+      "detail": "the interface said 'br07_malformed.nmtanalysis.json: motifs[0].transformations: unknown transformation(s): fragmentation across silence. Known transformations are: exact repetition, transpos'; the music directory is unchanged (31 file(s) before and after)"
+    },
+    {
+      "id": "BR-08",
+      "description": "the region audition control is wired",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "the control answered: an <audio> element and 'rendering the whole composition, then listening from bar 1\u2026'"
+    },
+    {
+      "id": "BR-09",
+      "description": "regional audio position advances",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 7.0,
+      "detail": "Go to bar 13 \u00b7 pulse1: currentTime read [0, 49.142, 49.402, 51.003, 52.603] -- it advanced"
+    },
+    {
+      "id": "BR-10",
+      "description": "regional playback begins at the requested location",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 1.0,
+      "detail": "asked for 49.12s, playing at 49.50s (region 49.12-56.37s)"
+    },
+    {
+      "id": "BR-11",
+      "description": "regional playback stops at the end of the region",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 11.1,
+      "detail": "stopped at 56.46s for a region ending at 56.37s, and still at 56.46s three seconds later"
+    },
+    {
+      "id": "BR-12",
+      "description": "repeated auditions remain functional",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 10.3,
+      "detail": "first audition [0, 50.497, 51.997], second [51.041, 52.642, 54.243, 55.843], 1 media element(s) in the document"
+    },
+    {
+      "id": "BR-13",
+      "description": "the playback cursor visibly advances",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 6.6,
+      "detail": "the cursor sat at 0.99% -> 3.07% -> 5.12% -> 7.18% and is 3px wide across 4 lane(s)"
+    },
+    {
+      "id": "BR-14",
+      "description": "the cursor pauses and resumes correctly",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 7.7,
+      "detail": "paused at 1.66912% (t=1.14), still 1.66912% after 2.5s, then 5.30252% after resuming"
+    },
+    {
+      "id": "BR-15",
+      "description": "the cursor follows seeking and the loop boundary",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.8,
+      "detail": "seeked to 40.89s: the cursor reads 60.00% and the timeline puts that frame at 60.00% (loop point frame 0 of 4096); readout '40.89s \u00b7 frame 2458 \u00b7 bar 10'"
+    },
+    {
+      "id": "BR-16",
+      "description": "FamiStudio Text downloads successfully",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.7,
+      "detail": "mus001_03_periodIII_famistudio.txt, 9484 bytes, first line 'Project Version=\"4.5.5\" TempoMode=\"FamiStudio\" Name=\"The Wat'; the page says ''"
+    },
+    {
+      "id": "BR-17",
+      "description": "the application remains responsive after export",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.6,
+      "detail": "after exporting: 26 findings rendered, 4 lanes drawn, still at http://127.0.0.1:41837/"
+    },
+    {
+      "id": "BR-18",
+      "description": "repeated exports remain stable",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.4,
+      "detail": "four exports produced 9484 bytes each, browser alive=True, resident memory -13168 kB; last message 'exporting fstext\u2026'"
+    },
+    {
+      "id": "BR-19",
+      "description": "switching audition and normal playback is stable",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 7.6,
+      "detail": "audition advanced [0, 50.493, 51.994], then normal playback advanced [0.676, 2.177, 3.678]; 1 media element(s) survived the tab switch (1 during it); the interface redrew both ways"
+    },
+    {
+      "id": "BR-20",
+      "description": "a playback failure produces an actionable diagnostic",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "the player says 'the audio could not be played (media error 4). The server may not have rendered it \u2014 is the playback backend b' (class 'bad') and the status line says 'ready'"
+    },
+    {
+      "id": "BR-21",
+      "description": "a revision comparison loads with an authored harmonic grid",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.8,
+      "detail": "64 cells in 7 group(s), aligned by 'musical position +4 bar(s)', authorities {'auth-ambiguous': 34, 'auth-inferred': 22, 'auth-unavailable': 8}, 10 marked with a difference"
+    },
+    {
+      "id": "BR-22",
+      "description": "prepared comparison playback advances",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 9.7,
+      "detail": "prepared in 2841 ms, started in 0 ms; position read [1.459, 2.957, 4.455, 5.964]"
+    },
+    {
+      "id": "BR-23",
+      "description": "switching changes the heard revision and holds position",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.6,
+      "detail": "a -> b in 0 ms; position 1.2155 -> 1.2271 (+0.0116 s, no jump); gains {'a': 0.034, 'b': 0.966}"
+    },
+    {
+      "id": "BR-24",
+      "description": "rapid switching produces no overlapping playback",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.2,
+      "detail": "after twelve switches: 2 live source(s), gains {'a': 1, 'b': 0} summing to 1.000, still playing True -- one revision is heard at a time because both always play and one is always muted"
+    },
+    {
+      "id": "BR-25",
+      "description": "comparison pause and resume preserve the position",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 7.9,
+      "detail": "paused at 1.2155, still 1.2155 after 2.5 s, resumed to 3.1624"
+    },
+    {
+      "id": "BR-26",
+      "description": "the grid cursor follows the playing revision",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 8.0,
+      "detail": "the reported bar went [1, 2, 3, 3] and the grid marked it on both sides each time (['a3', 'b3'])"
+    },
+    {
+      "id": "BR-27",
+      "description": "clicking a bar auditions from that bar",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.9,
+      "detail": "clicked bar 20; playback reports bar 20 at 46.984 s and is playing True"
+    },
+    {
+      "id": "BR-28",
+      "description": "comparison stop leaves nothing playing",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 6.1,
+      "detail": "after Stop: playing False, 0 live source(s), position 0.000 and still 0.000 two seconds later"
+    },
+    {
+      "id": "BR-29",
+      "description": "beat and measure switching land on the boundary",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.9,
+      "detail": "the next beat lands 0.00000 s off its boundary and the next measure 0.00000 s off its own -- worst 0.000 NES frame(s), computed against the server's own tempo"
+    },
+    {
+      "id": "BR-30",
+      "description": "repeated comparison loads remain stable",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 8.9,
+      "detail": "three prepared comparisons in one session: 2 live source(s), still playing, browser alive, resident memory -160280 kB"
+    },
+    {
+      "id": "BR-31",
+      "description": "a region audition plays A then B and stops",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 13.1,
+      "detail": "sides heard in order ['a', 'a', 'a', 'a', 'b', 'b'], positions [16.93, 18.14, 19.33, 20.38, 16.58, 17.79, 18.98, 20.18], stopped at the end: True"
+    },
+    {
+      "id": "BR-32",
+      "description": "the loop-seam audition spans the engine's own return",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 2.7,
+      "detail": "the region runs 70.68 s to 82.66 s, past the 76.67 s end of one pass, and the interface says it crosses the seam"
+    },
+    {
+      "id": "BR-33",
+      "description": "a channel selection applies to both candidates",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 4.4,
+      "detail": "muting the noise channel re-rendered both candidates through the backend: muted ['noise'], durations 153.347 s and 153.347 s (was 153.347 and 153.347)"
+    },
+    {
+      "id": "BR-34",
+      "description": "composer notes are shown apart from the findings",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 0.8,
+      "detail": "the notes are a separate section from the differences; a corroborated note and an undetected one are both shown with the intention caveat; the review record took 1 entry and reads 'EXECUTIVE REVIEW RECORD\\n===================================='"
+    },
+    {
+      "id": "BR-35",
+      "description": "blind mode conceals every identifying thing shown",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 1.0,
+      "detail": "blind mode renders 0 grid cell(s) and 0 table row(s), offers ['Version 1', 'Version 2', 'Version 1', 'Version 2'], and leaks none of the identifying tokens searched for (before blind mode the panel contained 7233 characters naming the candidates)"
+    },
+    {
+      "id": "BR-36",
+      "description": "a blind preference is recorded, then revealed",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 1.1,
+      "detail": "every check held: reveal was locked until a preference was stated; nothing was revealed before that; revealed after choosing; the choice is the one that was clicked; the sources are named afterwards; the listening notes were kept; it says a preference is not a quality score"
+    },
+    {
+      "id": "BR-37",
+      "description": "a portable package works offline from a file path",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 11.0,
+      "detail": "opened from file:///tmp/nmt-package-jbif... with 0 external request(s); 64 grid cell(s) and 13 table row(s) rendered; playback read [-0.04, 0.57, 1.96]"
+    },
+    {
+      "id": "BR-38",
+      "description": "hostile metadata in a package becomes text, not elements",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 6.5,
+      "detail": "the hostile note rendered as TEXT ('</script><img src=x onerror=\"window.__pwned='), produced 0 images, 0 svgs and 0 event handlers, and set no global: the document holds 4 script element(s), which are the package's own"
+    },
+    {
+      "id": "BR-39",
+      "description": "a relocated package still plays, and stops on unload",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 10.7,
+      "detail": "played from a directory the package was never built in (position 1.02 s, 2 live source(s)); navigating away unloaded it and left nothing running"
+    },
+    {
+      "id": "BR-40",
+      "description": "blind listening works inside the package",
+      "engine": "Chrome",
+      "binary": "/home/paulcoh/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
+      "verdict": "VERIFIED",
+      "seconds": 6.5,
+      "detail": "the package's blind mode hides the grid (0 cells), offers ['Version 2', 'Version 1', 'Version 1', 'Version 2'] and leaks none of the identifying tokens searched for"
+    },
+    {
+      "id": "BR-01",
+      "description": "the page boots in a real browser",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.4,
+      "detail": "27 composition(s) listed and 5 tab(s) built in the real DOM, heading 'NMT Studio'"
+    },
+    {
+      "id": "BR-02",
+      "description": "the analysis tab renders findings",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.8,
+      "detail": "26 finding(s) rendered, verdict 'NO PROBLEMS DETECTED, REFINEMENTS NOTED'"
+    },
+    {
+      "id": "BR-03",
+      "description": "a finding navigates, highlights and names bar and beat",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.6,
+      "detail": "'Go to bar 1 \u00b7 pulse1' -> the card reads 'bar 1' on 'pulse1': 4 region(s), 4 marker(s), 1 focused lane(s) (Pulse 1), 2 highlighted event(s), audition control present"
+    },
+    {
+      "id": "BR-04",
+      "description": "the section filter filters by section",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.4,
+      "detail": "filtered to section 'A': 1 of the 4 section(s) shown, 4 finding(s) listed"
+    },
+    {
+      "id": "BR-05",
+      "description": "coverage is shown with its denominator",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.3,
+      "detail": "coverage reads '10 of 16 \u00b7 62.5%', intentions 'PROPOSED, awaiting confirmation', the examined-categories table is present"
+    },
+    {
+      "id": "BR-06",
+      "description": "the analysis comparison is rendered",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.7,
+      "detail": "resolved, introduced, unchanged and the structural, harmonic and thematic differences are all present; 11 finding(s) carry a navigation button"
+    },
+    {
+      "id": "BR-07",
+      "description": "a malformed specification is diagnosed and not written",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.6,
+      "detail": "the interface said 'br07_malformed.nmtanalysis.json: motifs[0].transformations: unknown transformation(s): fragmentation across silence. Known transformations are: exact repetition, transpos'; the music directory is unchanged (31 file(s) before and after)"
+    },
+    {
+      "id": "BR-08",
+      "description": "the region audition control is wired",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.4,
+      "detail": "the control answered: an <audio> element and 'rendering the whole composition, then listening from bar 1\u2026'"
+    },
+    {
+      "id": "BR-09",
+      "description": "regional audio position advances",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 7.1,
+      "detail": "Go to bar 13 \u00b7 pulse1: currentTime read [49.119, 49.119, 50.137, 51.744, 53.35] -- it advanced"
+    },
+    {
+      "id": "BR-10",
+      "description": "regional playback begins at the requested location",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 2.5,
+      "detail": "asked for 49.12s, playing at 49.46s (region 49.12-56.37s)"
+    },
+    {
+      "id": "BR-11",
+      "description": "regional playback stops at the end of the region",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 12.6,
+      "detail": "stopped at 56.45s for a region ending at 56.37s, and still at 56.45s three seconds later"
+    },
+    {
+      "id": "BR-12",
+      "description": "repeated auditions remain functional",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 10.3,
+      "detail": "first audition [49.119, 49.119, 50.484], second [49.119, 50.68, 52.286, 53.895], 1 media element(s) in the document"
+    },
+    {
+      "id": "BR-13",
+      "description": "the playback cursor visibly advances",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 8.2,
+      "detail": "the cursor sat at 0.79% -> 2.80% -> 4.88% -> 6.94% and is 3px wide across 4 lane(s)"
+    },
+    {
+      "id": "BR-14",
+      "description": "the cursor pauses and resumes correctly",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 9.4,
+      "detail": "paused at 1.50049% (t=1.02), still 1.50049% after 2.5s, then 5.17928% after resuming"
+    },
+    {
+      "id": "BR-15",
+      "description": "the cursor follows seeking and the loop boundary",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 4.5,
+      "detail": "seeked to 40.89s: the cursor reads 60.00% and the timeline puts that frame at 60.00% (loop point frame 0 of 4096); readout '40.89s \u00b7 frame 2458 \u00b7 bar 10'"
+    },
+    {
+      "id": "BR-16",
+      "description": "FamiStudio Text downloads successfully",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.4,
+      "detail": "mus001_03_periodIII_famistudio.txt, 9484 bytes, first line 'Project Version=\"4.5.5\" TempoMode=\"FamiStudio\" Name=\"The Wat'; the page says ''"
+    },
+    {
+      "id": "BR-17",
+      "description": "the application remains responsive after export",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.5,
+      "detail": "after exporting: 26 findings rendered, 4 lanes drawn, still at http://127.0.0.1:39147/"
+    },
+    {
+      "id": "BR-18",
+      "description": "repeated exports remain stable",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 2.5,
+      "detail": "four exports produced 9484 bytes each, browser alive=True; last message 'downloaded mus001_03_periodIII_famistudio.txt \u2014 9 kB \u00b7 FORMA'"
+    },
+    {
+      "id": "BR-19",
+      "description": "switching audition and normal playback is stable",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 9.5,
+      "detail": "audition advanced [49.119, 49.119, 50.026], then normal playback advanced [0.724, 2.249, 3.736]; 1 media element(s) survived the tab switch (1 during it); the interface redrew both ways"
+    },
+    {
+      "id": "BR-20",
+      "description": "a playback failure produces an actionable diagnostic",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.6,
+      "detail": "the player says 'the audio could not be played (media error 4). The server may not have rendered it \u2014 is the playback backend b' (class 'bad') and the status line says 'the audio could not be played (media error 4). The server ma'"
+    },
+    {
+      "id": "BR-21",
+      "description": "a revision comparison loads with an authored harmonic grid",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.7,
+      "detail": "64 cells in 7 group(s), aligned by 'musical position +4 bar(s)', authorities {'auth-ambiguous': 34, 'auth-inferred': 22, 'auth-unavailable': 8}, 10 marked with a difference"
+    },
+    {
+      "id": "BR-22",
+      "description": "prepared comparison playback advances",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 11.2,
+      "detail": "prepared in 4372 ms, started in 0 ms; position read [1.523, 3.024, 4.536, 6.034]"
+    },
+    {
+      "id": "BR-23",
+      "description": "switching changes the heard revision and holds position",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 3.7,
+      "detail": "a -> b in 0 ms; position 1.0094 -> 1.0617 (+0.0522 s, no jump); gains {'a': 0, 'b': 1}"
+    },
+    {
+      "id": "BR-24",
+      "description": "rapid switching produces no overlapping playback",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 4.4,
+      "detail": "after twelve switches: 2 live source(s), gains {'a': 1, 'b': 0} summing to 1.000, still playing True -- one revision is heard at a time because both always play and one is always muted"
+    },
+    {
+      "id": "BR-25",
+      "description": "comparison pause and resume preserve the position",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 9.0,
+      "detail": "paused at 1.0123, still 1.0123 after 2.5 s, resumed to 3.0405"
+    },
+    {
+      "id": "BR-26",
+      "description": "the grid cursor follows the playing revision",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 9.8,
+      "detail": "the reported bar went [1, 2, 3, 3] and the grid marked it on both sides each time (['a3', 'b3'])"
+    },
+    {
+      "id": "BR-27",
+      "description": "clicking a bar auditions from that bar",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 4.3,
+      "detail": "clicked bar 20; playback reports bar 20 at 47.025 s and is playing True"
+    },
+    {
+      "id": "BR-28",
+      "description": "comparison stop leaves nothing playing",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 7.2,
+      "detail": "after Stop: playing False, 0 live source(s), position 0.000 and still 0.000 two seconds later"
+    },
+    {
+      "id": "BR-29",
+      "description": "beat and measure switching land on the boundary",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 3.7,
+      "detail": "the next beat lands 0.00000 s off its boundary and the next measure 0.00000 s off its own -- worst 0.000 NES frame(s), computed against the server's own tempo"
+    },
+    {
+      "id": "BR-30",
+      "description": "repeated comparison loads remain stable",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 13.1,
+      "detail": "three prepared comparisons in one session: 2 live source(s), still playing, browser alive"
+    },
+    {
+      "id": "BR-31",
+      "description": "a region audition plays A then B and stops",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 14.8,
+      "detail": "sides heard in order ['a', 'a', 'a', 'a', 'b', 'b'], positions [16.73, 17.93, 19.15, 20.36, 16.39, 17.61, 18.8, 20.0], stopped at the end: True"
+    },
+    {
+      "id": "BR-32",
+      "description": "the loop-seam audition spans the engine's own return",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 3.9,
+      "detail": "the region runs 70.68 s to 82.66 s, past the 76.67 s end of one pass, and the interface says it crosses the seam"
+    },
+    {
+      "id": "BR-33",
+      "description": "a channel selection applies to both candidates",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 7.0,
+      "detail": "muting the noise channel re-rendered both candidates through the backend: muted ['noise'], durations 153.347 s and 153.347 s (was 153.347 and 153.347)"
+    },
+    {
+      "id": "BR-34",
+      "description": "composer notes are shown apart from the findings",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.7,
+      "detail": "the notes are a separate section from the differences; a corroborated note and an undetected one are both shown with the intention caveat; the review record took 1 entry and reads 'EXECUTIVE REVIEW RECORD\\n===================================='"
+    },
+    {
+      "id": "BR-35",
+      "description": "blind mode conceals every identifying thing shown",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.8,
+      "detail": "blind mode renders 0 grid cell(s) and 0 table row(s), offers ['Version 1', 'Version 2', 'Version 1', 'Version 2'], and leaks none of the identifying tokens searched for (before blind mode the panel contained 7233 characters naming the candidates)"
+    },
+    {
+      "id": "BR-36",
+      "description": "a blind preference is recorded, then revealed",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 0.9,
+      "detail": "every check held: reveal was locked until a preference was stated; nothing was revealed before that; revealed after choosing; the choice is the one that was clicked; the sources are named afterwards; the listening notes were kept; it says a preference is not a quality score"
+    },
+    {
+      "id": "BR-37",
+      "description": "a portable package works offline from a file path",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 11.2,
+      "detail": "opened from file:///tmp/nmt-package-kq2s... with 0 external request(s); 64 grid cell(s) and 13 table row(s) rendered; playback read [-0.05, 1.31, 2.72]"
+    },
+    {
+      "id": "BR-38",
+      "description": "hostile metadata in a package becomes text, not elements",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 7.2,
+      "detail": "the hostile note rendered as TEXT ('</script><img src=x onerror=\"window.__pwned='), produced 0 images, 0 svgs and 0 event handlers, and set no global: the document holds 4 script element(s), which are the package's own"
+    },
+    {
+      "id": "BR-39",
+      "description": "a relocated package still plays, and stops on unload",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 10.5,
+      "detail": "played from a directory the package was never built in (position 1.13 s, 2 live source(s)); navigating away unloaded it and left nothing running"
+    },
+    {
+      "id": "BR-40",
+      "description": "blind listening works inside the package",
+      "engine": "Firefox",
+      "binary": "/usr/bin/firefox",
+      "verdict": "VERIFIED",
+      "seconds": 6.8,
+      "detail": "the package's blind mode hides the grid (0 cells), offers ['Version 1', 'Version 2', 'Version 1', 'Version 2'] and leaks none of the identifying tokens searched for"
+    }
+  ],
+  "note": "Driven against the studio bound to 127.0.0.1, in a throwaway profile per engine. Every verdict is read from the DOM or the media element's own clock after a real input event. A control that only found a button would not be evidence of playback."
+}

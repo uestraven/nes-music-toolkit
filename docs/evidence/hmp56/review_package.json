@@ -1,13 +1,13 @@
 {
-  "path": "build/review/watermill_period1_review.html",
-  "bytes": 9081506,
+  "path": "build/review-packages/watermill_period1_review.html",
+  "bytes": 9081504,
   "megabytes": 8.66,
-  "sha256": "f5128b709072ec8800b0932a3aaec05571b7287778173f56a89aa23257bbbf3f",
+  "sha256": "d134ae071dec1202b3b71af2c6871d11cba938f2a57a618da4937fda6ea4f13e",
   "profile": "standard",
   "profile_note": "Full mixes only, MP3. The package to send to a reviewer: every candidate at its own tempo and pitch, nothing isolated.",
   "revisions": [
     {
-      "label": "Original",
+      "label": "Candidate 1",
       "source": "mus001_01_periodI.nmt",
       "asset_id": "mus-001-01",
       "audio": {
@@ -18,7 +18,7 @@
       }
     },
     {
-      "label": "Restoration A",
+      "label": "Candidate 2",
       "source": "mus001_01_periodI_intro_candidate.nmt",
       "asset_id": "mus-001-01-intro",
       "audio": {
@@ -29,7 +29,7 @@
       }
     },
     {
-      "label": "Restoration B",
+      "label": "Candidate 3",
       "source": "the_watermill_village_period_1_intro_fixed.nmt",
       "asset_id": "mus-001-01-intro-fixed",
       "audio": {
@@ -57,6 +57,6 @@
     }
   ],
   "audio_bytes": 6737246,
-  "built_in_seconds": 8.47,
+  "built_in_seconds": 8.66,
   "offline": "no external reference of any kind: the audio is decoded from base64 in the page and there is no script, style, font or image loaded from anywhere"
 }
