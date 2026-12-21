@@ -90,6 +90,7 @@ measured with no claim of zero growth.
 | Comparison controls (host) | — | **25 of 25** |
 | Browser controls | 20 × 2 engines | **40 × 2 engines** |
 | Studio controls | 10 of 10 | **10 of 10** |
+| Clean serial gate | exit 0 | **QUALIFICATION COMPLETE** |
 
 The twenty HMP-5.5 browser controls stay first and intact; the twenty added
 here are BR-21 to BR-40. Every mandatory comparison control RC-01 … RC-30

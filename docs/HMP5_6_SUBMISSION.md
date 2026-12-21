@@ -41,7 +41,7 @@ Full detail: `docs/REVISION_COMPARISON_ARCHITECTURE.md`,
 |---|---|
 | Accepted baseline | `5d621aa`, tag `hmp5.5-complete`, verified as an ancestor |
 | Branch | `hmp5.6-revision-comparison` |
-| Commits | `8d2dd55` WP A/C/E · `3e480a7` WP B/D · `036256a` controls · `bb868d8` endurance evidence · `d2e1d50` WP F/G · `ee82115` WP H/I · `b8c90a2` CLI and case study · plus this submission |
+| Commits | `8d2dd55` WP A/C/E · `3e480a7` WP B/D · `036256a` controls · `bb868d8` endurance evidence · `d2e1d50` WP F/G · `ee82115` WP H/I · `b8c90a2` CLI and case study · `59481fb` suite, guide, closure and submission · `b6770b9` the gate and its evidence |
 
 ### The comparison group
 
@@ -148,17 +148,33 @@ Logs: `docs/evidence/hmp56/browser_*.log`, with the full JSON in
 
 ## 9. Regression and negative-control results
 
+**One clean serial qualification gate**, from an empty tree, every step under
+the build lock: **QUALIFICATION COMPLETE**. Log:
+`docs/evidence/hmp56/qualify_gate.log`.
+
 | | |
 |---|---|
-| Regression suite | **667 tests, zero skips** (615 before; `tests/test_hmp56.py` adds 52) |
+| Regression suite | **667 tests, OK, zero skips** (615 before; `tests/test_hmp56.py` adds 52) |
 | Musical analysis controls | **40 of 40 discriminating** |
 | Comparison controls | **25 of 25 discriminating** (13 detection, 12 acceptance) |
 | Browser controls | **40 of 40 verified in each of two engines** |
 | Studio controls | **10 of 10 discriminating** |
+| Interop controls | **13 of 13 discriminating** |
+| Compositions | **26 of 26 AUDIBLE**, musical activity **VERIFIED** |
+| CPU | six demonstrations **ACCEPTED** and PERIODIC; `bench6_stress` **REJECTED** at 4,216 against a 3,500 budget, as designed |
 
 Every mandatory control RC-01 … RC-30 either runs host-side or is named in the
 tool against the browser control that establishes it; a suite test checks that
 none has gone missing.
+
+### A path collision the gate found
+
+`tools/make_review.py` has owned `build/review/` since HMP-2 and rebuilds it
+from scratch, so the gate's own later step **deleted the portable package an
+earlier step had just produced**. Packages now live in
+`build/review-packages/`. Every targeted run of `make review-package` had
+passed, because nothing else was running; only the full serial gate put the two
+steps in one tree in the right order.
 
 ### Three regressions this work introduced, found by the suite and fixed
 
