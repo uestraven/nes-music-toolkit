@@ -2044,6 +2044,201 @@ def br40(session):
         shutil.rmtree(target.parent, ignore_errors=True)
 
 
+
+def _three_candidate_package(profile="detailed", loops=2):
+    from nmt import package as package_mod
+    sources = [ROOT / "music/mus001_01_periodI.nmt",
+               ROOT / "music/mus001_01_periodI_intro_candidate.nmt",
+               ROOT / "music/the_watermill_village_period_1_intro_fixed.nmt"]
+    sources = [str(p) for p in sources if p.exists()]
+    out = pathlib.Path(tempfile.mkdtemp(prefix="nmt-pairs-")) / "review.html"
+    package_mod.write(sources, out=out, profile=profile, loops=loops,
+                      labels=["Original", "Restoration A",
+                              "Restoration B"][:len(sources)],
+                      title="Watermill Period I")
+    return out, len(sources)
+
+
+def _select_pair(page, a, b):
+    page.script(
+        "var picks = document.querySelectorAll('#pick select');"
+        "picks[0].value = String(arguments[0]);"
+        "picks[0].dispatchEvent(new Event('change'));"
+        "picks[1].value = String(arguments[1]);"
+        "picks[1].dispatchEvent(new Event('change'));"
+        "return true;", [a, b])
+    page.wait_for("window.nmtPackage().prepared", seconds=420,
+                  what="the pair to decode")
+
+
+def br41(session):
+    """BR-41: every candidate pairing loads, and the marks move with it.
+
+    The defect this covers: a package that compared each candidate against the
+    first only, with difference marks baked into the grid at build time -- so
+    selecting another pair showed the first pair's answer.
+    """
+    target, count = _three_candidate_package()
+    if count < 3:
+        shutil.rmtree(target.parent, ignore_errors=True)
+        raise ControlError("this control needs three candidates and only %d "
+                           "are present" % count)
+    try:
+        page = _open_package(session, target)
+        pairings = _snapshot_package(page)["pairings"]
+        seen = []
+        import itertools
+        for a, b in itertools.combinations(range(count), 2):
+            _select_pair(page, a, b)
+            time.sleep(0.4)
+            snap = _snapshot_package(page)
+            seen.append({
+                "pair": (snap["pair"] or {}).get("a", "?")[:18] + "/" +
+                        (snap["pair"] or {}).get("b", "?")[:18],
+                "audible": (snap["pair"] or {}).get("audible"),
+                "shift": (snap["pair"] or {}).get("shift"),
+                "marked": snap["markedBars"],
+                "notes": snap["changedNotes"],
+                "rows": page.script("return document.querySelectorAll("
+                                    "'.diffrow').length;"),
+            })
+        distinct = len({(row["audible"], row["marked"]) for row in seen})
+        return (pairings == 3 and len(seen) == 3 and distinct > 1
+                and all(row["rows"] == row["audible"] for row in seen),
+                "%d pairing(s) embedded; each selection reported its own "
+                "differences and redrew its own marks: %s"
+                % (pairings,
+                   "; ".join("%s %s audible, %d bar(s) marked, %d note(s) "
+                             "outlined" % (row["pair"], row["audible"],
+                                           row["marked"], row["notes"])
+                             for row in seen)))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
+def br42(session):
+    """BR-42: the piano roll outlines changed notes and follows playback."""
+    target, count = _three_candidate_package()
+    try:
+        page = _open_package(session, target)
+        # the pair whose differences are note-level
+        _select_pair(page, min(1, count - 2), min(2, count - 1))
+        time.sleep(0.5)
+        before = page.script(
+            "return {notes: document.querySelectorAll('.n').length,"
+            " changed: document.querySelectorAll('.n.changed').length,"
+            " lanes: document.querySelectorAll('.lane').length,"
+            " heads: document.querySelectorAll('.playhead').length,"
+            " tip: (document.querySelector('.n.changed')||{}).title || ''};")
+        page.script("var b = Array.prototype.filter.call("
+                    "document.querySelectorAll('button'), function(x){"
+                    "  return x.textContent.indexOf('Play') >= 0; })[0];"
+                    "b.id='playnow'; return !!b;")
+        page.click("#playnow")
+        page.wait_for("window.nmtPackage().position > 1", seconds=180,
+                      what="playback for the cursor")
+        positions = []
+        for _ in range(3):
+            time.sleep(1.2)
+            positions.append(page.script(
+                "var head = document.querySelector('.playhead');"
+                "return head ? head.style.left : null;"))
+        values = [float((v or "0%").rstrip("%")) for v in positions]
+        moved = values[-1] > values[0]
+        arrow = "\u2192" in (before["tip"] or "")
+        return (before["changed"] > 0 and before["lanes"] >= 6
+                and before["heads"] >= 6 and moved and arrow,
+                "%d of %d note(s) outlined across %d lane(s); a tooltip reads "
+                "%r; the cursor moved %s"
+                % (before["changed"], before["notes"], before["lanes"],
+                   (before["tip"] or "")[:52],
+                   " -> ".join("%.2f%%" % v for v in values)))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
+def br43(session):
+    """BR-43: previous and next difference navigate, by button and by key."""
+    target, count = _three_candidate_package()
+    try:
+        page = _open_package(session, target)
+        _select_pair(page, min(1, count - 2), min(2, count - 1))
+        time.sleep(0.4)
+        page.click("#nextdiff")
+        time.sleep(1.2)
+        first = page.script(
+            "var s = window.nmtPackage();"
+            "return {difference: s.difference, bar: s.bar,"
+            " on: document.querySelectorAll('.diffrow.on').length,"
+            " playing: s.playing};")
+        page.click("#nextdiff")
+        time.sleep(1.2)
+        second = _snapshot_package(page)["difference"]
+        # and the keyboard, which must not fire while typing
+        page.script("document.querySelector('input[placeholder*=\"heard\"]')"
+                    ".focus();"
+                    "document.dispatchEvent(new KeyboardEvent('keydown',"
+                    "  {key: '.', bubbles: true}));"
+                    "return true;")
+        typed = _snapshot_package(page)["difference"]
+        # Leave the field before testing the key outside it: `body.focus()`
+        # does not move focus off an input, and the guard now also checks
+        # document.activeElement -- which is the point of the guard.
+        page.script("if (document.activeElement) document.activeElement"
+                    "  .blur();"
+                    "document.dispatchEvent(new KeyboardEvent('keydown',"
+                    "  {key: ',', bubbles: true}));"
+                    "return true;")
+        time.sleep(0.8)
+        keyed = _snapshot_package(page)["difference"]
+        return (first["difference"] == 0 and first["on"] == 1
+                and first["bar"] is not None and second == 1
+                and typed == second and keyed == 0,
+                "the button stepped to difference 0 (bar %s, row highlighted, "
+                "playing) then 1; a keypress inside a text field did nothing "
+                "(%d) and the same key outside it stepped back to %d"
+                % (first["bar"], typed, keyed))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
+def br44(session):
+    """BR-44: a channel can be isolated inside the package."""
+    target, _count = _three_candidate_package()
+    try:
+        page = _open_package(session, target)
+        offered = page.script(
+            "var sel = document.querySelectorAll('#pick select')[2];"
+            "return Array.prototype.map.call(sel.options, function(o){"
+            "  return o.value; });")
+        page.script("var sel = document.querySelectorAll('#pick select')[2];"
+                    "sel.value = 'triangle';"
+                    "sel.dispatchEvent(new Event('change')); return true;")
+        page.wait_for("window.nmtPackage().channel === 'triangle' &&"
+                      " window.nmtPackage().prepared", seconds=420,
+                      what="the isolated channel to decode")
+        page.script("var b = Array.prototype.filter.call("
+                    "document.querySelectorAll('button'), function(x){"
+                    "  return x.textContent.indexOf('Play') >= 0; })[0];"
+                    "b.id='playnow'; return !!b;")
+        page.click("#playnow")
+        page.wait_for("window.nmtPackage().position > 0.5", seconds=180,
+                      what="the isolated channel to play")
+        snap = _snapshot_package(page)
+        note = page.script("return document.getElementById('provenance')"
+                           ".textContent;")
+        collapsed = " ".join((note or "").split())
+        return ("triangle" in offered and snap["channel"] == "triangle"
+                and snap["playing"] and snap["liveSources"] == 2
+                and "do not sum to the full mix" in collapsed,
+                "the package offers %s; the triangle plays in both candidates "
+                "at once (%d live source(s)) and the provenance still states "
+                "that isolated renders do not sum to the mix"
+                % (", ".join(offered), snap["liveSources"]))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
 CONTROLS = [
     ("BR-01", "the page boots in a real browser", br01),
     ("BR-02", "the analysis tab renders findings", br02),
@@ -2088,6 +2283,11 @@ CONTROLS = [
      br38),
     ("BR-39", "a relocated package still plays, and stops on unload", br39),
     ("BR-40", "blind listening works inside the package", br40),
+    ("BR-41", "every candidate pairing loads and redraws its marks", br41),
+    ("BR-42", "the piano roll outlines changed notes and follows playback",
+     br42),
+    ("BR-43", "previous and next difference navigate", br43),
+    ("BR-44", "a channel can be isolated inside the package", br44),
 ]
 
 

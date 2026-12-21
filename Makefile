@@ -239,7 +239,7 @@ REVIEW_GROUP := $(wildcard music/mus001_01_periodI.nmt) \
 review-package: gme
 	@$(LOCK) "review package" -- $(PY) nmt-cli.py review $(REVIEW_GROUP) \
 	  --title "The Watermill Village -- Period I" \
-	  --profile standard --loops 2 \
+	  --profile detailed --loops 2 \
 	  -o build/review-packages/watermill_period1_review.html \
 	  --json-out build/gen/review_package.json
 
@@ -463,7 +463,7 @@ qualify: clean
 	  --json-out build/gen/revision_controls.json
 	@$(LOCK) "qualify: portable review package" -- $(PY) nmt-cli.py review \
 	  $(REVIEW_GROUP) --title "The Watermill Village -- Period I" \
-	  --profile standard --loops 2 \
+	  --profile detailed --loops 2 \
 	  -o build/review-packages/watermill_period1_review.html \
 	  --json-out build/gen/review_package.json
 	@# HMP-5.5-R1 WP F. The server-side controls above cannot tell whether a

@@ -1,10 +1,10 @@
 {
   "path": "build/review-packages/watermill_period1_review.html",
-  "bytes": 9081504,
-  "megabytes": 8.66,
-  "sha256": "d134ae071dec1202b3b71af2c6871d11cba938f2a57a618da4937fda6ea4f13e",
-  "profile": "standard",
-  "profile_note": "Full mixes only, MP3. The package to send to a reviewer: every candidate at its own tempo and pitch, nothing isolated.",
+  "bytes": 20323715,
+  "megabytes": 19.38,
+  "sha256": "efbd92fb9262f70fb6206b762eb5832369bee5514ec45217ba08e4d68ba6aa31",
+  "profile": "detailed",
+  "profile_note": "Full mixes and per-channel renders, MP3, with the expanded analysis. Larger, and the one to use when a decision turns on one voice.",
   "revisions": [
     {
       "label": "Candidate 1",
@@ -14,6 +14,22 @@
         "mix": {
           "codec": "MP3, libmp3lame -q:a 2",
           "bytes": 2232020
+        },
+        "pulse1": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 1042960
+        },
+        "pulse2": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 816303
+        },
+        "triangle": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 542780
+        },
+        "noise": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 370250
         }
       }
     },
@@ -25,6 +41,22 @@
         "mix": {
           "codec": "MP3, libmp3lame -q:a 2",
           "bytes": 2250423
+        },
+        "pulse1": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 1043353
+        },
+        "pulse2": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 823382
+        },
+        "triangle": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 544220
+        },
+        "noise": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 370170
         }
       }
     },
@@ -36,6 +68,22 @@
         "mix": {
           "codec": "MP3, libmp3lame -q:a 2",
           "bytes": 2254803
+        },
+        "pulse1": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 1047184
+        },
+        "pulse2": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 823487
+        },
+        "triangle": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 543721
+        },
+        "noise": {
+          "codec": "MP3, libmp3lame -q:a 2",
+          "bytes": 369073
         }
       }
     }
@@ -54,9 +102,16 @@
       "audible": 18,
       "alignment": "musical position",
       "shift_bars": 4
+    },
+    {
+      "a": "mus001_01_periodI_intro_candidate",
+      "b": "the_watermill_village_period_1_intro_fixed",
+      "audible": 11,
+      "alignment": "musical position",
+      "shift_bars": 0
     }
   ],
-  "audio_bytes": 6737246,
-  "built_in_seconds": 8.66,
+  "audio_bytes": 15074129,
+  "built_in_seconds": 23.64,
   "offline": "no external reference of any kind: the audio is decoded from base64 in the page and there is no script, style, font or image loaded from anywhere"
 }

@@ -3672,10 +3672,15 @@ function cmpPaintPosition(){
 // comparison is actually prepared.
 function cmpKeys(event){
   if(!cmp || !cmp.prepared) return;
-  const node = event.target;
-  const tag = (node && node.tagName || '').toLowerCase();
-  if(tag === 'input' || tag === 'select' || tag === 'textarea' ||
-     (node && node.isContentEditable)) return;
+  const typing = (node) => {
+    const tag = (node && node.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'select' || tag === 'textarea' ||
+           (node && node.isContentEditable);
+  };
+  // Both the event's target AND the focused element: a shortcut that fires
+  // while someone is typing is worse than no shortcut, and the guard should
+  // not depend on how the event was delivered.
+  if(typing(event.target) || typing(document.activeElement)) return;
   if(event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
   const handled = {

@@ -1,6 +1,6 @@
 {
  "milestone": "HMP-5.6 submission preservation index",
- "revision": "d8f10e5f4dcc733150142cea974e2751ee513c72",
+ "revision": "5022531bf5d856e657118859f1cb77403be572f5",
  "recorded": "2026-12-21",
  "what_this_is": "A checksum of every record this submission rests on. The browser and endurance reports are kept in full because they carry the measurements -- media clock readings, switch latencies, cursor positions -- the synchronisation claims are accepted on.",
  "evidence": [
@@ -18,8 +18,8 @@
   },
   {
    "path": "docs/evidence/hmp56/revision_controls.json",
-   "sha256": "df1b56692c60d5a31de868db6bfa4409e784dc99fd848c973de15bc7bd19f903",
-   "bytes": 8897,
+   "sha256": "72a81ed41285cdf64946823a1d0bf6cb1c29e928b68fcbe4115a3e77e0de0274",
+   "bytes": 10438,
    "note": "25 of 25 host-side comparison controls discriminating"
   },
   {
@@ -42,8 +42,8 @@
   },
   {
    "path": "docs/evidence/hmp56/review_package.json",
-   "sha256": "d17bfc55be6867beaab5709ab00b48c7444db645e07fe60e036812578fa39978",
-   "bytes": 1745,
+   "sha256": "fa5a0008f5789b00c75876206c01fc05ec1d1735896b07d1b3e95405bab99f87",
+   "bytes": 3192,
    "note": "the portable review package built by the gate"
   },
   {
@@ -68,13 +68,13 @@
  "reports": [
   {
    "path": "docs/HMP5_6_SUBMISSION.md",
-   "sha256": "3766b8e33fb6cac14a7e59ae4b3bb1f821b9632b3766ceca975fb8394d2e4961",
-   "bytes": 13479
+   "sha256": "0d9163aa341b84892fa718f139715cfd93717c28736bcbecc5d6d467ee0eb82f",
+   "bytes": 14498
   },
   {
    "path": "docs/HMP5_6_CLOSURE.md",
-   "sha256": "f9dd3912b6f1f011ec84ba3e6a2513cc589e59010e85b8358a4bff300f28f615",
-   "bytes": 8685
+   "sha256": "195da0ba43dbd8db0fa0cf6461dd6b2f698af0270b16c2b06d8a94235ee84551",
+   "bytes": 8745
   },
   {
    "path": "docs/REVISION_COMPARISON_ARCHITECTURE.md",
@@ -98,8 +98,8 @@
   },
   {
    "path": "docs/MUS001_REVISION_COMPARISON.md",
-   "sha256": "32fc421b37d4d89f3a4252a9800437137186393f68428d2fb269f61fb57bcc4a",
-   "bytes": 10066
+   "sha256": "80f498403f6dd659e1f89fae4d5a47c37872d2418d0a79bb6e523817cc060810",
+   "bytes": 10063
   },
   {
    "path": "docs/NMT_STUDIO_USER_GUIDE.md",
@@ -110,16 +110,16 @@
  "packages": [
   {
    "path": "handoff/MUS001-01_Watermill_Period_I_review.html",
-   "sha256": "d134ae071dec1202b3b71af2c6871d11cba938f2a57a618da4937fda6ea4f13e",
-   "bytes": 9081504,
-   "megabytes": 8.66,
+   "sha256": "efbd92fb9262f70fb6206b762eb5832369bee5514ec45217ba08e4d68ba6aa31",
+   "bytes": 20323715,
+   "megabytes": 19.38,
    "note": "the portable review package for Executive use: three candidates, standard profile, two passes"
   },
   {
    "path": "build/review-packages/watermill_period1_review.html",
-   "sha256": "d134ae071dec1202b3b71af2c6871d11cba938f2a57a618da4937fda6ea4f13e",
-   "bytes": 9081504,
-   "megabytes": 8.66,
+   "sha256": "efbd92fb9262f70fb6206b762eb5832369bee5514ec45217ba08e4d68ba6aa31",
+   "bytes": 20323715,
+   "megabytes": 19.38,
    "note": "the portable review package for Executive use: three candidates, standard profile, two passes"
   }
  ],

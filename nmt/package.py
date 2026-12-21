@@ -31,6 +31,7 @@ output.
 """
 import base64
 import hashlib
+import itertools
 import io
 import json
 import pathlib
@@ -106,7 +107,15 @@ def _to_mp3(data):
 
 
 def _audio_for(revision, loops, profile, mute=()):
-    """One rendered audio asset, with its provenance."""
+    """One rendered audio asset, with its provenance.
+
+    An isolated channel is rendered for ONE pass even when the mixes carry
+    two. Isolation is for hearing a voice, not for hearing the loop seam --
+    the seam needs the mix, where the other voices are -- and a second pass of
+    every channel would double the part of the package that grows fastest.
+    This is stated in the package rather than left for someone to discover
+    from the durations.
+    """
     render, info = produce.render(pathlib.Path(revision.source), loops=loops,
                                  mute=tuple(mute))
     wav = _wav_bytes(render)
@@ -138,6 +147,41 @@ def _audio_for(revision, loops, profile, mute=()):
     }
 
 
+def _roll(revision):
+    """Every note, as the piano roll needs it: frames, pitch, position.
+
+    Small -- a 32-bar arrangement is about 290 notes -- and it is what lets
+    the package highlight a CHANGED NOTE rather than only a changed bar.
+    """
+    model = revision.model
+    lanes = {}
+    lowest, highest = 127, 0
+    for name, channel in model.channels.items():
+        notes = []
+        for moment in channel.moments:
+            if moment.kind != "note":
+                continue
+            frame = (moment.frame if moment.frame is not None
+                     else model.frame_of_bar(moment.bar, float(moment.beat)))
+            end = model.frame_of(moment.end_tick) if hasattr(
+                model, "frame_of") else None
+            notes.append({
+                "frame": frame,
+                "frames": max(1, (end - frame) if end else 1),
+                "midi": moment.midi,
+                "bar": moment.bar,
+                "beat": round(float(moment.beat), 3),
+                "instrument": moment.instrument,
+            })
+            if moment.midi is not None and moment.channel != "noise":
+                lowest = min(lowest, moment.midi)
+                highest = max(highest, moment.midi)
+        if notes:
+            lanes[name] = sorted(notes, key=lambda n: n["frame"])
+    return {"lanes": lanes, "lowest": lowest, "highest": max(highest, lowest),
+            "length_frames": revision.score.length_frames}
+
+
 def _revision_payload(revision, profile, loops, differences, alignment, side):
     from . import review as review_mod
     identities = revision.identities()
@@ -151,7 +195,7 @@ def _revision_payload(revision, profile, loops, differences, alignment, side):
                 continue
             mute = [c for c in playback.CHANNELS
                     if c != channel]
-            audio[channel] = _audio_for(revision, loops, profile, mute=mute)
+            audio[channel] = _audio_for(revision, 1, profile, mute=mute)
     payload = {
         "revision_id": revision.revision_id,
         "label": revision.label,
@@ -175,6 +219,7 @@ def _revision_payload(revision, profile, loops, differences, alignment, side):
                              for k, v in identities["dependencies"].items()},
         },
         "grid": grid,
+        "roll": _roll(revision),
         "audio": audio,
         "notes": (notes.to_dict() if notes is not None
                   else {"present": False, "source": how}),
@@ -211,42 +256,35 @@ def build(sources, profile=STANDARD, loops=2, title=None, group_id=None,
     started = time.time()
     group = revisions_mod.RevisionGroup.load(sources, group_id=group_id,
                                             title=title, labels=labels)
+    # EVERY UNIQUE PAIRING, not just each candidate against the first. With
+    # three candidates that is three comparisons rather than two, and the
+    # missing one -- Restoration A against Restoration B -- is the one that
+    # shows the musical revisions rather than the structural ones.
     pairs = []
-    revisions = []
-    first = group.revisions[0]
-    for index, revision in enumerate(group.revisions):
-        if index == 0:
-            continue
-        alignment = revisions_mod.align(first, revision,
+    for left, right in itertools.combinations(group.revisions, 2):
+        alignment = revisions_mod.align(left, right,
                                        mode=mode or revisions_mod.MUSICAL)
-        found, report = revisions_mod.differences(first, revision,
+        found, report = revisions_mod.differences(left, right,
                                                   alignment=alignment)
         pairs.append({
-            "a": first.revision_id,
-            "b": revision.revision_id,
+            "a": left.revision_id,
+            "b": right.revision_id,
+            "a_label": left.label,
+            "b_label": right.label,
             "alignment": alignment.to_dict(),
             "differences": [d.to_dict() for d in found],
             "totals": report["totals"],
             "source_modifications": report["source_modifications"],
             "note": report["note"],
         })
-    # Grids and audio are per revision; the first candidate's grid is marked
-    # against the first pair so a reader sees the same marks on both sides.
-    baseline = pairs[0] if pairs else {"differences": []}
-    baseline_found = [revisions_mod.MusicalDifference(**{
-        k: v for k, v in raw.items()
-        if k in {"category", "classification", "channel", "bar_a", "bar_b",
-                 "beat", "left", "right", "detail", "audible", "evidence",
-                 "site_a", "site_b"}})
-        for raw in baseline["differences"]]
-    baseline_alignment = revisions_mod.align(
-        first, group.revisions[1], mode=mode or revisions_mod.MUSICAL) \
-        if len(group.revisions) > 1 else None
-    for index, revision in enumerate(group.revisions):
-        revisions.append(_revision_payload(
-            revision, profile, loops,
-            baseline_found if index <= 1 else [],
-            baseline_alignment, side="a" if index == 0 else "b"))
+    # The grids carry NO difference marks: which bars are marked depends on
+    # which pair is selected, and the page recomputes them from the pair's own
+    # differences every time the selection changes. A mark baked in at build
+    # time would be the first pair's answer shown over every other pair.
+    revisions = []
+    for revision in group.revisions:
+        revisions.append(_revision_payload(revision, profile, loops, (),
+                                           None, side="a"))
     audio_bytes = sum(asset["bytes"] for row in revisions
                       for asset in row["audio"].values())
     return {
@@ -260,6 +298,7 @@ def build(sources, profile=STANDARD, loops=2, title=None, group_id=None,
         "loops": loops,
         "revisions": revisions,
         "pairs": pairs,
+        "pairings": len(pairs),
         "channel_roles": revisions_mod.channel_roles(
             group.revisions[0], group.revisions[1]),
         "audio_bytes": audio_bytes,
@@ -272,7 +311,10 @@ def build(sources, profile=STANDARD, loops=2, title=None, group_id=None,
         "isolation_note": (
             "Isolated channel renders do not sum to the full mix: the NES "
             "mixer is non-linear. The full mixes are the reference playback "
-            "and the isolated renders are an aid to hearing one voice."),
+            "and the isolated renders are an aid to hearing one voice. Each "
+            "isolated channel is rendered for ONE pass even where the mixes "
+            "carry more, because isolation is for hearing a voice and the "
+            "loop seam needs the mix."),
         "audio_disclosure": (
             "HMP-AUDIO-002 remains open: a composition whose noise channel "
             "rests on its first row renders silent through this backend. "
@@ -331,6 +373,20 @@ PAGE = """<!DOCTYPE html>
  .auth-inferred{color:var(--ink)}
  .auth-ambiguous{color:var(--noi)}
  .auth-unavailable{color:var(--dim)}
+ .roll{background:#0f1116;border:1px solid var(--line);border-radius:6px;
+   padding:8px;margin:8px 0;position:relative}
+ .lane{position:relative;height:40px;margin-bottom:4px}
+ .lane .name{position:absolute;left:0;top:11px;width:74px;color:var(--dim);
+   font-size:11px}
+ .lane .bars{position:absolute;left:80px;right:0;top:0;bottom:0;
+   background:#131620;border-radius:3px}
+ .n{position:absolute;height:7px;border-radius:2px;top:50%;
+    transform:translateY(-50%)}
+ .n.changed{height:13px;outline:2px solid var(--noi);z-index:3}
+ .playhead{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;
+   box-shadow:0 0 6px 2px rgba(255,255,255,.5);border-radius:2px;z-index:4;
+   pointer-events:none;display:none}
+ .diffrow.on{background:#232a36}
  .badge{display:inline-block;border-radius:3px;padding:1px 6px;
    font-weight:600;font-size:12px}
  .badge.a{background:var(--p1);color:#10131a}
@@ -365,7 +421,8 @@ var SWITCH_RAMP = 0.012;
 var state = {ctx:null, buffers:{}, sources:{}, gains:{}, active:'a',
              playing:false, offset:0, startedAt:0, raf:0, prepared:false,
              a:0, b:1, channel:'mix', limit:null, sequence:null,
-             blind:null, notes:[], switchMode:'immediate'};
+             blind:null, notes:[], switchMode:'immediate',
+             difference:-1};
 
 function el(tag, text, cls){
   var node = document.createElement(tag);
@@ -558,7 +615,9 @@ function advance(token){
 
 function barAt(seconds, side){
   var revision = rev(sideIndex(side || state.active));
-  var frame = seconds * FPS;
+  // A position read in the scheduling margin is slightly negative; the bar
+  // asked for is still the first one.
+  var frame = Math.max(0, seconds) * FPS;
   var found = null;
   for(var i = 0; i < revision.grid.cells.length; i++){
     if(revision.grid.cells[i].first_frame <= frame)
@@ -592,6 +651,23 @@ function paintPosition(){
     for(var i = 0; i < cells.length; i++){
       cells[i].classList.toggle('here',
         parseInt(cells[i].getAttribute('data-bar'), 10) === here);
+    }
+    // The roll's cursor, on the same clock as the grid's highlight.
+    var revision = rev(sideIndex(side));
+    var length = revision.roll.length_frames || 1;
+    var frame = seconds * FPS;
+    var folded = frame;
+    if(frame >= length){
+      var loopCell = revision.grid.cells[(revision.loop_bar || 1) - 1];
+      var loopAt = loopCell ? loopCell.first_frame : 0;
+      var span = Math.max(1, length - loopAt);
+      folded = loopAt + ((frame - length) % span);
+    }
+    var heads = document.querySelectorAll('[data-head="'+side+'"]');
+    for(var j = 0; j < heads.length; j++){
+      heads[j].style.display = 'block';
+      heads[j].style.left = Math.max(0, Math.min(100,
+        100 * folded / length)) + '%';
     }
   });
 }
@@ -656,6 +732,7 @@ function drawTransport(){
   }
   var row = el('div', null, 'row');
   var play = el('button', state.playing ? '\u23f8 Pause' : '\u25b6 Play');
+  play.id = 'playpause';
   play.onclick = function(){ state.playing ? pause() : start(state.offset); };
   row.appendChild(play);
   var stopButton = el('button', '\u25a0 Stop');
@@ -704,9 +781,104 @@ function drawTransport(){
 }
 </script>
 <script>
+// WHICH BARS ARE MARKED DEPENDS ON WHICH PAIR IS SELECTED. The grids carry no
+// marks of their own; these two functions derive them from the selected
+// pair's differences every time the selection changes, so switching the pair
+// moves the marks with it.
+function markedBars(side){
+  var pair = pairFor();
+  var marks = {};
+  if(!pair) return marks;
+  var forward = pair.a === rev(sideIndex('a')).revision_id;
+  var mine = (side === 'a') === forward ? 'bar_a' : 'bar_b';
+  pair.differences.forEach(function(difference){
+    var bar = difference[mine];
+    if(bar == null) return;
+    var entry = marks[bar] || (marks[bar] = {count: 0, audible: 0,
+                                            categories: {}, channels: {},
+                                            notes: []});
+    entry.count += 1;
+    if(difference.audible) entry.audible += 1;
+    entry.categories[difference.category] = true;
+    if(difference.channel) entry.channels[difference.channel] = true;
+    entry.notes.push(difference);
+  });
+  return marks;
+}
+
+function changedNotes(side){
+  // Keyed channel|bar|beat for every note the selected pair reports, so the
+  // roll can outline the note that changed rather than the bar it sits in.
+  var pair = pairFor();
+  var keys = {};
+  if(!pair) return keys;
+  var forward = pair.a === rev(sideIndex('a')).revision_id;
+  var mine = (side === 'a') === forward ? 'bar_a' : 'bar_b';
+  pair.differences.forEach(function(difference){
+    if(!difference.channel || difference[mine] == null) return;
+    keys[difference.channel + '|' + difference[mine] + '|' +
+         (difference.beat == null ? '*' : difference.beat)] = difference;
+    keys[difference.channel + '|' + difference[mine] + '|*'] = difference;
+  });
+  return keys;
+}
+
+function drawRoll(side){
+  var revision = rev(sideIndex(side));
+  var roll = revision.roll;
+  var marks = changedNotes(side);
+  var wrap = el('div', null, 'roll');
+  var length = roll.length_frames || 1;
+  var lanes = ['pulse1','pulse2','triangle','noise'];
+  lanes.forEach(function(channel){
+    var notes = roll.lanes[channel];
+    if(!notes) return;
+    var lane = el('div', null, 'lane');
+    lane.appendChild(el('div', channel === 'pulse1' ? 'Pulse 1'
+      : channel === 'pulse2' ? 'Pulse 2'
+      : channel === 'triangle' ? 'Triangle' : 'Noise', 'name'));
+    var bars = el('div', null, 'bars');
+    var lowest = roll.lowest, highest = roll.highest;
+    notes.forEach(function(note){
+      var box = el('div', null, 'n');
+      box.style.left = (100 * note.frame / length) + '%';
+      box.style.width = Math.max(0.25, 100 * note.frames / length) + '%';
+      box.style.background = channel === 'pulse1' ? 'var(--p1)'
+        : channel === 'pulse2' ? 'var(--p2)'
+        : channel === 'triangle' ? 'var(--tri)' : 'var(--noi)';
+      if(channel === 'noise'){ box.style.top = '50%'; }
+      else if(highest > lowest){
+        box.style.top = (7 + 26 * (1 - (note.midi - lowest) /
+                                   (highest - lowest))) + 'px';
+        box.style.transform = 'none';
+      }
+      var key = channel + '|' + note.bar + '|' + note.beat;
+      var hit = marks[key] || marks[channel + '|' + note.bar + '|*'];
+      if(hit){
+        box.classList.add('changed');
+        box.title = 'bar ' + note.bar + ' beat ' + note.beat + ': ' +
+          hit.category + ' \u2014 ' + hit.left + ' \u2192 ' + hit.right;
+      } else {
+        box.title = 'bar ' + note.bar + ' beat ' + note.beat +
+          (note.midi != null ? ' \u00b7 MIDI ' + note.midi : '');
+      }
+      bars.appendChild(box);
+    });
+    var head = el('div', null, 'playhead');
+    head.setAttribute('data-head', side);
+    bars.appendChild(head);
+    lane.appendChild(bars);
+    wrap.appendChild(lane);
+  });
+  wrap.appendChild(el('div', 'changed notes are outlined; the line follows '
+    + 'what is playing', 'tag'));
+  return wrap;
+}
+
 function drawGrid(side){
   var revision = rev(sideIndex(side));
   var wrap = el('div');
+  var marks = markedBars(side);
   var groups = [];
   var current = null;
   revision.grid.cells.forEach(function(cell){
@@ -724,18 +896,22 @@ function drawGrid(side){
       (group.section ? ' \u00b7 section ' + group.section : ''), 'tag'));
     var grid = el('div', null, 'bargrid');
     group.cells.forEach(function(cell){
+      var mark = marks[cell.bar];
       var button = el('button', null, 'barcell' +
-        (cell.difference ? ' diff' : '') +
-        (cell.difference_audible ? ' diffaudible' : ''));
+        (mark ? ' diff' : '') + (mark && mark.audible ? ' diffaudible' : ''));
       button.setAttribute('data-side', side);
       button.setAttribute('data-bar', String(cell.bar));
       button.appendChild(el('span', (cell.bar < 10 ? '0' : '') + cell.bar +
-        (cell.difference ? ' \u25c6' : ''), 'bn'));
+        (mark ? ' \u25c6' : ''), 'bn'));
       button.appendChild(el('span', cell.chord || '\u2014',
         'auth-' + cell.authority));
       button.title = 'bar ' + cell.bar + ', ' + cell.membership + ', ' +
         (cell.chord ? cell.chord + ' (' + cell.authority + ')'
-                    : 'no chord reading');
+                    : 'no chord reading') +
+        (mark ? String.fromCharCode(10) + mark.notes.map(function(d){
+          return d.category + ': ' + d.left + ' \u2192 ' + d.right +
+            (d.channel ? ' (' + d.channel + ')' : ''); }).join(
+              String.fromCharCode(10)) : '');
       button.onclick = function(){
         switchTo(side, 'immediate');
         start(frameOfBar(side, cell.bar) / FPS);
@@ -747,6 +923,54 @@ function drawGrid(side){
   return wrap;
 }
 
+function audibleDifferences(){
+  var pair = pairFor();
+  return pair ? pair.differences.filter(function(d){ return d.audible; }) : [];
+}
+
+function goToDifference(index){
+  var rows = audibleDifferences();
+  if(!rows.length) return;
+  state.difference = ((index % rows.length) + rows.length) % rows.length;
+  var difference = rows[state.difference];
+  var forward = pairFor().a === rev(state.a).revision_id;
+  var barA = forward ? difference.bar_a : difference.bar_b;
+  var barB = forward ? difference.bar_b : difference.bar_a;
+  var side = barA != null ? 'a' : 'b';
+  var bar = barA != null ? barA : barB;
+  var others = document.querySelectorAll('.diffrow');
+  for(var i = 0; i < others.length; i++){
+    others[i].classList.toggle('on',
+      parseInt(others[i].getAttribute('data-diff'), 10) === state.difference);
+  }
+  if(bar != null){
+    switchTo(side, 'immediate');
+    start(frameOfBar(side, bar) / FPS);
+  }
+}
+
+function hearDifference(difference){
+  var forward = pairFor().a === rev(state.a).revision_id;
+  var barA = forward ? difference.bar_a : difference.bar_b;
+  var barB = forward ? difference.bar_b : difference.bar_a;
+  var revisionA = rev(state.a), revisionB = rev(state.b);
+  var pre = 2 * (60 / (revisionA.tempo_bpm || 120));
+  var steps = [];
+  if(barA != null){
+    var startA = frameOfBar('a', barA) / FPS;
+    var nextA = frameOfBar('a', Math.min(barA + 1, revisionA.bars)) / FPS;
+    steps.push({side: 'a', from: Math.max(0, startA - pre),
+                to: nextA + pre});
+  }
+  if(barB != null){
+    var startB = frameOfBar('b', barB) / FPS;
+    var nextB = frameOfBar('b', Math.min(barB + 1, revisionB.bars)) / FPS;
+    steps.push({side: 'b', from: Math.max(0, startB - pre),
+                to: nextB + pre});
+  }
+  if(steps.length) audition(steps, 0.4);
+}
+
 function drawDifferences(){
   var pair = pairFor();
   var wrap = el('div');
@@ -755,47 +979,58 @@ function drawDifferences(){
       + 'was built: the comparison is against the first candidate.', 'tag'));
     return wrap;
   }
-  var rows = pair.differences.filter(function(d){ return d.audible; });
+  var rows = audibleDifferences();
   if(!rows.length){
     wrap.appendChild(el('p', 'No audible musical differences at this '
       + 'alignment.', 'ok'));
     return wrap;
   }
+  var nav = el('div', null, 'row');
+  var previous = el('button', '\u25c0 previous difference');
+  previous.id = 'prevdiff';
+  previous.onclick = function(){ goToDifference(state.difference - 1); };
+  var next = el('button', 'next difference \u25b6');
+  next.id = 'nextdiff';
+  next.onclick = function(){ goToDifference(state.difference + 1); };
+  nav.appendChild(previous);
+  nav.appendChild(next);
+  nav.appendChild(el('span', rows.length + ' audible difference(s) between '
+    + labelFor('a') + ' and ' + labelFor('b') + ' \u00b7 keys , and .',
+    'tag'));
+  wrap.appendChild(nav);
   var table = el('table');
   var head = el('tr');
-  ['Location','Channel','Category','A','B',''].forEach(function(name){
+  ['Location','Channel','Category',
+   (state.blind ? 'Version 1' : labelFor('a')),
+   (state.blind ? 'Version 2' : labelFor('b')), ''].forEach(function(name){
     head.appendChild(el('th', name));
   });
   table.appendChild(head);
-  rows.forEach(function(difference){
-    var tr = el('tr');
-    [difference.where, difference.channel || '\u2014', difference.category,
-     difference.left, difference.right].forEach(function(value){
+  var forward = pair.a === rev(state.a).revision_id;
+  rows.forEach(function(difference, index){
+    var tr = el('tr', null, 'diffrow' +
+      (index === state.difference ? ' on' : ''));
+    tr.setAttribute('data-diff', String(index));
+    var barA = forward ? difference.bar_a : difference.bar_b;
+    var barB = forward ? difference.bar_b : difference.bar_a;
+    var where = (barA != null && barB != null && barA !== barB)
+      ? ('bar ' + barA + ' / ' + barB)
+      : ('bar ' + (barA != null ? barA : barB));
+    if(difference.beat != null) where += ' beat ' + difference.beat;
+    // THE NOTES THEMSELVES, both ways round. `left` and `right` are stated
+    // for the pair as it was computed; when the selection is reversed the
+    // columns are swapped so that the column headed with a candidate's label
+    // always holds that candidate's note.
+    var leftValue = forward ? difference.left : difference.right;
+    var rightValue = forward ? difference.right : difference.left;
+    [where, difference.channel || '\u2014', difference.category,
+     leftValue + '', rightValue + ''].forEach(function(value){
       tr.appendChild(el('td', value));
     });
     var cell = el('td');
     var button = el('button', 'Hear it');
-    button.onclick = function(){
-      var bar = difference.bar_a != null ? difference.bar_a
-                                         : difference.bar_b;
-      var side = difference.bar_a != null ? 'a' : 'b';
-      var beats = 2;
-      var revisionA = rev(state.a), revisionB = rev(state.b);
-      var secondsPerBeat = 60 / (revisionA.tempo_bpm || 120);
-      var pre = beats * secondsPerBeat;
-      var barA = difference.bar_a != null ? difference.bar_a : bar;
-      var barB = difference.bar_b != null ? difference.bar_b : bar;
-      var lengthA = (frameOfBar('a', Math.min(barA + 1, revisionA.bars)) -
-                     frameOfBar('a', barA)) / FPS;
-      var lengthB = (frameOfBar('b', Math.min(barB + 1, revisionB.bars)) -
-                     frameOfBar('b', barB)) / FPS;
-      audition([
-        {side:'a', from: Math.max(0, frameOfBar('a', barA)/FPS - pre),
-         to: frameOfBar('a', barA)/FPS + lengthA + pre},
-        {side:'b', from: Math.max(0, frameOfBar('b', barB)/FPS - pre),
-         to: frameOfBar('b', barB)/FPS + lengthB + pre}
-      ], 0.4);
-    };
+    button.onclick = function(){ state.difference = index;
+                                 hearDifference(difference); };
     cell.appendChild(button);
     tr.appendChild(cell);
     table.appendChild(tr);
@@ -1096,6 +1331,7 @@ function draw(){
                                           revision.source_name)));
     work.appendChild(heading);
     work.appendChild(drawGrid(side));
+    work.appendChild(drawRoll(side));
   });
   work.appendChild(el('p', rev(state.a).grid.note, 'tag'));
   work.appendChild(el('h2', 'Musical differences'));
@@ -1119,11 +1355,41 @@ window.nmtPackage = function(){
           blind: state.blind ? {enabled: true, revealed: state.blind.revealed,
                                 choice: state.blind.choice} : {enabled: false},
           observations: state.notes.length,
+          pairings: DATA.pairs.length,
+          pair: (function(){ var p = pairFor();
+            return p ? {a: p.a, b: p.b,
+                        audible: p.differences.filter(function(d){
+                          return d.audible; }).length,
+                        shift: p.alignment.shift_bars} : null; })(),
+          difference: state.difference,
+          markedBars: Object.keys(markedBars('a')).length,
+          changedNotes: document.querySelectorAll('.n.changed').length,
+          heads: document.querySelectorAll('.playhead').length,
           liveSources: ['a','b'].filter(function(k){
             return !!state.sources[k]; }).length,
           gains: state.gains.a ? {a: state.gains.a.gain.value,
                                   b: state.gains.b.gain.value} : null};
 };
+
+// Keys, ignored while typing (section B.3's rule, which applies here too).
+window.addEventListener('keydown', function(event){
+  var typing = function(node){
+    var tag = (node && node.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'select' || tag === 'textarea' ||
+           (node && node.isContentEditable);
+  };
+  if(typing(event.target) || typing(document.activeElement)) return;
+  if(event.metaKey || event.ctrlKey || event.altKey) return;
+  var key = event.key.toLowerCase();
+  if(key === ' '){ event.preventDefault();
+                   state.playing ? pause() : start(state.offset); }
+  else if(key === 'x'){ switchTo(null, state.switchMode); }
+  else if(key === 'a'){ switchTo('a', 'immediate'); }
+  else if(key === 'b'){ switchTo('b', 'immediate'); }
+  else if(key === 's'){ stop(); }
+  else if(key === ','){ goToDifference(state.difference - 1); }
+  else if(key === '.'){ goToDifference(state.difference + 1); }
+});
 
 window.addEventListener('beforeunload', function(){ teardown(); });
 draw();

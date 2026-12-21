@@ -645,6 +645,130 @@ def rc28():
                         in failures))
 
 
+
+def rc31():
+    """Reversing A and B reverses the reported differences.
+
+    A comparison that is not symmetric is a comparison that has an opinion
+    about which candidate is "the original", and nothing in this system is
+    entitled to one. Every difference must mirror: the notes swap sides, an
+    addition becomes a removal, and a shift of +4 becomes -4.
+    """
+    a = _load("rc_base")
+    b = _load("rc08_repeated")
+    forward, forward_report = R.differences(a, b, mode=R.ABSOLUTE)
+    reverse, reverse_report = R.differences(b, a, mode=R.ABSOLUTE)
+    mirror = {R.ADDED_NOTE: R.REMOVED_NOTE, R.REMOVED_NOTE: R.ADDED_NOTE}
+    expected = sorted((mirror.get(d.category, d.category), d.bar_b, d.bar_a,
+                       d.channel, d.right, d.left)
+                      for d in forward if d.audible)
+    found = sorted((d.category, d.bar_a, d.bar_b, d.channel, d.left, d.right)
+                   for d in reverse if d.audible)
+    # and the structural pair, where an alignment shift must negate
+    first = R.Revision.load((MUSIC / "mus001_01_periodI.nmt").as_posix())
+    second = R.Revision.load(
+        (MUSIC / "mus001_01_periodI_intro_candidate.nmt").as_posix())
+    one = R.align(first, second)
+    other = R.align(second, first)
+    negated = (one.shift_bars == -other.shift_bars
+               and one.only_in_a == other.only_in_b
+               and one.only_in_b == other.only_in_a)
+    return (expected == found and negated
+            and len([d for d in forward if d.audible])
+            == len([d for d in reverse if d.audible]),
+            "%d audible difference(s) each way, every one mirrored (notes "
+            "swapped, additions becoming removals); the structural pair "
+            "aligns at %+d one way and %+d the other, with the unpaired bar "
+            "lists exchanged"
+            % (len([d for d in forward if d.audible]), one.shift_bars,
+               other.shift_bars))
+
+
+def rc32():
+    """A package compares EVERY unique pairing, not each against the first."""
+    from nmt import package as package_mod
+    sources = [(FIXTURES / name).as_posix() for name in
+               ("rc_base.nmt", "rc02_pitch.nmt", "rc08_repeated.nmt")]
+    data = package_mod.build(sources, profile=package_mod.STANDARD, loops=1,
+                             labels=["One", "Two", "Three"])
+    ids = [r["revision_id"] for r in data["revisions"]]
+    pairs = {(p["a"], p["b"]) for p in data["pairs"]}
+    import itertools
+    wanted = set(itertools.combinations(ids, 2))
+    # and each pairing must carry its OWN differences
+    counts = {(p["a"], p["b"]): len([d for d in p["differences"]
+                                     if d["audible"]])
+              for p in data["pairs"]}
+    return (pairs == wanted and len(pairs) == 3 and len(set(counts.values()))
+            > 1,
+            "three candidates produce %d pairing(s) -- %s -- each with its "
+            "own differences (%s)"
+            % (len(pairs),
+               ", ".join("%s/%s" % (a.split("_")[0], b.split("_")[0])
+                         for a, b in sorted(pairs)),
+               ", ".join(str(v) for v in counts.values())))
+
+
+def rc33():
+    """The grid carries no baked difference marks.
+
+    A mark computed at build time is the first pair's answer, shown over every
+    other pair. The page derives them from whichever pair is selected.
+    """
+    from nmt import package as package_mod
+    data = package_mod.build(
+        [(FIXTURES / "rc_base.nmt").as_posix(),
+         (FIXTURES / "rc08_repeated.nmt").as_posix()],
+        profile=package_mod.STANDARD, loops=1)
+    baked = [cell["bar"] for row in data["revisions"]
+             for cell in row["grid"]["cells"] if cell["difference"]]
+    html = package_mod.render_html(data)
+    derives = ("function markedBars(" in html
+               and "function changedNotes(" in html)
+    rolls = all(row["roll"]["lanes"] for row in data["revisions"])
+    return (not baked and derives and rolls,
+            "no cell arrives marked; the page derives marks and changed notes "
+            "from the selected pair, and every candidate carries its own note "
+            "data for the roll (%s)"
+            % ", ".join("%s: %d notes" % (name, sum(
+                len(v) for v in row["roll"]["lanes"].values()))
+                for name, row in zip(["A", "B"], data["revisions"])))
+
+
+def rc34():
+    """Isolated channel renders are present and are their own audio."""
+    from nmt import package as package_mod
+    data = package_mod.build(
+        [(FIXTURES / "rc_base.nmt").as_posix(),
+         (FIXTURES / "rc08_repeated.nmt").as_posix()],
+        profile=package_mod.DETAILED, loops=2)
+    digests, lengths = {}, {}
+    for row in data["revisions"]:
+        for name, asset in row["audio"].items():
+            digests.setdefault(name, set()).add(asset["sha256"])
+            lengths[name] = asset["seconds"]
+    channels = sorted(k for k in digests if k != "mix")
+    # The MIX must differ between the candidates, and so must the channel the
+    # edit is in. A channel the edit did not touch renders identically in both
+    # -- that is correct, and an assertion that every asset differs would be
+    # asserting that identical music renders differently.
+    mixes_differ = len(digests["mix"]) == 2
+    some_channel_differs = any(len(digests[c]) == 2 for c in channels)
+    # and no isolated render may be the mix
+    within = all(asset["sha256"] != row["audio"]["mix"]["sha256"]
+                 for row in data["revisions"]
+                 for name, asset in row["audio"].items() if name != "mix")
+    shorter = all(lengths[c] < lengths["mix"] for c in channels)
+    return (channels and mixes_differ and some_channel_differs and within
+            and shorter and "ONE pass" in data["isolation_note"],
+            "each candidate embeds %s beside its mix; the mixes differ, the "
+            "edited channel differs, no isolated render is the mix, and an "
+            "isolated channel runs %.1f s against the mix's %.1f s -- one "
+            "pass, as the package states (a channel the edit did not touch "
+            "renders identically in both, which is correct)"
+            % (", ".join(channels), lengths[channels[0]], lengths["mix"]))
+
+
 CONTROLS = [
     ("RC-01", "identical compositions report no musical differences",
      "accept", rc01),
@@ -681,6 +805,12 @@ CONTROLS = [
      rc27),
     ("RC-28", "an export failure preserves the session", "detect", rc28),
     ("RC-29", "comparison consumes no NES runtime resources", "accept", rc29),
+    ("RC-31", "reversing A and B reverses the differences", "accept", rc31),
+    ("RC-32", "a package compares every unique pairing", "detect", rc32),
+    ("RC-33", "difference marks are derived per pair, not baked", "accept",
+     rc33),
+    ("RC-34", "isolated channel renders are present and distinct", "detect",
+     rc34),
     ("RC-30", "original source preservation is maintained", "accept", rc30),
 ]
 

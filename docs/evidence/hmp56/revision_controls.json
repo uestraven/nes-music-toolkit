@@ -1,6 +1,6 @@
 {
-  "controls": 25,
-  "discriminating": 25,
+  "controls": 29,
+  "discriminating": 29,
   "failed": 0,
   "results": [
     {
@@ -134,7 +134,7 @@
       "description": "a portable package references nothing outside itself",
       "expectation": "accept",
       "verdict": "DISCRIMINATING",
-      "detail": "0.24 MB of HTML with no external reference and no runtime fetch of any kind; the audio is decoded from base64 inside the page"
+      "detail": "0.25 MB of HTML with no external reference and no runtime fetch of any kind; the audio is decoded from base64 inside the page"
     },
     {
       "id": "RC-25",
@@ -170,6 +170,34 @@
       "expectation": "accept",
       "verdict": "DISCRIMINATING",
       "detail": "both candidates emit byte-identical data after a full comparison (1444 and 1435 bytes); the comparison adds 0 bytes of PRG, CHR, RAM or zero page and 0 runtime cycles"
+    },
+    {
+      "id": "RC-31",
+      "description": "reversing A and B reverses the differences",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "2 audible difference(s) each way, every one mirrored (notes swapped, additions becoming removals); the structural pair aligns at +4 one way and -4 the other, with the unpaired bar lists exchanged"
+    },
+    {
+      "id": "RC-32",
+      "description": "a package compares every unique pairing",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "three candidates produce 3 pairing(s) -- rc02/rc08, rc/rc02, rc/rc08 -- each with its own differences (2, 2, 4)"
+    },
+    {
+      "id": "RC-33",
+      "description": "difference marks are derived per pair, not baked",
+      "expectation": "accept",
+      "verdict": "DISCRIMINATING",
+      "detail": "no cell arrives marked; the page derives marks and changed notes from the selected pair, and every candidate carries its own note data for the roll (A: 12 notes, B: 12 notes)"
+    },
+    {
+      "id": "RC-34",
+      "description": "isolated channel renders are present and distinct",
+      "expectation": "detect",
+      "verdict": "DISCRIMINATING",
+      "detail": "each candidate embeds pulse1, triangle beside its mix; the mixes differ, the edited channel differs, no isolated render is the mix, and an isolated channel runs 6.0 s against the mix's 12.0 s -- one pass, as the package states (a channel the edit did not touch renders identically in both, which is correct)"
     },
     {
       "id": "RC-30",

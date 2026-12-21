@@ -1,0 +1,4 @@
+BR-41   VERIFIED  every candidate pairing loads and redraws its marks 3 pairing(s) embedded; each selection reported its own differences and redrew its own 
+BR-42   VERIFIED  the piano roll outlines changed notes and follows playback 37 of 825 note(s) outlined across 8 lane(s); a tooltip reads 'bar 8 beat 1: changed pi
+BR-43   VERIFIED  previous and next difference navigate          the button stepped to difference 0 (bar 2, row highlighted, playing) then 1; a keypres
+BR-44   VERIFIED  a channel can be isolated inside the package   the package offers mix, pulse1, pulse2, triangle, noise; the triangle plays in both ca

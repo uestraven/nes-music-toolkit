@@ -581,7 +581,12 @@ class ControlSets(unittest.TestCase):
         ids = [c[0] for c in browser_controls.CONTROLS]
         self.assertEqual(ids[:20], ["BR-%02d" % n for n in range(1, 21)],
                          "the HMP-5.5 browser controls stay first and intact")
-        self.assertEqual(ids[20:], ["BR-%02d" % n for n in range(21, 41)])
+        # A prefix again, for the reason HMP-5.5-R2 learned: a correction may
+        # add controls but may not drop one. BR-41 onward cover the corrected
+        # package -- every pairing, the roll, the navigation, the isolation.
+        self.assertEqual(ids[20:40], ["BR-%02d" % n for n in range(21, 41)])
+        self.assertEqual(ids[40:], ["BR-%02d" % n for n in range(41, 45)])
+        self.assertEqual(len(ids), len(set(ids)))
 
 
 if __name__ == "__main__":
