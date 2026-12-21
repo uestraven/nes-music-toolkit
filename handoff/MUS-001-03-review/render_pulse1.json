@@ -1,0 +1,18 @@
+{
+  "backend": "game-music-emu",
+  "provenance": "EMULATOR-RENDERED",
+  "source": "/local/home/paulcoh/workplace/nes-music-engine/nes-music-toolkit/build/audition/445d5167a4a35bff/mus001_03_periodIII.nsf",
+  "sample_rate": 44100,
+  "channels": 2,
+  "frames": 3005610,
+  "seconds": 68.1544,
+  "peak_amplitude": 6796,
+  "notes": [
+    "muted in the emulator, not recompiled: dmc, noise, pulse2, triangle",
+    "built from music/mus001_03_periodIII.nmt; playback artifact reused from cache"
+  ],
+  "cache": {
+    "reused": true,
+    "key": "445d5167a4a35bff98ac8a944e388137d97481d76af313239271f52c3ab754af"
+  }
+}

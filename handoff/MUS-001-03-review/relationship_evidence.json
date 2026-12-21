@@ -1,0 +1,684 @@
+{
+  "asset": "mus-001-03",
+  "checks": [
+    {
+      "check": "periodI-bars5-8-equal-periodII-bars1-4",
+      "detail": "the four-bar theme is literally the same melody in both approved arrangements",
+      "result": "PASS"
+    },
+    {
+      "check": "parallel-minor-transformation-degrees-3-and-6-only",
+      "detail": [
+        {
+          "expected_after_flattening": [
+            [
+              "D#5",
+              1.0,
+              72
+            ],
+            [
+              "D5",
+              2.5,
+              24
+            ],
+            [
+              "C5",
+              3.0,
+              48
+            ],
+            [
+              "G#4",
+              4.0,
+              48
+            ]
+          ],
+          "identical": true,
+          "period_III_actual": [
+            [
+              "D#5",
+              1.0,
+              72
+            ],
+            [
+              "D5",
+              2.5,
+              24
+            ],
+            [
+              "C5",
+              3.0,
+              48
+            ],
+            [
+              "G#4",
+              4.0,
+              48
+            ]
+          ],
+          "period_III_bar": 5,
+          "period_II_bar": 1
+        },
+        {
+          "expected_after_flattening": [
+            [
+              "B4",
+              1.0,
+              72
+            ],
+            [
+              "C5",
+              2.5,
+              24
+            ],
+            [
+              "D5",
+              3.0,
+              48
+            ],
+            [
+              "D#5",
+              4.0,
+              48
+            ]
+          ],
+          "identical": false,
+          "period_III_actual": [
+            [
+              "B4",
+              1.0,
+              72
+            ],
+            [
+              "C5",
+              2.5,
+              24
+            ],
+            [
+              "D5",
+              3.0,
+              48
+            ]
+          ],
+          "period_III_bar": 6,
+          "period_II_bar": 2
+        },
+        {
+          "expected_after_flattening": [
+            [
+              "G5",
+              1.0,
+              72
+            ],
+            [
+              "F5",
+              2.5,
+              24
+            ],
+            [
+              "D#5",
+              3.0,
+              48
+            ],
+            [
+              "D5",
+              4.0,
+              48
+            ]
+          ],
+          "identical": true,
+          "period_III_actual": [
+            [
+              "G5",
+              1.0,
+              72
+            ],
+            [
+              "F5",
+              2.5,
+              24
+            ],
+            [
+              "D#5",
+              3.0,
+              48
+            ],
+            [
+              "D5",
+              4.0,
+              48
+            ]
+          ],
+          "period_III_bar": 7,
+          "period_II_bar": 3
+        },
+        {
+          "expected_after_flattening": [
+            [
+              "C5",
+              1.0,
+              72
+            ],
+            [
+              "B4",
+              2.5,
+              24
+            ],
+            [
+              "G#4",
+              3.0,
+              96
+            ]
+          ],
+          "identical": true,
+          "period_III_actual": [
+            [
+              "C5",
+              1.0,
+              72
+            ],
+            [
+              "B4",
+              2.5,
+              24
+            ],
+            [
+              "G#4",
+              3.0,
+              96
+            ]
+          ],
+          "period_III_bar": 8,
+          "period_II_bar": 4
+        }
+      ],
+      "result": "FINDING"
+    },
+    {
+      "check": "motif-degrees",
+      "detail": {
+        "period_I  bar 5  (C major)": [
+          [
+            "E5",
+            1.0,
+            72
+          ],
+          [
+            "D5",
+            2.5,
+            24
+          ],
+          [
+            "C5",
+            3.0,
+            48
+          ],
+          [
+            "A4",
+            4.0,
+            48
+          ]
+        ],
+        "period_II bar 1  (C major)": [
+          [
+            "E5",
+            1.0,
+            72
+          ],
+          [
+            "D5",
+            2.5,
+            24
+          ],
+          [
+            "C5",
+            3.0,
+            48
+          ],
+          [
+            "A4",
+            4.0,
+            48
+          ]
+        ],
+        "period_III bar 5 (C minor)": [
+          [
+            "D#5",
+            1.0,
+            72
+          ],
+          [
+            "D5",
+            2.5,
+            24
+          ],
+          [
+            "C5",
+            3.0,
+            48
+          ],
+          [
+            "G#4",
+            4.0,
+            48
+          ]
+        ],
+        "period_III bars 1-2, augmented": {
+          "bar 1": [
+            [
+              "D#5",
+              1.0,
+              144
+            ],
+            [
+              "D5",
+              4.0,
+              48
+            ]
+          ],
+          "bar 2": [
+            [
+              "C5",
+              1.0,
+              96
+            ],
+            [
+              "G#4",
+              3.0,
+              96
+            ]
+          ]
+        },
+        "period_III bars 13-14, fragmented across bar 15": {
+          "bar 13": [
+            [
+              "D#5",
+              1.0,
+              72
+            ],
+            [
+              "D5",
+              2.5,
+              24
+            ]
+          ],
+          "bar 14": [
+            [
+              "C5",
+              3.0,
+              48
+            ],
+            [
+              "G#4",
+              4.0,
+              48
+            ]
+          ],
+          "bar 15": "silent"
+        }
+      },
+      "result": "PASS"
+    },
+    {
+      "check": "periodIII-bars5-8-are-candidateB-note-for-note",
+      "detail": {
+        "against candidate B bars 1-4": {
+          "5 <- candB 1": true,
+          "6 <- candB 2": false,
+          "7 <- candB 3": true,
+          "8 <- candB 4": true
+        },
+        "against candidate B bars 5-8 (the varied repeat)": {
+          "5 <- candB 5": true,
+          "6 <- candB 6": true,
+          "7 <- candB 7": false,
+          "8 <- candB 8": false
+        },
+        "candidate_B bar 2": [
+          [
+            "B4",
+            1.0,
+            72
+          ],
+          [
+            "C5",
+            2.5,
+            24
+          ],
+          [
+            "D5",
+            3.0,
+            48
+          ],
+          [
+            "D#5",
+            4.0,
+            48
+          ]
+        ],
+        "candidate_B bar 6": [
+          [
+            "B4",
+            1.0,
+            72
+          ],
+          [
+            "C5",
+            2.5,
+            24
+          ],
+          [
+            "D5",
+            3.0,
+            48
+          ]
+        ],
+        "period_III bar 6": [
+          [
+            "B4",
+            1.0,
+            72
+          ],
+          [
+            "C5",
+            2.5,
+            24
+          ],
+          [
+            "D5",
+            3.0,
+            48
+          ]
+        ],
+        "reading": "Period III bars 5, 7 and 8 are candidate B bars 1, 3 and 4 note for note. Bar 6 is candidate B's bar 6 -- its varied repeat, which omits the D#5 on beat 4 that bar 2 plays. Every note in Period III bars 5-8 is in the approved source at the same position in one of its two statements of the phrase, but the four bars are not a literal copy of bars 1-4."
+      },
+      "result": "FINDING"
+    },
+    {
+      "check": "noise-absent-from-period-III",
+      "detail": {
+        "music/mus001_02_periodII.nmt": [
+          "noise",
+          "pulse1",
+          "pulse2",
+          "triangle"
+        ],
+        "music/mus001_03_periodIII.nmt": [
+          "pulse1",
+          "pulse2",
+          "triangle"
+        ]
+      },
+      "result": "PASS"
+    }
+  ],
+  "findings": [
+    {
+      "check": "parallel-minor-transformation-degrees-3-and-6-only",
+      "detail": [
+        {
+          "expected_after_flattening": [
+            [
+              "D#5",
+              1.0,
+              72
+            ],
+            [
+              "D5",
+              2.5,
+              24
+            ],
+            [
+              "C5",
+              3.0,
+              48
+            ],
+            [
+              "G#4",
+              4.0,
+              48
+            ]
+          ],
+          "identical": true,
+          "period_III_actual": [
+            [
+              "D#5",
+              1.0,
+              72
+            ],
+            [
+              "D5",
+              2.5,
+              24
+            ],
+            [
+              "C5",
+              3.0,
+              48
+            ],
+            [
+              "G#4",
+              4.0,
+              48
+            ]
+          ],
+          "period_III_bar": 5,
+          "period_II_bar": 1
+        },
+        {
+          "expected_after_flattening": [
+            [
+              "B4",
+              1.0,
+              72
+            ],
+            [
+              "C5",
+              2.5,
+              24
+            ],
+            [
+              "D5",
+              3.0,
+              48
+            ],
+            [
+              "D#5",
+              4.0,
+              48
+            ]
+          ],
+          "identical": false,
+          "period_III_actual": [
+            [
+              "B4",
+              1.0,
+              72
+            ],
+            [
+              "C5",
+              2.5,
+              24
+            ],
+            [
+              "D5",
+              3.0,
+              48
+            ]
+          ],
+          "period_III_bar": 6,
+          "period_II_bar": 2
+        },
+        {
+          "expected_after_flattening": [
+            [
+              "G5",
+              1.0,
+              72
+            ],
+            [
+              "F5",
+              2.5,
+              24
+            ],
+            [
+              "D#5",
+              3.0,
+              48
+            ],
+            [
+              "D5",
+              4.0,
+              48
+            ]
+          ],
+          "identical": true,
+          "period_III_actual": [
+            [
+              "G5",
+              1.0,
+              72
+            ],
+            [
+              "F5",
+              2.5,
+              24
+            ],
+            [
+              "D#5",
+              3.0,
+              48
+            ],
+            [
+              "D5",
+              4.0,
+              48
+            ]
+          ],
+          "period_III_bar": 7,
+          "period_II_bar": 3
+        },
+        {
+          "expected_after_flattening": [
+            [
+              "C5",
+              1.0,
+              72
+            ],
+            [
+              "B4",
+              2.5,
+              24
+            ],
+            [
+              "G#4",
+              3.0,
+              96
+            ]
+          ],
+          "identical": true,
+          "period_III_actual": [
+            [
+              "C5",
+              1.0,
+              72
+            ],
+            [
+              "B4",
+              2.5,
+              24
+            ],
+            [
+              "G#4",
+              3.0,
+              96
+            ]
+          ],
+          "period_III_bar": 8,
+          "period_II_bar": 4
+        }
+      ],
+      "result": "FINDING"
+    },
+    {
+      "check": "periodIII-bars5-8-are-candidateB-note-for-note",
+      "detail": {
+        "against candidate B bars 1-4": {
+          "5 <- candB 1": true,
+          "6 <- candB 2": false,
+          "7 <- candB 3": true,
+          "8 <- candB 4": true
+        },
+        "against candidate B bars 5-8 (the varied repeat)": {
+          "5 <- candB 5": true,
+          "6 <- candB 6": true,
+          "7 <- candB 7": false,
+          "8 <- candB 8": false
+        },
+        "candidate_B bar 2": [
+          [
+            "B4",
+            1.0,
+            72
+          ],
+          [
+            "C5",
+            2.5,
+            24
+          ],
+          [
+            "D5",
+            3.0,
+            48
+          ],
+          [
+            "D#5",
+            4.0,
+            48
+          ]
+        ],
+        "candidate_B bar 6": [
+          [
+            "B4",
+            1.0,
+            72
+          ],
+          [
+            "C5",
+            2.5,
+            24
+          ],
+          [
+            "D5",
+            3.0,
+            48
+          ]
+        ],
+        "period_III bar 6": [
+          [
+            "B4",
+            1.0,
+            72
+          ],
+          [
+            "C5",
+            2.5,
+            24
+          ],
+          [
+            "D5",
+            3.0,
+            48
+          ]
+        ],
+        "reading": "Period III bars 5, 7 and 8 are candidate B bars 1, 3 and 4 note for note. Bar 6 is candidate B's bar 6 -- its varied repeat, which omits the D#5 on beat 4 that bar 2 plays. Every note in Period III bars 5-8 is in the approved source at the same position in one of its two statements of the phrase, but the four bars are not a literal copy of bars 1-4."
+      },
+      "result": "FINDING"
+    }
+  ],
+  "sources": {
+    "music/mus001_01_periodI_intro_candidate.nmt": "44afbe7c28e8042c3e00f55387e7bb6e6d2338297d8c34f3434952644e9f797a",
+    "music/mus001_02_periodII.nmt": "f50f32dca278813172f2aec145800e3caa5873fb23bcd7abb74bda421189c736",
+    "music/mus001_03_periodIII.nmt": "c6b1bc00d7e61c4df1576daeb49a384ee24aa484134f2674024b99e6c8ac6b50",
+    "music/mus001a_candB_p3.nmt": "27eddc879f26af7653e328778d68c89d650553e0833b062855b2ec9ebbba2ee5"
+  }
+}

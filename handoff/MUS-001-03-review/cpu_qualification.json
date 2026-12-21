@@ -1,0 +1,178 @@
+[
+  {
+    "accounting": {
+      "counted_twice": "nothing",
+      "includes": [
+        "service wrapper",
+        "far-call prologue",
+        "both MMC3 bank maps",
+        "switchable-bank entry",
+        "playback runtime update",
+        "sound-effect streams",
+        "far-call epilogue",
+        "all returns"
+      ],
+      "plus_explicitly": "6 cycles for the main loop's jsr",
+      "window": "bench_audio_update entry to stack-pointer restore"
+    },
+    "asset_id": "mus-001-03",
+    "audibility": {
+      "channels": {
+        "noise": {
+          "attacks": 0,
+          "blocks": 1,
+          "channel": "noise",
+          "driven_stamps": 0,
+          "exemption": "the composition does not use this channel",
+          "intended_audible": false,
+          "length_frames": 0,
+          "note_triggers": 1,
+          "sounding_blocks": 0,
+          "used": false
+        },
+        "pulse1": {
+          "attacks": 32,
+          "blocks": 69,
+          "channel": "pulse1",
+          "driven_stamps": 112975,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4096,
+          "note_triggers": 41,
+          "sounding_blocks": 56,
+          "used": true
+        },
+        "pulse2": {
+          "attacks": 22,
+          "blocks": 69,
+          "channel": "pulse2",
+          "driven_stamps": 99105,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4096,
+          "note_triggers": 2,
+          "sounding_blocks": 60,
+          "used": true
+        },
+        "triangle": {
+          "attacks": 14,
+          "blocks": 69,
+          "channel": "triangle",
+          "driven_stamps": 142921,
+          "exemption": "",
+          "intended_audible": true,
+          "length_frames": 4096,
+          "note_triggers": 16388,
+          "sounding_blocks": 67,
+          "used": true
+        }
+      },
+      "findings": [],
+      "frames_captured": 16392,
+      "limitation": "a channel can be driven and still be inaudible, so this reading cannot replace the isolated rendered reading in tools/verify_audibility.py",
+      "reading": "runtime APU register traffic over the whole measured run",
+      "verdict": "AUDIBLE"
+    },
+    "bound_class": "PERIODIC",
+    "budget": {
+      "hard_limit": 3500,
+      "preferred": 3000,
+      "reported_engine_ceiling": 3750
+    },
+    "configuration": {
+      "dpcm": false,
+      "music_data_bytes": 606,
+      "placement": "switchable bank, one far call per frame",
+      "ram_bytes": 201,
+      "runtime_bytes": 2757,
+      "service_wrapper_and_harness_bytes": 216,
+      "sfx_data_bytes": 37,
+      "smooth_vibrato": false,
+      "sound_effects": true,
+      "trampoline_bytes": 41,
+      "zeropage_bytes": 14
+    },
+    "coverage": {
+      "frames_measured": 16387,
+      "loop_frames": 4096,
+      "looping": true,
+      "pass_maxima": [
+        2969,
+        2969,
+        2969
+      ],
+      "passes_compared": 3,
+      "periodicity": "the per-frame cost series of loop pass 2 is identical to pass 3 over 4096 frames, so playback is periodic over the loop and every frame of the looping section has been measured",
+      "song_frames": 4096
+    },
+    "initialisation": {
+      "contract": "made inside boot, in forced blank, where there is no frame deadline; not judged against the per-frame limit",
+      "exceeds_per_frame_limit": false,
+      "first_call_cycles": 2879
+    },
+    "measured": {
+      "calls": 16387,
+      "margin_to_hard_limit": 306,
+      "margin_to_preferred": 31,
+      "max": 2969,
+      "max_including_effects": 3194,
+      "mean": 1491.2,
+      "median": 1537,
+      "min": 1210,
+      "p90": 1539,
+      "p99": 2025,
+      "worst_frame": 3072,
+      "worst_frame_events": [
+        "pulse1 @3072: note 75",
+        "pulse2 @3072: rest",
+        "triangle @3072: note 48"
+      ]
+    },
+    "measurement_inputs": {
+      "dependencies": [
+        "music/mus001_03_periodIII.nmt",
+        "instruments"
+      ],
+      "source": "music/mus001_03_periodIII.nmt",
+      "toolchain": {
+        "ca65": "ca65 V2.18 - N/A",
+        "ld65": "ld65 V2.18 - N/A"
+      }
+    },
+    "measurement_key": "445d5167a4a35bff98ac8a944e388137d97481d76af313239271f52c3ab754af",
+    "production_qualified": true,
+    "profile": "production",
+    "reason": "the worst measured frame costs 3194 cycles, inside the 3500 hard limit but above the 3000 preferred target, leaving 306 cycles of margin",
+    "sound_effects": {
+      "max_with_effects": 3194,
+      "periods_tested": [
+        17,
+        23,
+        31
+      ],
+      "results": [
+        {
+          "calls": 8195,
+          "max": 3092,
+          "median": 1549,
+          "period_frames": 17
+        },
+        {
+          "calls": 8195,
+          "max": 3042,
+          "median": 1549,
+          "period_frames": 23
+        },
+        {
+          "calls": 8195,
+          "max": 3194,
+          "median": 1549,
+          "period_frames": 31
+        }
+      ]
+    },
+    "source": "music/mus001_03_periodIII.nmt",
+    "title": "The Watermill Village -- Period III",
+    "verdict": "ACCEPTED_OVER_PREFERRED"
+  }
+]

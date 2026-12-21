@@ -1,0 +1,101 @@
+{
+  "verification": "musical activity against the canonical score",
+  "checks": [
+    "note_onsets",
+    "pitches",
+    "rests",
+    "retrigger"
+  ],
+  "frames": "whole composition plus a tail",
+  "window_note": "the whole composition is traced: these checks refuse to pass a note they could not observe, so a prefix would report every arrangement longer than the window as a failure rather than verify its opening",
+  "compositions": [
+    {
+      "source": "music/mus001_03_periodIII.nmt",
+      "title": "The Watermill Village -- Period III",
+      "length_frames": 4096,
+      "frames_traced": 4104,
+      "covers_whole_composition": true,
+      "channels": {
+        "pulse1": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 31,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 32,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 7,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 31,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "pulse2": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 22,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 22,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 18,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 21,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "triangle": {
+          "intended_audible": true,
+          "exemption": "",
+          "checks": {
+            "note_onsets": {
+              "checked": 13,
+              "verdict": "PASS"
+            },
+            "pitches": {
+              "checked": 14,
+              "verdict": "PASS"
+            },
+            "rests": {
+              "checked": 1,
+              "verdict": "PASS"
+            },
+            "retrigger": {
+              "checked": 0,
+              "verdict": "PASS"
+            }
+          },
+          "unobservable_onsets": 0
+        },
+        "noise": {
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "checks": {},
+          "unobservable_onsets": 0
+        }
+      },
+      "failures": [],
+      "verdict": "VERIFIED",
+      "seconds": 88.8
+    }
+  ],
+  "verdict": "VERIFIED"
+}

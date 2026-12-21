@@ -1,0 +1,66 @@
+{
+  "gate": "silent-channel audibility",
+  "loops": 2,
+  "compositions": [
+    {
+      "source": "music/mus001_03_periodIII.nmt",
+      "title": "The Watermill Village -- Period III",
+      "loop_frame": 0,
+      "length_frames": 4096,
+      "channels": {
+        "pulse1": {
+          "channel": "pulse1",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 32,
+          "length_frames": 4096,
+          "sounding_blocks": 56,
+          "blocks": 69
+        },
+        "pulse2": {
+          "channel": "pulse2",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 22,
+          "length_frames": 4096,
+          "sounding_blocks": 60,
+          "blocks": 69
+        },
+        "triangle": {
+          "channel": "triangle",
+          "used": true,
+          "intended_audible": true,
+          "exemption": "",
+          "attacks": 14,
+          "length_frames": 4096,
+          "sounding_blocks": 67,
+          "blocks": 69
+        },
+        "noise": {
+          "channel": "noise",
+          "used": false,
+          "intended_audible": false,
+          "exemption": "the composition does not use this channel",
+          "attacks": 0,
+          "length_frames": 0,
+          "sounding_blocks": 0,
+          "blocks": 1
+        }
+      },
+      "isolated_channel_peaks": {
+        "pulse1": 0.205048,
+        "pulse2": 0.176575,
+        "triangle": 0.173157
+      },
+      "readings": [
+        "isolated_render",
+        "score"
+      ],
+      "findings": [],
+      "verdict": "AUDIBLE"
+    }
+  ],
+  "verdict": "PASSED"
+}
