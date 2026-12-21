@@ -806,19 +806,59 @@ function markedBars(side){
   return marks;
 }
 
+// WHICH NOTES ARE OUTLINED, EXACTLY. An earlier form of this function added a
+// wildcard key per bar as well as the exact one, so every note in a bar that
+// contained a difference was outlined -- eleven differences produced
+// thirty-seven outlines, most of them on notes nobody had touched. An outline
+// that is right about the bar and wrong about the note is worse than none: it
+// tells a reader to listen for a change where there is not one.
+//
+// So the key is (channel, bar, beat) and nothing else, and WHICH SIDE carries
+// the outline depends on the category:
+//
+//   added note      exists on one side only -- outline there, nothing opposite
+//   removed note    the same, the other way round
+//   everything else the note exists on both sides at the same offset, so both
+//
+// A difference with no beat -- a rhythmic-structure finding about a whole
+// bar, an altered harmony, a loop or a section -- marks NO note. The grid
+// cell already carries it, and there is no single note to point at.
 function changedNotes(side){
-  // Keyed channel|bar|beat for every note the selected pair reports, so the
-  // roll can outline the note that changed rather than the bar it sits in.
   var pair = pairFor();
   var keys = {};
   if(!pair) return keys;
   var forward = pair.a === rev(sideIndex('a')).revision_id;
-  var mine = (side === 'a') === forward ? 'bar_a' : 'bar_b';
+  // Which of the stored pair's sides this display side is.
+  var stored = (side === 'a') === forward ? 'a' : 'b';
+  var barField = stored === 'a' ? 'bar_a' : 'bar_b';
   pair.differences.forEach(function(difference){
-    if(!difference.channel || difference[mine] == null) return;
-    keys[difference.channel + '|' + difference[mine] + '|' +
-         (difference.beat == null ? '*' : difference.beat)] = difference;
-    keys[difference.channel + '|' + difference[mine] + '|*'] = difference;
+    if(!difference.channel) return;
+    if(difference.beat == null) return;          // no note to point at
+    var bar = difference[barField];
+    if(bar == null) return;
+    // An addition exists only on the stored pair's B side; a removal only on
+    // its A side. Reporting either on the side that does not have the note
+    // would outline a note that is not there.
+    if(difference.category === 'added note' && stored !== 'b') return;
+    if(difference.category === 'removed note' && stored !== 'a') return;
+    var key = difference.channel + '|' + bar + '|' + difference.beat;
+    var mine = stored === 'a' ? difference.left : difference.right;
+    var theirs = stored === 'a' ? difference.right : difference.left;
+    var existing = keys[key];
+    if(existing){
+      // Two findings about one note -- a changed pitch and the changed bass
+      // movement it also is -- share an outline and both are named.
+      existing.categories.push(difference.category);
+      return;
+    }
+    keys[key] = {
+      categories: [difference.category],
+      bar: bar,
+      beat: difference.beat,
+      channel: difference.channel,
+      mine: mine,
+      theirs: theirs,
+    };
   });
   return keys;
 }
@@ -852,12 +892,15 @@ function drawRoll(side){
                                    (highest - lowest))) + 'px';
         box.style.transform = 'none';
       }
-      var key = channel + '|' + note.bar + '|' + note.beat;
-      var hit = marks[key] || marks[channel + '|' + note.bar + '|*'];
+      var hit = marks[channel + '|' + note.bar + '|' + note.beat];
       if(hit){
         box.classList.add('changed');
-        box.title = 'bar ' + note.bar + ' beat ' + note.beat + ': ' +
-          hit.category + ' \u2014 ' + hit.left + ' \u2192 ' + hit.right;
+        // DIRECTION-AWARE: this side's value first, whichever candidate is
+        // selected into this side.
+        box.title = labelFor(side) + ' bar ' + note.bar + ' beat ' +
+          note.beat + ': ' + hit.categories.join(', ') + ' \u2014 ' +
+          hit.mine + ' \u2192 ' + hit.theirs +
+          ' (' + labelFor(side === 'a' ? 'b' : 'a') + ')';
       } else {
         box.title = 'bar ' + note.bar + ' beat ' + note.beat +
           (note.midi != null ? ' \u00b7 MIDI ' + note.midi : '');
@@ -1364,6 +1407,16 @@ window.nmtPackage = function(){
           difference: state.difference,
           markedBars: Object.keys(markedBars('a')).length,
           changedNotes: document.querySelectorAll('.n.changed').length,
+          outlined: (function(){
+            var out = {a: [], b: []};
+            ['a','b'].forEach(function(side){
+              var marks = changedNotes(side);
+              Object.keys(marks).sort().forEach(function(key){
+                out[side].push(key);
+              });
+            });
+            return out;
+          })(),
           heads: document.querySelectorAll('.playhead').length,
           liveSources: ['a','b'].filter(function(k){
             return !!state.sources[k]; }).length,

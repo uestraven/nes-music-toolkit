@@ -1,8 +1,8 @@
 {
   "path": "build/review-packages/watermill_period1_review.html",
-  "bytes": 20323715,
+  "bytes": 20326068,
   "megabytes": 19.38,
-  "sha256": "efbd92fb9262f70fb6206b762eb5832369bee5514ec45217ba08e4d68ba6aa31",
+  "sha256": "3e80c805b26f310b353aaaf95ca6af79be57b287e60a4fdcc937ff86def2f227",
   "profile": "detailed",
   "profile_note": "Full mixes and per-channel renders, MP3, with the expanded analysis. Larger, and the one to use when a decision turns on one voice.",
   "revisions": [
@@ -112,6 +112,6 @@
     }
   ],
   "audio_bytes": 15074129,
-  "built_in_seconds": 23.64,
+  "built_in_seconds": 35.48,
   "offline": "no external reference of any kind: the audio is decoded from base64 in the page and there is no script, style, font or image loaded from anywhere"
 }

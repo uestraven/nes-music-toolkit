@@ -585,7 +585,7 @@ class ControlSets(unittest.TestCase):
         # add controls but may not drop one. BR-41 onward cover the corrected
         # package -- every pairing, the roll, the navigation, the isolation.
         self.assertEqual(ids[20:40], ["BR-%02d" % n for n in range(21, 41)])
-        self.assertEqual(ids[40:], ["BR-%02d" % n for n in range(41, 45)])
+        self.assertEqual(ids[40:], ["BR-%02d" % n for n in range(41, 46)])
         self.assertEqual(len(ids), len(set(ids)))
 
 

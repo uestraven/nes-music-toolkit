@@ -1,6 +1,6 @@
 {
  "milestone": "HMP-5.6 submission preservation index",
- "revision": "5022531bf5d856e657118859f1cb77403be572f5",
+ "revision": "aec4887a258a41133c15df2cc4905e99a990d750",
  "recorded": "2026-12-21",
  "what_this_is": "A checksum of every record this submission rests on. The browser and endurance reports are kept in full because they carry the measurements -- media clock readings, switch latencies, cursor positions -- the synchronisation claims are accepted on.",
  "evidence": [
@@ -42,7 +42,7 @@
   },
   {
    "path": "docs/evidence/hmp56/review_package.json",
-   "sha256": "fa5a0008f5789b00c75876206c01fc05ec1d1735896b07d1b3e95405bab99f87",
+   "sha256": "b6f3b1e00c92b6bccae6e6557e66e8aacf94c3690d1bd0e04713ba4cec01e958",
    "bytes": 3192,
    "note": "the portable review package built by the gate"
   },
@@ -110,15 +110,15 @@
  "packages": [
   {
    "path": "handoff/MUS001-01_Watermill_Period_I_review.html",
-   "sha256": "efbd92fb9262f70fb6206b762eb5832369bee5514ec45217ba08e4d68ba6aa31",
-   "bytes": 20323715,
+   "sha256": "3e80c805b26f310b353aaaf95ca6af79be57b287e60a4fdcc937ff86def2f227",
+   "bytes": 20326068,
    "megabytes": 19.38,
    "note": "the portable review package for Executive use: three candidates, standard profile, two passes"
   },
   {
    "path": "build/review-packages/watermill_period1_review.html",
-   "sha256": "efbd92fb9262f70fb6206b762eb5832369bee5514ec45217ba08e4d68ba6aa31",
-   "bytes": 20323715,
+   "sha256": "3e80c805b26f310b353aaaf95ca6af79be57b287e60a4fdcc937ff86def2f227",
+   "bytes": 20326068,
    "megabytes": 19.38,
    "note": "the portable review package for Executive use: three candidates, standard profile, two passes"
   }

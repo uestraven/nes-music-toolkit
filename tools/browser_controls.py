@@ -2116,43 +2116,122 @@ def br41(session):
         shutil.rmtree(target.parent, ignore_errors=True)
 
 
+def _expected_outlines(a_source, b_source):
+    """Which notes SHOULD carry an outline, computed independently.
+
+    The rule is re-implemented here from the differences themselves rather
+    than read out of the page: exact (channel, bar, beat), a side only when
+    the note exists on it, and nothing at all for a finding with no beat.
+    """
+    from nmt import revisions as revisions_mod
+    left = revisions_mod.Revision.load(str(a_source))
+    right = revisions_mod.Revision.load(str(b_source))
+    found, _report = revisions_mod.differences(left, right)
+    expected = {"a": set(), "b": set()}
+    for difference in found:
+        if not difference.channel or difference.beat is None:
+            continue
+        for side, bar in (("a", difference.bar_a), ("b", difference.bar_b)):
+            if bar is None:
+                continue
+            if difference.category == revisions_mod.ADDED_NOTE and side != "b":
+                continue
+            if difference.category == revisions_mod.REMOVED_NOTE \
+                    and side != "a":
+                continue
+            # "%g" matches how JavaScript renders a number in a key: 3.0
+            # becomes "3", 2.5 stays "2.5". A mismatch here would be the
+            # control disagreeing about formatting, not about notes.
+            expected[side].add("%s|%d|%g" % (difference.channel, bar,
+                                            difference.beat))
+    return expected
+
+
 def br42(session):
-    """BR-42: the piano roll outlines changed notes and follows playback."""
+    """BR-42: EXACTLY the changed notes are outlined, and no others.
+
+    The defect this replaces: the page added a wildcard key per bar as well as
+    the exact one, so every note in a bar containing a difference was
+    outlined. Eleven differences produced thirty-seven outlines, most of them
+    on notes nobody had touched.
+    """
     target, count = _three_candidate_package()
     try:
         page = _open_package(session, target)
         # the pair whose differences are note-level
         _select_pair(page, min(1, count - 2), min(2, count - 1))
         time.sleep(0.5)
-        before = page.script(
-            "return {notes: document.querySelectorAll('.n').length,"
-            " changed: document.querySelectorAll('.n.changed').length,"
-            " lanes: document.querySelectorAll('.lane').length,"
-            " heads: document.querySelectorAll('.playhead').length,"
-            " tip: (document.querySelector('.n.changed')||{}).title || ''};")
-        page.script("var b = Array.prototype.filter.call("
-                    "document.querySelectorAll('button'), function(x){"
-                    "  return x.textContent.indexOf('Play') >= 0; })[0];"
-                    "b.id='playnow'; return !!b;")
-        page.click("#playnow")
-        page.wait_for("window.nmtPackage().position > 1", seconds=180,
-                      what="playback for the cursor")
-        positions = []
-        for _ in range(3):
-            time.sleep(1.2)
-            positions.append(page.script(
-                "var head = document.querySelector('.playhead');"
-                "return head ? head.style.left : null;"))
-        values = [float((v or "0%").rstrip("%")) for v in positions]
-        moved = values[-1] > values[0]
-        arrow = "\u2192" in (before["tip"] or "")
-        return (before["changed"] > 0 and before["lanes"] >= 6
-                and before["heads"] >= 6 and moved and arrow,
-                "%d of %d note(s) outlined across %d lane(s); a tooltip reads "
-                "%r; the cursor moved %s"
-                % (before["changed"], before["notes"], before["lanes"],
-                   (before["tip"] or "")[:52],
-                   " -> ".join("%.2f%%" % v for v in values)))
+        snap = _snapshot_package(page)
+        expected = _expected_outlines(
+            ROOT / "music/mus001_01_periodI_intro_candidate.nmt",
+            ROOT / "music/the_watermill_village_period_1_intro_fixed.nmt")
+        got = {side: set(snap["outlined"][side]) for side in ("a", "b")}
+        dom = page.script(
+            "var out = [];"
+            "document.querySelectorAll('.n.changed').forEach(function(n){"
+            "  out.push(n.title); });"
+            "return {count: out.length, titles: out.slice(0, 3),"
+            " total: document.querySelectorAll('.n').length};")
+        extra = {side: sorted(got[side] - expected[side])
+                 for side in ("a", "b")}
+        missing = {side: sorted(expected[side] - got[side])
+                   for side in ("a", "b")}
+        exact = not any(extra.values()) and not any(missing.values())
+        counted = dom["count"] == len(got["a"]) + len(got["b"])
+        return (exact and counted and dom["count"] > 0,
+                "%d of %d note(s) outlined, which is exactly the %d on A and "
+                "%d on B that the differences name -- no extra, none missing "
+                "(%s)" % (dom["count"], dom["total"], len(expected["a"]),
+                          len(expected["b"]),
+                          (dom["titles"][0] if dom["titles"] else ""))
+                if exact and counted else
+                "extra %s, missing %s, DOM %d against %d derived"
+                % (extra, missing, dom["count"],
+                   len(got["a"]) + len(got["b"])))
+    finally:
+        shutil.rmtree(target.parent, ignore_errors=True)
+
+
+def br45(session):
+    """BR-45: unchanged notes stay unmarked, and a side without the note has
+    no outline.
+
+    The negative half of BR-42. It names a bar that contains a change and
+    requires every OTHER note in it to be clean, and it requires an added note
+    to be outlined on one side only.
+    """
+    target, count = _three_candidate_package()
+    try:
+        page = _open_package(session, target)
+        _select_pair(page, min(1, count - 2), min(2, count - 1))
+        time.sleep(0.5)
+        bar = page.script(
+            "var out = [];"
+            "document.querySelectorAll('.lane .n').forEach(function(n){"
+            "  if (n.title.indexOf('bar 8 beat') >= 0)"
+            "    out.push({title: n.title,"
+            "              marked: n.classList.contains('changed')}); });"
+            "return out;")
+        marked = [row for row in bar if row["marked"]]
+        clean = [row for row in bar if not row["marked"]]
+        snap = _snapshot_package(page)
+        only_b = sorted(set(snap["outlined"]["b"]) -
+                        set(snap["outlined"]["a"]))
+        only_a = sorted(set(snap["outlined"]["a"]) -
+                        set(snap["outlined"]["b"]))
+        # the added D5 at bar 32 beat 4 exists in one candidate only
+        asymmetric = any(key.endswith("|32|4") for key in only_b) or \
+            any(key.endswith("|32|4") for key in only_a)
+        # and every marked title must name a category and both values
+        named = all("\u2192" in row["title"] and ":" in row["title"]
+                    for row in marked)
+        return (len(marked) == 2 and len(clean) >= 10 and asymmetric
+                and named,
+                "bar 8 holds %d outlined note(s) -- one per side -- and %d "
+                "unchanged note(s), none of them marked; the added note at "
+                "bar 32 beat 4 is outlined on one side only (%s); every "
+                "outline names its category and both values"
+                % (len(marked), len(clean), (only_b or only_a)))
     finally:
         shutil.rmtree(target.parent, ignore_errors=True)
 
@@ -2284,10 +2363,10 @@ CONTROLS = [
     ("BR-39", "a relocated package still plays, and stops on unload", br39),
     ("BR-40", "blind listening works inside the package", br40),
     ("BR-41", "every candidate pairing loads and redraws its marks", br41),
-    ("BR-42", "the piano roll outlines changed notes and follows playback",
-     br42),
+    ("BR-42", "exactly the changed notes are outlined", br42),
     ("BR-43", "previous and next difference navigate", br43),
     ("BR-44", "a channel can be isolated inside the package", br44),
+    ("BR-45", "unchanged notes stay unmarked", br45),
 ]
 
 
